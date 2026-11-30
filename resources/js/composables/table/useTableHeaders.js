@@ -14,12 +14,12 @@ const NON_TEXT_TRUNCATE_KEYS = new Set([
   'harvest_id',
   'error',
   'theme',
+  'header',
   'PR',
   'DR',
   'TR',
   'IR',
 ]);
-
 
 function resultSortRank(item) {
   if (!item) return Number.MAX_SAFE_INTEGER;
@@ -75,14 +75,14 @@ export function useTableHeaders(headers, items, selectableRows, loadingColor) {
       return true;
     });
 
-    const hdrs = rawHeaders.map((header) => {
+      const hdrs = rawHeaders.map((header) => {
       const keyName = header.key || header.name;
       const isCustomHeader = Boolean(header.headerProps?.class);
       const isCentered = !isCustomHeader && (header.align === 'center' || header.header === 'center');
       return {
         ...header,
         key: keyName,
-        title: header.title || header.label,
+        title: header.shortLabel || header.title || header.label,
         ...(keyName === 'error' || keyName === 'result'
           ? { sortRaw: (a, b) => resultSortRank(a) - resultSortRank(b) }
           : {}),
@@ -99,6 +99,7 @@ export function useTableHeaders(headers, items, selectableRows, loadingColor) {
             },
       };
     });
+
 
     if (selectableRows.value) {
       hdrs.unshift({

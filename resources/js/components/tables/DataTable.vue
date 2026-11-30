@@ -23,9 +23,9 @@ import DeleteConfirm from '@/components/dialogs/DeleteConfirm.vue';
 import ErrorDetails from '@/components/dialogs/ErrorDetails.vue';
 import StatusAlerts from '@/components/ui/StatusAlerts.vue';
 import ToggleIcon from '@/components/ui/ToggleIcon.vue';
-import CredentialCell from '@/components/tables/cells/CredentialCell.vue';
 import HarvestResultCell from '@/components/tables/cells/HarvestResultCell.vue';
 import HarvestIdCell from '@/components/tables/cells/HarvestIdCell.vue';
+import IconCell from '@/components/tables/cells/IconCell.vue';
 import ThemeCell from './cells/ThemeCell.vue';
 import TableRowActions from '@/components/tables/cells/TableRowActions.vue';
 import TableSelectionMenu from '@/components/tables/cells/TableSelectionMenu.vue';
@@ -41,6 +41,13 @@ const {
   formatDateTimeTooltip,
   formatTruncatedDisplay,
 } = useDataTableHelpers();
+
+
+const HEADER_ALIGN_ICONS = {
+  start: 'mdi-format-horizontal-align-left',
+  center: 'mdi-format-horizontal-align-center',
+  end: 'mdi-format-horizontal-align-right',
+};
 
 const {
   isTesting,
@@ -263,10 +270,17 @@ function closeErrorDialog() {
 
     <!-- Core Interactive Data Grid Matrix -->
     <v-data-table v-model:page="currentPage" v-model:items-per-page="itemsPerPage" v-model:sort-by="sortBy"
+      :density="['tableConfig', 'formConfig'].includes(props.dataset) ? 'compact' : 'comfortable'"
       :headers="computedHeaders" :header-props="{ class: `bg-${props.loadingColor} text-white` }" :items="filteredItems"
       item-key="id" item-value="id" :loading="props.isLoading ? props.loadingColor : false"
-      :custom-key-sort="customKeySort" class="elevation-4 bg-surface rounded-lg overflow-hidden"
+      :custom-key-sort="customKeySort"
+      :class="[
+        'elevation-4 bg-surface rounded-lg overflow-hidden',
+        ['tableConfig', 'formConfig'].includes(props.dataset) ? 'd-inline-block' : '',
+      ]"
+      :style="['tableConfig', 'formConfig'].includes(props.dataset) ? 'width: auto; max-width: 100%;' : ''"
       @update:current-items="currentPageItems = $event.map((e) => e?.raw ?? e)">
+
       <template #loader="{ isActive }">
 
         <v-progress-linear :active="isActive" :color="props.loadingColor" height="2" indeterminate />
@@ -307,11 +321,30 @@ function closeErrorDialog() {
 
       <!-- 3. ACCESSIBILITY INPUT VALIDATOR LOOP -->
       <template v-for="field in ['customer_id', 'requestor_id', 'api_key']" :key="field" #[`item.${field}`]="{ item }">
-        <CredentialCell :field="field" :value="item[field]" :copied="copiedCell === `${item.id}-${field}`"
-          @copy="copyCellValue(`${item.id}-${field}`, item[field])" />
+        <IconCell
+          v-if="item[field] === '-required-'"
+          icon="mdi-asterisk"
+          color-class="text-warning"
+          :label="$t('fields.required', 'Required')"
+        />
+        <IconCell
+          v-else-if="item[field] != null && String(item[field]).trim() !== ''"
+          :icon="copiedCell === `${item.id}-${field}` ? 'mdi-check' : 'mdi-key-chain'"
+          :color-class="copiedCell === `${item.id}-${field}` ? 'text-primary' : 'text-success'"
+          :size="24"
+          clickable
+          :label="
+            copiedCell === `${item.id}-${field}`
+              ? $t('common.copied', 'Copied!')
+              : `${$t(`fields.${field}`)}: ${item[field]} (${$t('common.click_to_copy', 'Click to copy')})`
+          "
+          @click="copyCellValue(`${item.id}-${field}`, item[field])"
+        />
+        <span v-else class="text-medium-emphasis">&mdash;</span>
       </template>
 
-<!-- 4. INACTIVE RECORD ENTRIES & TRUNCATED NAMES LOOP -->
+
+      <!-- 4. INACTIVE RECORD ENTRIES & TRUNCATED NAMES LOOP -->
       <template v-for="key in ['platform', 'prov_name', 'institution', 'inst_name']" :key="key"
         #[`item.${key}`]="{ item }">
         <span :title="item[key]" :class="{ 'text-disabled font-italic': isInactiveCell(item, key) }">
@@ -329,53 +362,43 @@ function closeErrorDialog() {
 
       <template v-for="col in ['error', 'result']" :key="col" #[`item.${col}`]="{ item }">
         <HarvestResultCell :item="item" @viewDetails="enableErrorDialog" />
-      </template>
-
-      <!-- Dynamic Date Interceptor Loop -->
+      </template> <!-- Dynamic Date Interceptor Loop -->
       <template v-for="header in dateHeaders" :key="header.key" #[`item.${header.key}`]="{ value }">
         <span v-if="value" :title="formatDateTimeTooltip(value)">{{ formatDateDisplay(value) }}</span>
       </template>
 
       <!-- Dynamic Boolean Interceptor Loop -->
       <template v-for="header in booleanHeaders" :key="header.key" #[`item.${header.key}`]="{ item, value }">
-        <span v-if="value === 'true' || value === true"
-          class="d-inline-flex align-center justify-center"
-          :class="isConfigDefault(item, header.key) ? 'text-disabled' : 'text-success'"
-          role="img" aria-label="true" title="true">
-          <i class="mdi mdi-check-circle" style="font-size: 20px; line-height: 1;" aria-hidden="true" />
-        </span>
-        <span v-else-if="value === 'false' || value === false"
-          class="d-inline-flex align-center justify-center"
-          :class="isConfigDefault(item, header.key) ? 'text-disabled' : 'text-medium-emphasis'"
-          role="img" aria-label="false" title="false">
-          <i class="mdi mdi-close-circle-outline" style="font-size: 20px; line-height: 1;" aria-hidden="true" />
-        </span>
+        <IconCell v-if="value === 'true' || value === true" icon="mdi-check-circle"
+          :color-class="isConfigDefault(item, header.key) ? 'text-disabled' : 'text-success'" label="true" />
+        <IconCell v-else-if="value === 'false' || value === false" icon="mdi-close-circle-outline"
+          :color-class="isConfigDefault(item, header.key) ? 'text-disabled' : 'text-medium-emphasis'" label="false" />
+      </template>
+
+      <template #item.header="{ item, value }">
+        <IconCell v-if="props.dataset === 'tableConfig'" :icon="HEADER_ALIGN_ICONS[value] || 'mdi-eye-off-outline'"
+          :color-class="isConfigDefault(item, 'header') ? 'text-disabled' : 'text-primary'"
+          :label="value || 'hidden'" />
+        <span v-else>{{ value }}</span>
       </template>
 
       <!-- Dynamic Truncated Interceptor Loop -->
       <template v-for="header in truncatedHeaders" :key="header.key" #[`item.${header.key}`]="{ item, value }">
-        <span v-if="value === '-required-'" class="d-inline-flex align-center text-warning" role="img"
-          :aria-label="$t('fields.required', 'Required')" :title="$t('fields.required', 'Required')">
-          <i class="mdi mdi-asterisk text-warning" style="font-size: 20px; line-height: 1;" aria-hidden="true" />
-        </span>
-        <span v-else-if="['tableConfig', 'formConfig'].includes(props.dataset) && (value === 'true' || value === true)"
-          class="d-inline-flex align-center justify-center"
-          :class="isConfigDefault(item, header.key) ? 'text-disabled' : 'text-success'"
-          role="img" aria-label="true" title="true">
-          <i class="mdi mdi-check-circle" style="font-size: 20px; line-height: 1;" aria-hidden="true" />
-        </span>
-        <span v-else-if="['tableConfig', 'formConfig'].includes(props.dataset) && (value === 'false' || value === false)"
-          class="d-inline-flex align-center justify-center"
-          :class="isConfigDefault(item, header.key) ? 'text-disabled' : 'text-medium-emphasis'"
-          role="img" aria-label="false" title="false">
-          <i class="mdi mdi-close-circle-outline" style="font-size: 20px; line-height: 1;" aria-hidden="true" />
-        </span>
+        <IconCell v-if="value === '-required-'" icon="mdi-asterisk" color-class="text-warning"
+          :label="$t('fields.required', 'Required')" />
+        <IconCell
+          v-else-if="['tableConfig', 'formConfig'].includes(props.dataset) && (value === 'true' || value === true)"
+          icon="mdi-check-circle" :color-class="isConfigDefault(item, header.key) ? 'text-disabled' : 'text-success'"
+          label="true" />
+        <IconCell
+          v-else-if="['tableConfig', 'formConfig'].includes(props.dataset) && (value === 'false' || value === false)"
+          icon="mdi-close-circle-outline"
+          :color-class="isConfigDefault(item, header.key) ? 'text-disabled' : 'text-medium-emphasis'" label="false" />
         <span v-else :title="value"
           :class="{ 'text-disabled font-italic': isInactiveCell(item, header.key) || isConfigDefault(item, header.key) }">
           {{ formatTruncatedDisplay(value, header.truncate) }}
         </span>
       </template>
-
 
       <!-- Row Level Operations Action Matrix Column -->
       <template #item.actions="{ item }">
@@ -385,7 +408,6 @@ function closeErrorDialog() {
       </template>
 
     </v-data-table>
-
 
     <v-dialog v-model="deleteDialog" width="auto">
       <DeleteConfirm :item="curItem" :dataset="props.dataset" @confirm="$emit('delete', curItem.id)"
