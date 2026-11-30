@@ -2345,6 +2345,12 @@ export const tableSetup = Object.keys(rawTableSetup).reduce(
       if (typeof merged.required !== "boolean") {
         merged.required = requiredList.includes(field.name);
       }
+      const explicitKeys = new Set([
+        ...Object.keys(field),
+        ...(fieldOverride ? Object.keys(fieldOverride) : []),
+        ...(requiredList.includes(field.name) ? ["required"] : []),
+      ]);
+      merged._explicitKeys = explicitKeys;
       return merged;
     });
 
@@ -2379,9 +2385,18 @@ export function buildTableConfigRows() {
   Object.entries(tableSetup).forEach(([dsKey, ds]) => {
     if (dsKey === "tableConfig" || dsKey === "formConfig") return;
     ds.fields.forEach((fld, idx) => {
+      const isDefault = (key) => !fld._explicitKeys?.has(key);
+      const defaultKeys = [
+        "type", "header", "editable", "editableBy", "visible",
+        "searchable", "isFilter", "filterCol", "optVal", "optTxt",
+        "groupBy", "cols", "breakBefore", "icon", "helperText",
+        "readOnlyFormat", "truncate", "required", "static", "addValue", "options",
+      ].filter(isDefault);
+
       rows.push({
         id: rowId++,
-        can_edit: true,
+        can_edit: import.meta.env.DEV,
+        _defaultKeys: defaultKeys,
         dataset: dsKey,
         order: idx + 1,
         name: fld.name,
@@ -2415,4 +2430,5 @@ export function buildTableConfigRows() {
 
   return rows;
 }
+
 

@@ -91,18 +91,25 @@ export function useDatasetForm({
       updateItems();
       dtKey.value++;
 
-      if (activeKey === 'consortia' && finalizedRecord.ccp_key === authStore.ccp_key) {
-        if (finalizedRecord.theme) {
-          authStore.setTheme(finalizedRecord.theme);
-        }
-        if (finalizedRecord.language && !authStore.user?.language) {
-          setAppLocale(finalizedRecord.language);
+      if (activeKey === 'consortia') {
+        await ccPlusStore.getConsortia?.();
+        if (finalizedRecord.ccp_key === authStore.ccp_key) {
+          if (finalizedRecord.theme) {
+            authStore.setTheme(finalizedRecord.theme);
+          }
+          if (finalizedRecord.language && !authStore.user?.language) {
+            setAppLocale(finalizedRecord.language);
+          }
         }
       }
     } else {
       await loadDataset(activeKey);
+      if (activeKey === 'consortia') {
+        await ccPlusStore.getConsortia?.();
+      }
       dtKey.value++;
     }
+
   }
 
   function resetFormDialog() {

@@ -118,6 +118,15 @@ function isInactiveCell(item, key) {
   return flag === false || flag === 0 || flag === '0';
 }
 
+function isConfigDefault(item, key) {
+  return (
+    ['tableConfig', 'formConfig'].includes(props.dataset) &&
+    Array.isArray(item?._defaultKeys) &&
+    item._defaultKeys.includes(key)
+  );
+}
+
+
 const {
   selectedIdSet,
   areAllVisibleSelected,
@@ -328,14 +337,17 @@ function closeErrorDialog() {
       </template>
 
       <!-- Dynamic Boolean Interceptor Loop -->
-      <template v-for="header in booleanHeaders" :key="header.key" #[`item.${header.key}`]="{ value }">
-        <span v-if="value === 'true' || value === true" class="d-inline-flex align-center justify-center text-success"
+      <template v-for="header in booleanHeaders" :key="header.key" #[`item.${header.key}`]="{ item, value }">
+        <span v-if="value === 'true' || value === true"
+          class="d-inline-flex align-center justify-center"
+          :class="isConfigDefault(item, header.key) ? 'text-disabled' : 'text-success'"
           role="img" aria-label="true" title="true">
           <i class="mdi mdi-check-circle" style="font-size: 20px; line-height: 1;" aria-hidden="true" />
         </span>
         <span v-else-if="value === 'false' || value === false"
-          class="d-inline-flex align-center justify-center text-medium-emphasis" role="img" aria-label="false"
-          title="false">
+          class="d-inline-flex align-center justify-center"
+          :class="isConfigDefault(item, header.key) ? 'text-disabled' : 'text-medium-emphasis'"
+          role="img" aria-label="false" title="false">
           <i class="mdi mdi-close-circle-outline" style="font-size: 20px; line-height: 1;" aria-hidden="true" />
         </span>
       </template>
@@ -347,16 +359,19 @@ function closeErrorDialog() {
           <i class="mdi mdi-asterisk text-warning" style="font-size: 20px; line-height: 1;" aria-hidden="true" />
         </span>
         <span v-else-if="['tableConfig', 'formConfig'].includes(props.dataset) && (value === 'true' || value === true)"
-          class="d-inline-flex align-center justify-center text-success" role="img" aria-label="true" title="true">
+          class="d-inline-flex align-center justify-center"
+          :class="isConfigDefault(item, header.key) ? 'text-disabled' : 'text-success'"
+          role="img" aria-label="true" title="true">
           <i class="mdi mdi-check-circle" style="font-size: 20px; line-height: 1;" aria-hidden="true" />
         </span>
-        <span
-          v-else-if="['tableConfig', 'formConfig'].includes(props.dataset) && (value === 'false' || value === false)"
-          class="d-inline-flex align-center justify-center text-medium-emphasis" role="img" aria-label="false"
-          title="false">
+        <span v-else-if="['tableConfig', 'formConfig'].includes(props.dataset) && (value === 'false' || value === false)"
+          class="d-inline-flex align-center justify-center"
+          :class="isConfigDefault(item, header.key) ? 'text-disabled' : 'text-medium-emphasis'"
+          role="img" aria-label="false" title="false">
           <i class="mdi mdi-close-circle-outline" style="font-size: 20px; line-height: 1;" aria-hidden="true" />
         </span>
-        <span v-else :title="value" :class="{ 'text-disabled font-italic': isInactiveCell(item, header.key) }">
+        <span v-else :title="value"
+          :class="{ 'text-disabled font-italic': isInactiveCell(item, header.key) || isConfigDefault(item, header.key) }">
           {{ formatTruncatedDisplay(value, header.truncate) }}
         </span>
       </template>

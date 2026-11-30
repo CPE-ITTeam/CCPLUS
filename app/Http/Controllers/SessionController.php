@@ -12,7 +12,13 @@ class SessionController extends BaseController
     public function update(Request $request)
     {
         $input = $request->input('data');
-        session($input);
+        if (!is_array($input)) {
+            $input = $request->only(['conso_id', 'ccp_key']);
+        }
+        if (!empty($input)) {
+            session($input);
+        }
         return response()->json(['result' => true]);
     }
+
 }
