@@ -21,6 +21,7 @@ import Connections from "@/views/datasets/Connections.vue";
 import Consortia from "@/views/datasets/Consortia.vue";
 import CredentialsAudit from "@/views/datasets/CredentialsAudit.vue";
 import Credentials from "@/views/datasets/Credentials.vue";
+import FormConfig from "@/views/datasets/FormConfig.vue";
 import HarvestLog from "@/views/datasets/HarvestLog.vue";
 import HarvestQueue from "@/views/datasets/HarvestQueue.vue";
 import InstitutionGroups from "@/views/datasets/InstitutionGroups.vue";
@@ -30,6 +31,7 @@ import Platforms from "@/views/datasets/Platforms.vue";
 import Roles from "@/views/datasets/Roles.vue";
 import SavedReports from "@/views/datasets/SavedReports.vue";
 import Users from "@/views/datasets/Users.vue";
+import TableConfig from "@/views/datasets/TableConfig.vue";
 
 // 3. SYSTEM INFRASTRUCTURE & SETTINGS PANELS
 import ApiSettingsPanel from "@/components/panels/ApiSettingsPanel.vue";
@@ -523,6 +525,50 @@ const routes = [
       },
     ],
   },
+   ...(import.meta.env.DEV
+    ? [
+        {
+          path: "/table-config",
+          name: "ConfigRoot",
+          redirect: { name: "TableConfig" },
+          show: 1,
+          panels: [],
+          meta: {
+            ...AUTH_BASE,
+            role: "ServerAdmin",
+            level: 1,
+            title: "Config",
+          },
+          children: [
+            {
+              path: "tables",
+              name: "TableConfig",
+              show: 1,
+              meta: {
+                ...AUTH_BASE,
+                role: "ServerAdmin",
+                level: 2,
+                title: "Table Config",
+              },
+              component: markRaw(TableConfig),
+            },
+            {
+              path: "forms",
+              name: "FormConfig",
+              show: 1,
+              meta: {
+                ...AUTH_BASE,
+                role: "ServerAdmin",
+                level: 2,
+                title: "Form Config",
+              },
+              component: markRaw(FormConfig),
+            },
+          ],
+        },
+      ]
+    : []),
+
 
   {
     path: "/users",
@@ -607,7 +653,10 @@ router.beforeEach(async (to, from) => {
   }
 
   // 3. Redirect ServerAdmin away from tenant Account tabs to Server Settings
-  if (to.matched.some((r) => r.name === "Account") && authStore.is_serveradmin) {
+  if (
+    to.matched.some((r) => r.name === "Account") &&
+    authStore.is_serveradmin
+  ) {
     return { name: "ServerSettings" };
   }
 

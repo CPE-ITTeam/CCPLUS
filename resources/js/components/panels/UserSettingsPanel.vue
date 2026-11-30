@@ -7,6 +7,7 @@ import SettingsPanelShell from '@/components/ui/SettingsPanelShell.vue';
 import LockTip from '@/components/ui/LockTip.vue';
 import NumberStepper from '@/components/ui/NumberStepper.vue';
 import { formatDurationMinutes } from '@/utils/datasetHelpers.js';
+import ThemeCell from '@/components/tables/cells/ThemeCell.vue';
 
 const props = defineProps({
   modelValue: { type: Object, required: true },
@@ -168,11 +169,38 @@ const defaultThemeLabel = computed(() => {
           :hint="modelValue.language ? $t('account.override_active') : $t('account.using_inherited_default')"
           persistent-hint class="mb-4" @update:model-value="updateField('language', $event)" />
 
-        <v-select :model-value="modelValue.theme" :label="$t('fields.color_theme', 'Color Theme')" :items="themeOptions"
-          item-title="name" item-value="id" clearable
-          :placeholder="defaultThemeLabel" :persistent-placeholder="!!defaultThemeLabel"
+        <v-select
+          :model-value="modelValue.theme"
+          :label="$t('fields.color_theme', 'Color Theme')"
+          :items="themeOptions"
+          item-title="name"
+          item-value="id"
+          clearable
+          :placeholder="defaultThemeLabel"
+          :persistent-placeholder="!!defaultThemeLabel"
           :hint="modelValue.theme ? $t('account.override_active') : $t('account.using_inherited_default')"
-          persistent-hint class="mb-4" @update:model-value="updateField('theme', $event)" />
+          persistent-hint
+          class="mb-4"
+          @update:model-value="updateField('theme', $event)"
+        >
+          <template v-if="modelValue.theme" #selection="{ item }">
+            <ThemeCell
+              :value="item?.value || modelValue.theme"
+              :label="item?.title"
+            />
+          </template>
+
+          <template #item="{ item, props: itemProps }">
+            <v-list-item v-bind="itemProps" :title="undefined">
+              <ThemeCell
+                :value="itemProps?.value ?? item?.value"
+                :label="item?.title || itemProps?.title"
+                class="my-1"
+              />
+            </v-list-item>
+          </template>
+        </v-select>
+
 
       <NumberStepper
         :model-value="modelValue.session_timeout ?? defaultSessionTimeout"

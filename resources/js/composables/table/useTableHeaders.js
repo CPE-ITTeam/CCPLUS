@@ -13,11 +13,13 @@ const NON_TEXT_TRUNCATE_KEYS = new Set([
   'refreshable',
   'harvest_id',
   'error',
+  'theme',
   'PR',
   'DR',
   'TR',
   'IR',
 ]);
+
 
 function resultSortRank(item) {
   if (!item) return Number.MAX_SAFE_INTEGER;
@@ -131,7 +133,8 @@ export function useTableHeaders(headers, items, selectableRows, loadingColor) {
         h.truncate > 0 &&
         !NON_TEXT_TRUNCATE_KEYS.has(h.key) &&
         h.type !== 'date' &&
-        h.type !== 'toggle'
+        h.type !== 'toggle' &&
+        h.type !== 'boolean'
     )
   );
 

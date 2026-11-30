@@ -26,6 +26,7 @@ import ToggleIcon from '@/components/ui/ToggleIcon.vue';
 import CredentialCell from '@/components/tables/cells/CredentialCell.vue';
 import HarvestResultCell from '@/components/tables/cells/HarvestResultCell.vue';
 import HarvestIdCell from '@/components/tables/cells/HarvestIdCell.vue';
+import ThemeCell from './cells/ThemeCell.vue';
 import TableRowActions from '@/components/tables/cells/TableRowActions.vue';
 import TableSelectionMenu from '@/components/tables/cells/TableSelectionMenu.vue';
 
@@ -146,6 +147,11 @@ const {
   toRef(props, 'loadingColor')
 );
 
+const booleanHeaders = computed(() =>
+  props.headers.filter((h) => h.type === 'boolean')
+);
+
+
 function handleCredentialTest(item) {
   runCredentialTest(
     {
@@ -263,19 +269,11 @@ function closeErrorDialog() {
       </template>
 
       <template #header.row_select>
-        <TableSelectionMenu
-          :show-menu="itemsPerPage !== -1 && filteredItems.length > currentPageItems.length"
-          :is-all-selected="isAllSelected"
-          :is-some-selected="isSomeSelected"
-          :are-all-visible-selected="areAllVisibleSelected"
-          :visible-count="currentPageItems.length"
-          :total-count="filteredItems.length"
-          :selected-count="selectedIdSet.size"
-          @selectVisible="selectVisibleRows"
-          @selectAll="selectAllFilteredRows"
-          @clear="clearRowSelection"
-          @toggleAll="toggleSelectAllRows"
-        />
+        <TableSelectionMenu :show-menu="itemsPerPage !== -1 && filteredItems.length > currentPageItems.length"
+          :is-all-selected="isAllSelected" :is-some-selected="isSomeSelected"
+          :are-all-visible-selected="areAllVisibleSelected" :visible-count="currentPageItems.length"
+          :total-count="filteredItems.length" :selected-count="selectedIdSet.size" @selectVisible="selectVisibleRows"
+          @selectAll="selectAllFilteredRows" @clear="clearRowSelection" @toggleAll="toggleSelectAllRows" />
       </template>
 
 
@@ -304,18 +302,20 @@ function closeErrorDialog() {
           @copy="copyCellValue(`${item.id}-${field}`, item[field])" />
       </template>
 
-      <!-- 4. INACTIVE RECORD ENTRIES & TRUNCATED NAMES LOOP -->
-      <template v-for="key in ['platform', 'prov_name', 'institution', 'inst_name']" :key="key" #[`item.${key}`]="{ item }">
-        <span
-          :title="item[key]"
-          :class="{ 'text-disabled font-italic': isInactiveCell(item, key) }"
-        >
+<!-- 4. INACTIVE RECORD ENTRIES & TRUNCATED NAMES LOOP -->
+      <template v-for="key in ['platform', 'prov_name', 'institution', 'inst_name']" :key="key"
+        #[`item.${key}`]="{ item }">
+        <span :title="item[key]" :class="{ 'text-disabled font-italic': isInactiveCell(item, key) }">
           {{ formatTruncatedDisplay(item[key], 30) }}
         </span>
       </template>
 
       <template #item.harvest_id="{ item }">
         <HarvestIdCell :item="item" @download="ccRawJson" @retry="openUrl" />
+      </template>
+
+      <template #item.theme="{ value }">
+        <ThemeCell :value="value" />
       </template>
 
       <template v-for="col in ['error', 'result']" :key="col" #[`item.${col}`]="{ item }">
@@ -327,22 +327,36 @@ function closeErrorDialog() {
         <span v-if="value" :title="formatDateTimeTooltip(value)">{{ formatDateDisplay(value) }}</span>
       </template>
 
+      <!-- Dynamic Boolean Interceptor Loop -->
+      <template v-for="header in booleanHeaders" :key="header.key" #[`item.${header.key}`]="{ value }">
+        <span v-if="value === 'true' || value === true" class="d-inline-flex align-center justify-center text-success"
+          role="img" aria-label="true" title="true">
+          <i class="mdi mdi-check-circle" style="font-size: 20px; line-height: 1;" aria-hidden="true" />
+        </span>
+        <span v-else-if="value === 'false' || value === false"
+          class="d-inline-flex align-center justify-center text-medium-emphasis" role="img" aria-label="false"
+          title="false">
+          <i class="mdi mdi-close-circle-outline" style="font-size: 20px; line-height: 1;" aria-hidden="true" />
+        </span>
+      </template>
+
       <!-- Dynamic Truncated Interceptor Loop -->
       <template v-for="header in truncatedHeaders" :key="header.key" #[`item.${header.key}`]="{ item, value }">
-        <span
-          v-if="value === '-required-'"
-          class="d-inline-flex align-center text-warning"
-          role="img"
-          :aria-label="$t('fields.required', 'Required')"
-          :title="$t('fields.required', 'Required')"
-        >
+        <span v-if="value === '-required-'" class="d-inline-flex align-center text-warning" role="img"
+          :aria-label="$t('fields.required', 'Required')" :title="$t('fields.required', 'Required')">
           <i class="mdi mdi-asterisk text-warning" style="font-size: 20px; line-height: 1;" aria-hidden="true" />
         </span>
+        <span v-else-if="['tableConfig', 'formConfig'].includes(props.dataset) && (value === 'true' || value === true)"
+          class="d-inline-flex align-center justify-center text-success" role="img" aria-label="true" title="true">
+          <i class="mdi mdi-check-circle" style="font-size: 20px; line-height: 1;" aria-hidden="true" />
+        </span>
         <span
-          v-else
-          :title="value"
-          :class="{ 'text-disabled font-italic': isInactiveCell(item, header.key) }"
-        >
+          v-else-if="['tableConfig', 'formConfig'].includes(props.dataset) && (value === 'false' || value === false)"
+          class="d-inline-flex align-center justify-center text-medium-emphasis" role="img" aria-label="false"
+          title="false">
+          <i class="mdi mdi-close-circle-outline" style="font-size: 20px; line-height: 1;" aria-hidden="true" />
+        </span>
+        <span v-else :title="value" :class="{ 'text-disabled font-italic': isInactiveCell(item, header.key) }">
           {{ formatTruncatedDisplay(value, header.truncate) }}
         </span>
       </template>
@@ -354,7 +368,9 @@ function closeErrorDialog() {
           :testing-row-id="testingRowId" @testCredential="handleCredentialTest" @openRegistry="openRegistryPlatform"
           @edit="$emit('edit', $event)" @delete="enableDeleteDialog" />
       </template>
+
     </v-data-table>
+
 
     <v-dialog v-model="deleteDialog" width="auto">
       <DeleteConfirm :item="curItem" :dataset="props.dataset" @confirm="$emit('delete', curItem.id)"

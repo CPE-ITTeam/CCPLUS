@@ -1,6 +1,7 @@
 // resources/js/composablesdataset/useDatasetLoader.js
 
 import api from '@/services/api.js';
+import { buildTableConfigRows } from '@/config/dataTableConfig.js';
 
 const GLOBAL_DATASETS = new Set([
   'platforms',
@@ -83,6 +84,21 @@ export function useDatasetLoader({
   async function loadDataset(datasetKey) {
     const config = datasetConfig[datasetKey];
     if (!config) return;
+
+    if (datasetKey === 'tableConfig' || datasetKey === 'formConfig') {
+      const rows = buildTableConfigRows();
+      truncated.value = false;
+      allItems.splice(0, allItems.length, ...rows);
+      filteredItems.splice(0, filteredItems.length, ...rows);
+      syncOptions({
+        dataset: [...new Set(rows.map((r) => r.dataset))],
+      });
+      applySchema(datasetKey);
+      updateItems();
+      dtLoading.value = false;
+      return;
+    }
+
     if (consoKey.value === '' && datasetKey !== 'consortia') return;
 
     dtLoading.value = true;
@@ -115,8 +131,6 @@ export function useDatasetLoader({
       }
       dtLoading.value = false;
     }
-
-
   }
 
   async function refreshData(datasetKey) {

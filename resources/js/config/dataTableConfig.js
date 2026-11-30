@@ -2,6 +2,7 @@
 import i18n from "@/plugins/i18n";
 import { fyMonths } from "@/stores/useCCPlusStore.js";
 import { CONSORTIUM_THEMES } from "@/plugins/vuetify.js";
+import overrides from "@/config/dataTableOverrides.js";
 
 const t = (key) => i18n.global.t(key);
 
@@ -10,12 +11,10 @@ const t = (key) => i18n.global.t(key);
 // ─────────────────────────────────────────────────────────────────────────
 const FIELD_DEFAULTS = {
   type: "text",
-  header: "start",
   editable: true, // Accepts: true | false | ['Add'] | ['Edit']
   editableBy: null, // Accepts: null | ['ConsoAdmin', 'ServerAdmin'] | ['ServerAdmin']
   readOnlyFormat: null, // Accepts: null | 'lines'
   visible: true, // Accepts: true | false | ['Add'] | ['Edit']
-  searchable: true,
   icon: "",
   helperText: "",
   options: null,
@@ -57,8 +56,6 @@ const rawTableSetup = {
         options: "fromURL",
         addValue: "Active",
         editableBy: ["ServerAdmin"],
-        header: "center",
-        searchable: false,
         cols: 12,
       },
       {
@@ -103,7 +100,6 @@ const rawTableSetup = {
         }),
         optVal: "id",
         optTxt: "name",
-        searchable: false,
         cols: 4,
       },
       {
@@ -118,7 +114,6 @@ const rawTableSetup = {
         })),
         optVal: "id",
         optTxt: "name",
-        searchable: false,
         cols: 4,
       },
       {
@@ -136,7 +131,6 @@ const rawTableSetup = {
         optVal: "id",
         optTxt: "name",
         addValue: "light",
-        searchable: false,
         cols: 4,
       },
 
@@ -147,7 +141,6 @@ const rawTableSetup = {
         },
         type: "password",
         visible: ["Add"],
-        header: null,
         cols: 6,
       },
       {
@@ -157,7 +150,6 @@ const rawTableSetup = {
         },
         type: "passconf",
         visible: ["Add"],
-        header: null,
         cols: 6,
       },
     ],
@@ -181,8 +173,6 @@ const rawTableSetup = {
         type: "number",
         editable: false,
         visible: false,
-        header: null,
-        searchable: false,
       },
       {
         name: "status",
@@ -193,8 +183,6 @@ const rawTableSetup = {
         options: "fromURL",
         addValue: "Active",
         editableBy: ["ConsoAdmin", "ServerAdmin"],
-        header: "center",
-        searchable: false,
         cols: 6,
       },
       {
@@ -206,8 +194,6 @@ const rawTableSetup = {
         options: ["Inactive", "Active"],
         addValue: "Active",
         visible: ["Add"],
-        header: null,
-        searchable: false,
         cols: 6,
       },
 
@@ -225,7 +211,6 @@ const rawTableSetup = {
           return t("fields.local_id");
         },
         cols: 4,
-        header: null,
       },
 
       // Row 3: Type & FTE
@@ -249,8 +234,6 @@ const rawTableSetup = {
           return t("fields.fte");
         },
         type: "number",
-        header: null,
-        searchable: false,
         cols: 4,
       },
       {
@@ -261,8 +244,6 @@ const rawTableSetup = {
         type: "number",
         editable: false,
         visible: false,
-        header: null,
-        searchable: false,
       },
 
       // Row 4: Groups
@@ -282,8 +263,6 @@ const rawTableSetup = {
         type: "array",
         editable: false,
         visible: false,
-        header: null,
-        searchable: false,
       },
       {
         name: "groups",
@@ -299,11 +278,8 @@ const rawTableSetup = {
         readOnlyFormat: "lines",
         isFilter: true,
         filterCol: "group_ids",
-        header: null,
-        searchable: false,
         cols: 12,
       },
-
 
       // Row 5: Notes
       {
@@ -312,7 +288,6 @@ const rawTableSetup = {
           return t("fields.notes");
         },
         type: "textarea",
-        header: null,
         cols: 12,
       },
     ],
@@ -352,10 +327,8 @@ const rawTableSetup = {
           return t("fields.id");
         },
         type: "number",
-        header: null,
         editable: false,
         visible: false,
-        searchable: false,
       },
       {
         name: "name",
@@ -369,7 +342,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.member_count");
         },
-        header: "center",
         editable: false,
         visible: ["Edit"],
         cols: 4,
@@ -395,10 +367,8 @@ const rawTableSetup = {
           return t("fields.id");
         },
         type: "number",
-        header: null,
         editable: false,
         visible: false,
-        searchable: false,
       },
       {
         name: "name",
@@ -416,8 +386,6 @@ const rawTableSetup = {
         options: "fromURL",
         optVal: "id",
         optTxt: "name",
-        header: null,
-        searchable: false,
         cols: 12,
       },
       {
@@ -426,10 +394,8 @@ const rawTableSetup = {
           return t("fields.members");
         },
         type: "array",
-        header: null,
         editable: false,
         visible: false,
-        searchable: false,
       },
 
       {
@@ -451,7 +417,6 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "type_id",
-        header: null,
         cols: 8,
       },
       {
@@ -459,7 +424,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.member_count");
         },
-        header: "center",
         editable: false,
         visible: ["Edit"],
         cols: 4,
@@ -471,10 +435,8 @@ const rawTableSetup = {
         },
         type: "number",
         addValue: 1,
-        header: null,
         editable: false,
         visible: false,
-        searchable: false,
       },
     ],
 
@@ -498,10 +460,8 @@ const rawTableSetup = {
           return t("fields.id");
         },
         type: "number",
-        header: null,
         editable: false,
         visible: false,
-        searchable: false,
       },
       {
         name: "inst_id",
@@ -509,10 +469,8 @@ const rawTableSetup = {
           return t("fields.institution_id");
         },
         type: "number",
-        header: null,
         editable: false,
         visible: false,
-        searchable: false,
       },
       {
         name: "institution.name",
@@ -540,8 +498,6 @@ const rawTableSetup = {
         type: "toggle",
         options: "fromURL",
         addValue: "Active",
-        header: "center",
-        searchable: false,
         cols: 12,
       },
 
@@ -568,7 +524,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.phone_number");
         },
-        header: null,
         cols: 6,
       },
       {
@@ -580,7 +535,6 @@ const rawTableSetup = {
         options: "fromURL",
         optVal: "id",
         optTxt: "name",
-        searchable: false,
         cols: 6,
       },
 
@@ -591,8 +545,6 @@ const rawTableSetup = {
           return t("fields.password");
         },
         type: "password",
-        header: null,
-        searchable: false,
         cols: 6,
       },
       {
@@ -601,8 +553,6 @@ const rawTableSetup = {
           return t("fields.confirm_password");
         },
         type: "passconf",
-        header: null,
-        searchable: false,
         cols: 6,
       },
 
@@ -613,10 +563,8 @@ const rawTableSetup = {
           return t("fields.inst_roles");
         },
         type: "array",
-        header: null,
         editable: false,
         visible: ["Edit"],
-        searchable: false,
         cols: 6,
       },
       {
@@ -625,10 +573,8 @@ const rawTableSetup = {
           return t("fields.group_roles");
         },
         type: "array",
-        header: null,
         editable: false,
         visible: ["Edit"],
-        searchable: false,
         cols: 6,
       },
       {
@@ -637,10 +583,8 @@ const rawTableSetup = {
           return t("fields.last_login");
         },
         type: "date",
-        header: "center",
         editable: false,
         visible: ["Edit"],
-        searchable: false,
         cols: 12,
       },
 
@@ -656,8 +600,6 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "inst_id",
-        header: null,
-        searchable: false,
         cols: 6,
       },
       {
@@ -671,8 +613,6 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "user_role",
-        header: null,
-        searchable: false,
         cols: 6,
       },
     ],
@@ -746,37 +686,29 @@ const rawTableSetup = {
         name: "role_id",
         label: "role_id",
         type: "number",
-        header: null,
         editable: false,
         visible: false,
-        searchable: false,
       },
       {
         name: "user_id",
         label: "user_id",
         type: "number",
-        header: null,
         editable: false,
         visible: false,
-        searchable: false,
       },
       {
         name: "inst_id",
         label: "inst_id",
         type: "number",
-        header: null,
         editable: false,
         visible: false,
-        searchable: false,
       },
       {
         name: "group_id",
         label: "group_id",
         type: "number",
-        header: null,
         editable: false,
         visible: false,
-        searchable: false,
       },
 
       // ─── FORM FIELDS ───
@@ -789,8 +721,6 @@ const rawTableSetup = {
         options: "fromURL",
         optVal: "id",
         optTxt: "name",
-        header: null,
-        searchable: false,
         cols: 6,
       },
       {
@@ -800,8 +730,6 @@ const rawTableSetup = {
         },
         type: "select",
         options: "fromURL",
-        header: null,
-        searchable: false,
         cols: 6,
       },
       {
@@ -812,8 +740,6 @@ const rawTableSetup = {
         type: "toggle",
         options: ["Inactive", "Active"],
         addValue: "Inactive",
-        header: null,
-        searchable: false,
         cols: 12,
       },
       {
@@ -825,8 +751,6 @@ const rawTableSetup = {
         options: "fromURL",
         optVal: "id",
         optTxt: "name",
-        header: null,
-        searchable: false,
         cols: 6,
       },
       {
@@ -838,8 +762,6 @@ const rawTableSetup = {
         options: "fromURL",
         optVal: "id",
         optTxt: "name",
-        header: null,
-        searchable: false,
         cols: 6,
       },
 
@@ -855,9 +777,7 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "user_id",
-        header: null,
         visible: false,
-        searchable: false,
       },
       {
         name: "roles",
@@ -868,9 +788,7 @@ const rawTableSetup = {
         options: "fromURL",
         isFilter: true,
         filterCol: "role_string",
-        header: null,
         visible: false,
-        searchable: false,
       },
       {
         name: "institutions",
@@ -883,9 +801,7 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "inst_id",
-        header: null,
         visible: false,
-        searchable: false,
       },
       {
         name: "groups",
@@ -899,11 +815,8 @@ const rawTableSetup = {
         groupBy: "type_name",
         isFilter: true,
         filterCol: "group_id",
-        header: null,
         visible: false,
-        searchable: false,
       },
-
     ],
     required: ["user_role", "user", "conso", "institution", "group"],
     static: ["user_id", "role_id", "inst_id", "group_id"],
@@ -911,7 +824,6 @@ const rawTableSetup = {
     exportFields: [],
     sortby: "email",
   },
-
 
   platforms: {
     urlRoot: "/api/platforms",
@@ -926,10 +838,8 @@ const rawTableSetup = {
           return t("fields.id");
         },
         type: "number",
-        header: null,
         editable: false,
         visible: false,
-        searchable: false,
       },
       {
         name: "legacy_id",
@@ -937,10 +847,8 @@ const rawTableSetup = {
           return t("fields.legacy_id");
         },
         type: "number",
-        header: null,
         editable: false,
         visible: false,
-        searchable: false,
       },
       {
         name: "status",
@@ -950,8 +858,6 @@ const rawTableSetup = {
         type: "toggle",
         options: "",
         addValue: "Active",
-        header: "center",
-        searchable: false,
       },
       {
         name: "is_selected",
@@ -960,8 +866,6 @@ const rawTableSetup = {
         },
         type: "toggle",
         options: "",
-        header: null,
-        searchable: false,
       },
       {
         name: "name",
@@ -975,7 +879,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.abbreviation");
         },
-        header: "center",
         cols: 4,
       },
       {
@@ -983,7 +886,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.release");
         },
-        header: "center",
       },
       {
         name: "data_host",
@@ -1000,14 +902,12 @@ const rawTableSetup = {
         },
         type: "number",
         addValue: 15,
-        header: "center",
       },
       {
         name: "instance_count",
         get label() {
           return t("fields.connected_instances");
         },
-        header: "center",
         editable: false,
       },
       {
@@ -1024,7 +924,6 @@ const rawTableSetup = {
           return t("fields.counter_releases");
         },
         type: "array",
-        header: null,
       },
       {
         name: "connector_state",
@@ -1032,7 +931,6 @@ const rawTableSetup = {
           return t("fields.connection_fields");
         },
         type: "array",
-        header: null,
       },
       {
         name: "report_state",
@@ -1040,28 +938,24 @@ const rawTableSetup = {
           return t("fields.supported_reports");
         },
         type: "array",
-        header: null,
       },
       {
         name: "service_url",
         get label() {
           return t("fields.service_url");
         },
-        header: null,
       },
       {
         name: "platform_parm",
         get label() {
           return t("fields.platform_parameter");
         },
-        header: null,
       },
       {
         name: "content_provider",
         get label() {
           return t("fields.content_provider");
         },
-        header: null,
         cols: 6,
       },
       {
@@ -1069,8 +963,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.registry_id");
         },
-        header: null,
-        searchable: false,
       },
       {
         name: "refreshable",
@@ -1079,39 +971,30 @@ const rawTableSetup = {
         },
         type: "toggle",
         addValue: "Inactive",
-        header: null,
-        searchable: false,
       },
       {
         name: "customer_id",
         get label() {
           return t("fields.customer_id");
         },
-        header: null,
-        searchable: false,
       },
       {
         name: "requestor_id",
         get label() {
           return t("fields.requestor_id");
         },
-        header: null,
-        searchable: false,
       },
       {
         name: "api_key",
         get label() {
           return t("fields.api_key");
         },
-        header: null,
-        searchable: false,
       },
       {
         name: "refresh_result",
         get label() {
           return t("fields.refresh_result");
         },
-        header: null,
         editable: false,
       },
       {
@@ -1119,7 +1002,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.refresh_result_tooltip");
         },
-        header: null,
         editable: false,
       },
       {
@@ -1127,7 +1009,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.refresh_result_icon");
         },
-        header: null,
         editable: false,
       },
       {
@@ -1135,7 +1016,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.refresh_result_color");
         },
-        header: null,
         editable: false,
       },
 
@@ -1149,8 +1029,6 @@ const rawTableSetup = {
         options: "",
         isFilter: true,
         filterCol: "is_conso",
-        header: null,
-        searchable: false,
       },
       {
         name: "releases",
@@ -1161,7 +1039,6 @@ const rawTableSetup = {
         options: "fromURL",
         isFilter: true,
         filterCol: "reg_releases",
-        header: null,
       },
       {
         name: "results",
@@ -1174,7 +1051,6 @@ const rawTableSetup = {
         optTxt: "value",
         isFilter: true,
         filterCol: "refresh_result",
-        header: null,
       },
       {
         name: "statuses",
@@ -1185,7 +1061,6 @@ const rawTableSetup = {
         options: "fromURL",
         isFilter: true,
         filterCol: "status",
-        header: null,
       },
     ],
     required: [
@@ -1265,9 +1140,7 @@ const rawTableSetup = {
           return t("fields.id");
         },
         type: "number",
-        header: null,
         editable: false,
-        searchable: false,
       },
       {
         name: "platform",
@@ -1280,8 +1153,6 @@ const rawTableSetup = {
         name: "PR",
         label: "PR",
         type: "toggle",
-        header: "center",
-        searchable: false,
       },
       {
         name: "pr_insts",
@@ -1289,7 +1160,6 @@ const rawTableSetup = {
           return t("fields.pr_inst_ids");
         },
         type: "array",
-        header: null,
       },
       {
         name: "pr_groups",
@@ -1297,14 +1167,11 @@ const rawTableSetup = {
           return t("fields.pr_group_ids");
         },
         type: "array",
-        header: null,
       },
       {
         name: "DR",
         label: "DR",
         type: "toggle",
-        header: "center",
-        searchable: false,
       },
       {
         name: "dr_insts",
@@ -1312,7 +1179,6 @@ const rawTableSetup = {
           return t("fields.dr_inst_ids");
         },
         type: "array",
-        header: null,
       },
       {
         name: "dr_groups",
@@ -1320,14 +1186,11 @@ const rawTableSetup = {
           return t("fields.dr_group_ids");
         },
         type: "array",
-        header: null,
       },
       {
         name: "TR",
         label: "TR",
         type: "toggle",
-        header: "center",
-        searchable: false,
       },
       {
         name: "tr_insts",
@@ -1335,7 +1198,6 @@ const rawTableSetup = {
           return t("fields.tr_inst_ids");
         },
         type: "array",
-        header: null,
       },
       {
         name: "tr_groups",
@@ -1343,14 +1205,11 @@ const rawTableSetup = {
           return t("fields.tr_group_ids");
         },
         type: "array",
-        header: null,
       },
       {
         name: "IR",
         label: "IR",
         type: "toggle",
-        header: "center",
-        searchable: false,
       },
       {
         name: "ir_insts",
@@ -1358,7 +1217,6 @@ const rawTableSetup = {
           return t("fields.ir_inst_ids");
         },
         type: "array",
-        header: null,
       },
       {
         name: "ir_groups",
@@ -1366,14 +1224,12 @@ const rawTableSetup = {
           return t("fields.ir_group_ids");
         },
         type: "array",
-        header: null,
       },
       {
         name: "result",
         get label() {
           return t("fields.last_harvest");
         },
-        header: "center",
         editable: false,
       },
       {
@@ -1384,8 +1240,6 @@ const rawTableSetup = {
         type: "toggle",
         options: ["Inactive", "Active"],
         addValue: "Inactive",
-        header: null,
-        searchable: false,
       },
 
       // ─── TOOLBAR FILTERS ───
@@ -1400,8 +1254,6 @@ const rawTableSetup = {
         optTxt: "result",
         isFilter: true,
         filterCol: "result",
-        header: null,
-        searchable: false,
       },
       {
         name: "institutions",
@@ -1412,8 +1264,6 @@ const rawTableSetup = {
         options: "fromURL",
         optVal: "id",
         optTxt: "name",
-        header: null,
-        searchable: false,
       },
       {
         name: "groups",
@@ -1425,10 +1275,7 @@ const rawTableSetup = {
         optVal: "id",
         optTxt: "name",
         groupBy: "type_name",
-        header: null,
-        searchable: false,
       },
-
     ],
     required: ["id"],
     static: [
@@ -1476,8 +1323,6 @@ const rawTableSetup = {
         type: "toggle",
         options: "",
         addValue: "Enabled",
-        header: "center",
-        searchable: false,
       },
       {
         name: "institution",
@@ -1492,16 +1337,13 @@ const rawTableSetup = {
           return t("fields.institution_id");
         },
         type: "number",
-        header: null,
         editable: false,
-        searchable: false,
       },
       {
         name: "local_id",
         get label() {
           return t("fields.local_id");
         },
-        header: null,
       },
       {
         name: "platform",
@@ -1516,9 +1358,7 @@ const rawTableSetup = {
           return t("fields.platform_id");
         },
         type: "number",
-        header: null,
         editable: false,
-        searchable: false,
       },
       {
         name: "legacy_prov_id",
@@ -1526,34 +1366,28 @@ const rawTableSetup = {
           return t("fields.legacy_platform_id", "Legacy Platform ID");
         },
         type: "number",
-        header: null,
         editable: false,
         visible: false,
-        searchable: false,
       },
       {
         name: "PR",
         label: "PR",
         type: "toggle",
-        searchable: false,
       },
       {
         name: "DR",
         label: "DR",
         type: "toggle",
-        searchable: false,
       },
       {
         name: "TR",
         label: "TR",
         type: "toggle",
-        searchable: false,
       },
       {
         name: "IR",
         label: "IR",
         type: "toggle",
-        searchable: false,
       },
       {
         name: "customer_id",
@@ -1581,7 +1415,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.last_harvest");
         },
-        header: "center",
         editable: false,
       },
       // ─── TOOLBAR FILTERS ───
@@ -1594,8 +1427,6 @@ const rawTableSetup = {
         options: "",
         isFilter: true,
         filterCol: "is_conso",
-        header: null,
-        searchable: false,
       },
       {
         name: "platforms",
@@ -1608,8 +1439,6 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "prov_id",
-        header: null,
-        searchable: false,
       },
       {
         name: "institutions",
@@ -1622,8 +1451,6 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "inst_id",
-        header: null,
-        searchable: false,
       },
       {
         name: "groups",
@@ -1637,10 +1464,7 @@ const rawTableSetup = {
         groupBy: "type_name",
         isFilter: true,
         filterCol: "group_ids",
-        header: null,
-        searchable: false,
       },
-
     ],
     required: [
       "institutions",
@@ -1692,9 +1516,7 @@ const rawTableSetup = {
           return t("fields.platform_id");
         },
         type: "number",
-        header: null,
         editable: false,
-        searchable: false,
       },
       {
         name: "plat_valid",
@@ -1702,8 +1524,6 @@ const rawTableSetup = {
           return t("fields.platform_valid");
         },
         type: "toggle",
-        header: "center",
-        searchable: false,
       },
       {
         name: "json_item",
@@ -1732,9 +1552,7 @@ const rawTableSetup = {
           return t("fields.institution_id");
         },
         type: "number",
-        header: null,
         editable: false,
-        searchable: false,
       },
       {
         name: "inst_valid",
@@ -1742,8 +1560,6 @@ const rawTableSetup = {
           return t("fields.institution_valid");
         },
         type: "toggle",
-        header: "center",
-        searchable: false,
       },
       {
         name: "json_inst",
@@ -1758,9 +1574,7 @@ const rawTableSetup = {
           return t("fields.group_ids");
         },
         type: "array",
-        header: null,
         editable: false,
-        searchable: false,
       },
 
       // ─── TOOLBAR FILTERS ───
@@ -1773,8 +1587,6 @@ const rawTableSetup = {
         options: "",
         isFilter: true,
         filterCol: "is_conso",
-        header: null,
-        searchable: false,
       },
       {
         name: "platforms",
@@ -1787,8 +1599,6 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "plat_id",
-        header: null,
-        searchable: false,
       },
       {
         name: "institutions",
@@ -1801,8 +1611,6 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "inst_id",
-        header: null,
-        searchable: false,
       },
       {
         name: "groups",
@@ -1816,8 +1624,6 @@ const rawTableSetup = {
         groupBy: "type_name",
         isFilter: true,
         filterCol: "group_ids",
-        header: null,
-        searchable: false,
       },
 
       {
@@ -1829,8 +1635,6 @@ const rawTableSetup = {
         options: "fromURL",
         isFilter: true,
         filterCol: "valid_state",
-        header: null,
-        searchable: false,
       },
       {
         name: "no_inst",
@@ -1841,8 +1645,6 @@ const rawTableSetup = {
         options: ["Inactive", "Active"],
         isFilter: true,
         filterCol: "inst_set",
-        header: null,
-        searchable: false,
       },
       {
         name: "no_plat",
@@ -1853,8 +1655,6 @@ const rawTableSetup = {
         options: ["Inactive", "Active"],
         isFilter: true,
         filterCol: "plat_set",
-        header: null,
-        searchable: false,
       },
       {
         name: "no_host",
@@ -1865,8 +1665,6 @@ const rawTableSetup = {
         options: ["Inactive", "Active"],
         isFilter: true,
         filterCol: "host_set",
-        header: null,
-        searchable: false,
       },
     ],
     required: [],
@@ -1895,7 +1693,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.institution");
         },
-        searchable: true,
         editable: false,
       },
       {
@@ -1903,7 +1700,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.platform");
         },
-        searchable: true,
         editable: false,
       },
       {
@@ -1921,16 +1717,14 @@ const rawTableSetup = {
         type: "date",
         editable: false,
       },
-   {
-     name: "actions",
-     get label() {
-       return t("tables.actions");
-     },
-     header: "center",
-     sortable: false,
-     editable: false,
-   },
-
+      {
+        name: "actions",
+        get label() {
+          return t("tables.actions");
+        },
+        sortable: false,
+        editable: false,
+      },
     ],
     required: [],
     static: ["id"],
@@ -1963,7 +1757,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.release");
         },
-        header: "center",
         editable: false,
       },
       {
@@ -1971,7 +1764,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.usage_date");
         },
-        header: "center",
         editable: false,
       },
       {
@@ -1979,7 +1771,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.report");
         },
-        header: "center",
         editable: false,
       },
       {
@@ -1987,7 +1778,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.harvest_id");
         },
-        header: "end",
         editable: false,
       },
       {
@@ -2015,7 +1805,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.raw_datafile");
         },
-        header: null,
         editable: false,
       },
       {
@@ -2023,7 +1812,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.retry_url");
         },
-        header: null,
         editable: false,
       },
 
@@ -2037,8 +1825,6 @@ const rawTableSetup = {
         options: "",
         isFilter: true,
         filterCol: "is_conso",
-        header: null,
-        searchable: false,
       },
       {
         name: "platforms",
@@ -2051,8 +1837,6 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "prov_id",
-        header: null,
-        searchable: false,
       },
       {
         name: "institutions",
@@ -2065,8 +1849,6 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "inst_id",
-        header: null,
-        searchable: false,
       },
       {
         name: "groups",
@@ -2080,8 +1862,6 @@ const rawTableSetup = {
         groupBy: "type_name",
         isFilter: true,
         filterCol: "inst_id",
-        header: null,
-        searchable: false,
       },
 
       {
@@ -2095,8 +1875,6 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "report_id",
-        header: null,
-        searchable: false,
       },
       {
         name: "ymrange",
@@ -2106,8 +1884,6 @@ const rawTableSetup = {
         type: "ymrange",
         isFilter: true,
         filterCol: "yearmon",
-        header: null,
-        searchable: false,
       },
       {
         name: "codes",
@@ -2120,8 +1896,6 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "error_id",
-        header: null,
-        searchable: false,
       },
       {
         name: "statuses",
@@ -2134,8 +1908,6 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "d_status",
-        header: null,
-        searchable: false,
       },
     ],
     required: [],
@@ -2169,7 +1941,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.release");
         },
-        header: "center",
         editable: false,
       },
       {
@@ -2177,7 +1948,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.usage_date");
         },
-        header: "center",
         editable: false,
       },
       {
@@ -2185,7 +1955,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.report");
         },
-        header: "center",
         editable: false,
       },
       {
@@ -2193,7 +1962,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.harvest_id");
         },
-        header: "end",
         editable: false,
       },
       {
@@ -2216,7 +1984,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.raw_datafile");
         },
-        header: null,
         editable: false,
       },
       {
@@ -2224,7 +1991,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.retry_url");
         },
-        header: null,
         editable: false,
       },
 
@@ -2238,8 +2004,6 @@ const rawTableSetup = {
         options: "",
         isFilter: true,
         filterCol: "is_conso",
-        header: null,
-        searchable: false,
       },
       {
         name: "platforms",
@@ -2252,8 +2016,6 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "prov_id",
-        header: null,
-        searchable: false,
       },
       {
         name: "institutions",
@@ -2266,8 +2028,6 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "inst_id",
-        header: null,
-        searchable: false,
       },
       {
         name: "groups",
@@ -2281,8 +2041,6 @@ const rawTableSetup = {
         groupBy: "type_name",
         isFilter: true,
         filterCol: "inst_id",
-        header: null,
-        searchable: false,
       },
 
       {
@@ -2296,8 +2054,6 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "report_id",
-        header: null,
-        searchable: false,
       },
       {
         name: "updates",
@@ -2310,8 +2066,6 @@ const rawTableSetup = {
         optTxt: "name",
         filterCol: "timeframes",
         isFilter: true,
-        header: null,
-        searchable: false,
       },
       {
         name: "ymrange",
@@ -2321,8 +2075,6 @@ const rawTableSetup = {
         type: "ymrange",
         isFilter: true,
         filterCol: "yearmon",
-        header: null,
-        searchable: false,
       },
       {
         name: "codes",
@@ -2335,8 +2087,6 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "error_id",
-        header: null,
-        searchable: false,
       },
       {
         name: "statuses",
@@ -2349,8 +2099,6 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "d_status",
-        header: null,
-        searchable: false,
       },
     ],
     required: [],
@@ -2372,10 +2120,8 @@ const rawTableSetup = {
           return t("fields.id");
         },
         type: "number",
-        header: null,
         editable: false,
         visible: false,
-        searchable: false,
       },
       {
         name: "title",
@@ -2447,6 +2193,123 @@ const rawTableSetup = {
     exportFields: [],
     sortby: "title",
   },
+  tableConfig: {
+    urlRoot: "/api/table-config",
+    title: "Table & Filter Config",
+    fields: [
+      {
+        name: "dataset",
+        label: "Dataset",
+        type: "mtext",
+        header: "start",
+        editable: false,
+        options: "fromURL",
+        isFilter: true,
+        filterCol: "dataset",
+        cols: 4,
+      },
+      { name: "order", label: "#", type: "number", searchable: false, cols: 2 },
+      { name: "name", label: "Name", editable: false, cols: 3 },
+      { name: "label", label: "Label", cols: 3 },
+      { name: "header", label: "Header", cols: 4 },
+      { name: "truncate", label: "Truncate", header: "center", cols: 4 },
+      { name: "searchable", label: "Searchable", type: "boolean", cols: 4 },
+      { name: "isFilter", label: "Filter?", type: "boolean", cols: 4 },
+      { name: "filterCol", label: "Filter Col", cols: 4 },
+      { name: "type", label: "Type", cols: 4 },
+      { name: "optVal", label: "Option Value Key", cols: 4 },
+      { name: "optTxt", label: "Option Text Key", cols: 4 },
+      { name: "groupBy", label: "Group By", cols: 4 },
+    ],
+    required: [],
+    static: [],
+    bulkOptions: [],
+    exportFields: [
+      "dataset",
+      "order",
+      "name",
+      "label",
+      "header",
+      "truncate",
+      "searchable",
+      "isFilter",
+      "filterCol",
+      "type",
+      "optVal",
+      "optTxt",
+      "groupBy",
+    ],
+    sortby: ["dataset", "order"],
+  },
+  formConfig: {
+    urlRoot: "/api/table-config",
+    title: "Form Layout Config",
+    fields: [
+      {
+        name: "dataset",
+        label: "Dataset",
+        type: "mtext",
+        header: "start",
+        editable: false,
+        options: "fromURL",
+        isFilter: true,
+        filterCol: "dataset",
+        cols: 4,
+      },
+      { name: "order", label: "#", type: "number", searchable: false, cols: 2 },
+      { name: "name", label: "Name", editable: false, cols: 3 },
+      { name: "label", label: "Label", cols: 3 },
+      { name: "type", label: "Input Type", cols: 4 },
+      { name: "cols", label: "Cols (1-12)", type: "number", cols: 4 },
+      { name: "breakBefore", label: "Break Before", type: "boolean", cols: 4 },
+      { name: "visible", label: "Visible", cols: 4 },
+      { name: "editable", label: "Editable", cols: 4 },
+      { name: "editableBy", label: "Editable By", cols: 4 },
+      { name: "required", label: "Required", type: "boolean", cols: 4 },
+      { name: "addValue", label: "Add Default", cols: 4 },
+      { name: "icon", label: "Icon", cols: 4 },
+      { name: "helperText", label: "Helper Text", cols: 6 },
+      { name: "readOnlyFormat", label: "Read-Only Format", cols: 6 },
+      { name: "options", label: "Options", cols: 12 },
+    ],
+    required: [],
+    static: [],
+    bulkOptions: [],
+    exportFields: [
+      "dataset",
+      "order",
+      "name",
+      "label",
+      "type",
+      "cols",
+      "breakBefore",
+      "visible",
+      "editable",
+      "editableBy",
+      "required",
+      "addValue",
+      "icon",
+      "helperText",
+      "readOnlyFormat",
+      "options",
+    ],
+    sortby: ["dataset", "order"],
+  },
+};
+const TYPE_DEFAULTS = {
+  text:     { header: "start",  searchable: true },
+  email:    { header: "start",  searchable: true },
+  date:     { header: "start",  searchable: true },
+  select:   { header: "start",  searchable: true },
+  number:   { header: "center", searchable: false },
+  toggle:   { header: "center", searchable: false },
+  boolean:  { header: "center", searchable: false },
+  array:    { header: null,     searchable: false },
+  mselect:  { header: null,     searchable: false },
+  textarea: { header: null,     searchable: true },
+  password: { header: null,     searchable: false },
+  passconf: { header: null,     searchable: false },
+  ymrange:  { header: null,     searchable: false },
 };
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -2457,11 +2320,34 @@ export const tableSetup = Object.keys(rawTableSetup).reduce(
     const dataset = rawTableSetup[datasetKey];
     const requiredList = dataset.required || [];
     const mergedFields = dataset.fields.map((field) => {
-      const merged = { ...FIELD_DEFAULTS };
+      const effectiveType = field.type || FIELD_DEFAULTS.type;
+      const merged = {
+        ...FIELD_DEFAULTS,
+        ...(TYPE_DEFAULTS[effectiveType] || {}),
+      };
+      if (
+        !("header" in field) &&
+        (field.visible === false || field.isFilter === true)
+      ) {
+        merged.header = null;
+      }
+      if (
+        !("searchable" in field) &&
+        (field.visible === false || field.isFilter === true)
+      ) {
+        merged.searchable = false;
+      }
       Object.defineProperties(merged, Object.getOwnPropertyDescriptors(field));
-      merged.required = requiredList.includes(field.name);
+      const fieldOverride = overrides?.[datasetKey]?.[field.name];
+      if (fieldOverride && typeof fieldOverride === "object") {
+        Object.assign(merged, fieldOverride);
+      }
+      if (typeof merged.required !== "boolean") {
+        merged.required = requiredList.includes(field.name);
+      }
       return merged;
     });
+
     const derivedStatic =
       dataset.static ??
       mergedFields
@@ -2479,3 +2365,54 @@ export const tableSetup = Object.keys(rawTableSetup).reduce(
   },
   {},
 );
+
+export function buildTableConfigRows() {
+  const rows = [];
+  let rowId = 1;
+  const formatVal = (v) => {
+    if (v === null || v === undefined || v === "") return "";
+    if (Array.isArray(v)) return v.join(", ");
+    if (typeof v === "object") return JSON.stringify(v);
+    return String(v);
+  };
+
+  Object.entries(tableSetup).forEach(([dsKey, ds]) => {
+    if (dsKey === "tableConfig" || dsKey === "formConfig") return;
+    ds.fields.forEach((fld, idx) => {
+      rows.push({
+        id: rowId++,
+        can_edit: true,
+        dataset: dsKey,
+        order: idx + 1,
+        name: fld.name,
+        label: fld.label || "",
+        type: formatVal(fld.type),
+        header: formatVal(fld.header),
+        editable: formatVal(fld.editable),
+        editableBy: formatVal(fld.editableBy),
+        visible: formatVal(fld.visible),
+        searchable: formatVal(fld.searchable),
+        isFilter: fld.isFilter ? "true" : "false",
+        filterCol: formatVal(fld.filterCol),
+        optVal: formatVal(fld.optVal),
+        optTxt: formatVal(fld.optTxt),
+        groupBy: formatVal(fld.groupBy),
+        cols: formatVal(fld.cols),
+        breakBefore: fld.breakBefore ? "true" : "false",
+        icon: formatVal(fld.icon),
+        helperText: formatVal(fld.helperText),
+        readOnlyFormat: formatVal(fld.readOnlyFormat),
+        truncate: formatVal(fld.truncate),
+        required: fld.required ? "true" : "false",
+        static: fld.static ? "true" : "false",
+        addValue: formatVal(fld.addValue),
+        options: Array.isArray(fld.options)
+          ? `[${fld.options.length} items]`
+          : formatVal(fld.options),
+      });
+    });
+  });
+
+  return rows;
+}
+

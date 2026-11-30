@@ -256,6 +256,7 @@ class InstitutionController extends BaseController
             'notes'        => $institution->notes,
             'type_id'      => $institution->type_id,
             'status'       => $institution->is_active ? 'Active' : 'Inactive',
+            'group_ids'    => $institution->institutionGroups->pluck('id')->all(),
             'groups'       => $institution->institutionGroups->map(fn($g) => ['id' => $g->id, 'name' => $g->name]),
             'group_string' => $institution->institutionGroups->pluck('name')->implode(', '),
             'type'         => $institution->institutionType ? $institution->institutionType->name : '(Not classified)',

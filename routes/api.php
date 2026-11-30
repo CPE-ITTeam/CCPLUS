@@ -170,4 +170,58 @@ Route::middleware('ccplusAuth')->group(function () {
         Route::post('/store', 'App\Http\Controllers\UserController@store')->name('users.store');
         Route::patch('/update/{user}', 'App\Http\Controllers\UserController@update')->name('users.update');
     });
+
+        if (app()->environment('local')) {
+        Route::patch('/table-config/update/{id}', function (Request $request) {
+            abort_unless(auth()->user()?->isServerAdmin(), 403);
+
+            $dataset = $request->input('dataset');
+            $name = $request->input('name');
+            if (!$dataset || !$name) {
+                return response()->json(['result' => false, 'msg' => 'Missing dataset or field name'], 422);
+            }
+
+            $path = resource_path('js/config/dataTableOverrides.js');
+            $raw = is_file($path) ? file_get_contents($path) : 'export default {};';
+            $json = trim(preg_replace('/^export\s+default\s+|;\s*$/', '', $raw));
+            $overrides = json_decode($json, true) ?: [];
+
+            $parseVal = function ($val) {
+                if ($val === '' || $val === null) return null;
+                if ($val === 'true') return true;
+                if ($val === 'false') return false;
+                if (is_numeric($val)) return (int) $val;
+                if (is_string($val) && str_contains($val, ',')) {
+                    return array_values(array_filter(array_map('trim', explode(',', $val))));
+                }
+                return $val;
+            };
+
+            $editableKeys = [
+                'order', 'label', 'type', 'header', 'cols',
+                'editable', 'editableBy', 'visible', 'searchable',
+                'truncate', 'addValue', 'isFilter', 'filterCol',
+                'required', 'options',
+            ];
+            $patch = [];
+            foreach ($editableKeys as $k) {
+                if ($request->has($k) && $request->input($k) !== '' && $request->input($k) !== null) {
+                    $patch[$k] = $parseVal($request->input($k));
+                }
+            }
+
+            $overrides[$dataset][$name] = $patch;
+            file_put_contents(
+                $path,
+                "export default " . json_encode($overrides, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . ";\n"
+            );
+
+            return response()->json([
+                'result' => true,
+                'msg'    => 'Table config override saved',
+                'record' => $request->all(),
+            ]);
+        });
+    }
+
 });

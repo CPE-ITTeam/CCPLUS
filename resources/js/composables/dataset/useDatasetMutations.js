@@ -74,24 +74,40 @@ async function handleToggleUpdate(id, field, value) {
             allOptions.groups.push(newGroupObj);
           }
         }
-
         allItems
           .filter((aitm) => resData.affectedIds.includes(aitm.id))
           .forEach((itm) => {
-            const currentGroups = itm.group_string ? String(itm.group_string).split(',') : [];
-            if (!currentGroups.includes(resData.group.name)) {
-              currentGroups.push(resData.group.name);
+            const groupId = Number(resData.group.id);
+            const groupName = String(resData.group.name).trim();
+
+            const currentGroups = itm.group_string
+              ? String(itm.group_string)
+                  .split(',')
+                  .map((s) => s.trim())
+                  .filter(Boolean)
+              : [];
+            if (!currentGroups.includes(groupName)) {
+              currentGroups.push(groupName);
             }
-            itm.group_string = currentGroups.join(',');
+            itm.group_string = currentGroups.join(', ');
 
             if (Array.isArray(itm.group_ids)) {
-              if (!itm.group_ids.includes(resData.group.id)) {
-                itm.group_ids.push(resData.group.id);
+              if (!itm.group_ids.map(Number).includes(groupId)) {
+                itm.group_ids.push(groupId);
               }
             } else {
-              itm.group_ids = [resData.group.id];
+              itm.group_ids = [groupId];
+            }
+
+            if (Array.isArray(itm.groups)) {
+              if (!itm.groups.some((g) => Number(g?.id ?? g) === groupId)) {
+                itm.groups.push({ id: groupId, name: groupName });
+              }
+            } else {
+              itm.groups = [{ id: groupId, name: groupName }];
             }
           });
+
       }
 
       updateItems();

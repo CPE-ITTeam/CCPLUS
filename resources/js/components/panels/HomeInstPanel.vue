@@ -9,6 +9,7 @@ import LockTip from '@/components/ui/LockTip.vue';
 import { CONSORTIUM_THEMES } from '@/plugins/vuetify.js';
 import NumberStepper from '@/components/ui/NumberStepper.vue';
 import { formatDurationMinutes } from '@/utils/datasetHelpers.js';
+import ThemeCell from '@/components/tables/cells/ThemeCell.vue';
 
 
 const props = defineProps({
@@ -203,28 +204,19 @@ const resolveSelectDisplay = (field) => {
           @update:model-value="updateField('theme', $event)"
         >
           <template #selection="{ item }">
-            <span
-              class="px-3 py-1 rounded text-body-small font-weight-medium"
-              :style="{
-                backgroundColor: item?.raw?.primary || getThemeColor(modelValue.theme || 'light'),
-                color: '#ffffff',
-              }"
-            >
-              {{ item?.title || $t(`account.theme_${modelValue.theme || 'light'}`) }}
-            </span>
+            <ThemeCell
+              :value="item?.value || modelValue.theme || 'light'"
+              :label="item?.title"
+            />
           </template>
 
           <template #item="{ item, props: itemProps }">
             <v-list-item v-bind="itemProps" :title="undefined">
-              <span
-                class="px-3 py-1 rounded text-body-small font-weight-medium d-inline-block my-1"
-                :style="{
-                  backgroundColor: item?.raw?.primary || getThemeColor(itemProps?.value ?? item?.value),
-                  color: '#ffffff',
-                }"
-              >
-                {{ item?.title || itemProps?.title }}
-              </span>
+              <ThemeCell
+                :value="itemProps?.value ?? item?.value"
+                :label="item?.title || itemProps?.title"
+                class="my-1"
+              />
             </v-list-item>
           </template>
         </v-select>

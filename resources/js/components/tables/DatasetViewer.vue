@@ -457,7 +457,7 @@ watch(locale, () => {
       <v-alert v-else-if="failure" type="error" class="my-3 mx-4" :text="failure" />
 
       <!-- 3. Primary Data Table Grid -->
-      <DataTable v-if="consoKey != '' || props.datasetKey == 'consortia'" :items="filteredItems" :key="dtKey"
+      <DataTable v-if="consoKey != '' || ['consortia', 'tableConfig', 'formConfig'].includes(props.datasetKey)" :items="filteredItems" :key="dtKey"
         :search="search" :headers="visibleHeaders" :isLoading="dtLoading && !refreshProgress.active"
         :loadingColor="props.loadingColor" :dataset="props.datasetKey" :showSelectedOnly="showSelectedOnly"
         :editableFields="editableFields" :truncated="truncated" :searchFields="searchFields"
@@ -465,9 +465,18 @@ watch(locale, () => {
         @update:report="handleReportToggle" @update:selectedRows="selectedRows = $event"
         @update:toggle="handleToggleUpdate" @update:toggleSelectedOnly="handleToggle" />
 
+
       <!-- 4. Dialog One: Core Item Forms -->
-      <v-dialog v-if="editingItem && isEditable" v-model="formDialogOpen">
-        <BaseDialogLayout @close="handleFormCancel">
+      <v-dialog
+        v-if="editingItem && isEditable"
+        v-model="formDialogOpen"
+        :max-width="['platforms', 'credentials'].includes(props.datasetKey) ? 900 : 720"
+      >
+        <BaseDialogLayout
+          :id-badge="editingItem.id ?? null"
+          :id-label="$t('fields.id')"
+          @close="handleFormCancel"
+        >
           <template #title>{{ formDialogTitle }}</template>
 
           <component :is="formComponent" :schema="formSchema" :initialValues="editingItem" @submit="handleFormSubmit"
@@ -476,8 +485,12 @@ watch(locale, () => {
       </v-dialog>
 
       <!-- 5. Dialog Two: Report Connections -->
-      <v-dialog v-model="reptDialog">
-        <BaseDialogLayout @close="handleFormCancel">
+      <v-dialog v-model="reptDialog" max-width="760">
+        <BaseDialogLayout
+          :id-badge="reptItem.type === 'Edit' ? reptItem.id : null"
+          :id-label="$t('fields.id')"
+          @close="handleFormCancel"
+        >
           <template #title>
             {{
               reptItem.type == 'Add'
@@ -487,18 +500,14 @@ watch(locale, () => {
           </template>
 
           <template v-if="reptItem.type == 'Edit' && reptDialogSubtitle.length > 0" #subtitle>
-            <div class="d-flex align-center justify-space-between w-100">
-              <strong>{{ reptDialogSubtitle }}</strong>
-              <span v-if="reptItem.id !== null" class="text-caption d-flex align-center">
-                <v-icon size="small" class="mr-1">mdi-crosshairs-gps</v-icon> {{ $t('fields.id') }}: {{ reptItem.id }}
-              </span>
-            </div>
+            <strong>{{ reptDialogSubtitle }}</strong>
           </template>
 
           <ManageConnectionsDialog :item="reptItem" :options="allOptions" @submit="reportToggleSubmit"
             @cancel="handleFormCancel" />
         </BaseDialogLayout>
       </v-dialog>
+
 
       <!-- 6. Dialog Three: Bulk Action Type Selection -->
       <v-dialog v-model="typeDialog" max-width="500">
