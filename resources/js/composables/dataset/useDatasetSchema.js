@@ -197,12 +197,14 @@ config.fields.forEach((fld, idx) => {
             )
           : allOptions[fld.name];
         const isMultiTypeFilter =
+          fld.name === "dataset" ||
           fld.name === "type" ||
           fld.name === "types" ||
           (activeKey === "users" &&
             (fld.name === "institutions" || fld.name === "uroles")) ||
           (activeKey === "roles" &&
             ["role", "user", "institution", "group"].includes(fld.name));
+
         const isPrimitiveArray =
           Array.isArray(urlOptions) &&
           urlOptions.length > 0 &&

@@ -34,10 +34,21 @@ export function useDatasetForm({
     const activeKey = datasetKey();
     const config = datasetConfig[activeKey];
     formDialogType.value = 'Edit';
-    formDialogTitle.value = t('dialogs.edit_item', { item: config.title });
+    if ((activeKey === 'formConfig' || activeKey === 'tableConfig') && item?.dataset) {
+      const dsName = String(item.dataset)
+        .replace(/([A-Z])/g, ' $1')
+        .replace(/^./, (c) => c.toUpperCase())
+        .trim();
+      const fieldSuffix = item?.name ? `: ${item.name}` : '';
+      formDialogTitle.value = t('dialogs.edit_item', { item: `${dsName} Config${fieldSuffix}` });
+    } else {
+      formDialogTitle.value = t('dialogs.edit_item', { item: config.title });
+    }
     editingItem.value = hydrateEditItem(item, activeKey, config, allOptions.fiscalYr);
     formDialogOpen.value = true;
   }
+
+
 
   function handleAddItem() {
     const activeKey = datasetKey();

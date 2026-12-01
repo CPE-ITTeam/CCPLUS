@@ -20,6 +20,8 @@ const FIELD_DEFAULTS = {
   options: null,
   truncate: 30, // Accepts: number (character limit) | null | false (disable truncation)
   cols: 12,
+  min: null,
+  max: null,
 };
 
 const TYPE_DEFAULTS = {
@@ -55,58 +57,66 @@ export const isFieldEditable = (field, mode) => {
 // STEP 3: RAW DATASET CONFIGURATIONS
 // ─────────────────────────────────────────────────────────────────────────
 const rawTableSetup = {
+
   // ─── /config/forms (FormConfig • key: formConfig) ───
   formConfig: {
     urlRoot: "/api/table-config",
     title: "Form Layout Config",
     fields: [
+      // ─── ROW 1: LABEL & INPUT TYPE (NAME SHOWN IN DIALOG TITLE) ───
       {
-        name: "dataset",
-        label: "Datasets",
-        shortLabel: "Dataset",
-        type: "mselect",
-        header: "start",
+        name: "name",
+        label: "Field Name",
+        shortLabel: "Name",
         editable: false,
-        options: "fromURL",
-        optVal: "value",
-        optTxt: "title",
-        isFilter: true,
-        filterCol: "dataset",
-        cols: 4,
       },
-      { name: "order", label: "#", type: "number", searchable: false, cols: 2 },
-      { name: "name", label: "Name", editable: false, cols: 3 },
-      { name: "label", label: "Label", cols: 3 },
+      { name: "label", label: "Label", cols: 6 },
       {
         name: "type",
-        label: "Types",
+        label: "Type",
         shortLabel: "Type",
-        type: "mselect",
+        type: "select",
         header: "start",
-        options: "fromURL",
+        options: [
+          { value: "text", title: "Text" },
+          { value: "textarea", title: "Textarea" },
+          { value: "number", title: "Number" },
+          { value: "email", title: "Email" },
+          { value: "password", title: "Password" },
+          { value: "passconf", title: "Password Confirm" },
+          { value: "date", title: "Date" },
+          { value: "ymrange", title: "Year-Month Range" },
+          { value: "select", title: "Select (Single)" },
+          { value: "selectObj", title: "Select (Object)" },
+          { value: "mselect", title: "Multi-Select" },
+          { value: "boolean", title: "Boolean Switch" },
+          { value: "toggle", title: "Toggle Icon" },
+          { value: "array", title: "Array" },
+        ],
         optVal: "value",
         optTxt: "title",
         isFilter: true,
         filterCol: "type",
-        cols: 4,
+        cols: 6,
       },
+
+
+      // ─── ROW 3: VISIBILITY, EDITABILITY & REQUIRED ───
       {
-        name: "cols",
-        label: "Cols (1-12)",
-        shortLabel: "Cols",
-        type: "number",
-        cols: 4,
-      },
-      {
-        name: "breakBefore",
-        label: "Break Before",
-        shortLabel: "Break",
+        name: "visible",
+        label: "Show in Form",
+        shortLabel: "Visible",
         type: "boolean",
+        header: "center",
         cols: 4,
       },
-      { name: "visible", label: "Visible", header: "center", cols: 4 },
-      { name: "editable", label: "Editable", header: "center", cols: 4 },
-      { name: "editableBy", label: "Editable By", header: null, cols: 4 },
+      {
+        name: "editable",
+        label: "Editable",
+        type: "boolean",
+        header: "center",
+        cols: 4,
+      },
       {
         name: "required",
         label: "Required",
@@ -114,30 +124,66 @@ const rawTableSetup = {
         type: "boolean",
         cols: 4,
       },
+
+      // ─── ROW 4: CONDITIONAL EDIT SETTINGS (SHOWN ONLY WHEN EDITABLE IS ON) ───
+      {
+        name: "editableBy",
+        label: "Editable By",
+        type: "mselect",
+        header: null,
+        options: ["ConsoAdmin", "ServerAdmin"],
+        cols: 6,
+      },
       {
         name: "addValue",
-        label: "Add Default",
+        label: "Default on Add",
         shortLabel: "Default",
-        cols: 4,
+        cols: 6,
       },
-      { name: "icon", label: "Icon", header: null, cols: 4 },
+
+      // ─── ROW 5: ICON & HELPER TEXT ───
+      { name: "icon", label: "Icon", header: null, breakBefore: true, cols: 4 },
       {
         name: "helperText",
         label: "Helper Text",
         shortLabel: "Helper",
         header: null,
-        cols: 6,
-      },
-      {
-        name: "readOnlyFormat",
-        label: "Read-Only Format",
-        shortLabel: "RO Format",
-        header: null,
-        cols: 6,
+        cols: 8,
       },
 
-      { name: "options", label: "Options", editable: false, cols: 4 },
-      { name: "optionsDetail", label: "Option Values", header: null, editable: false, cols: 8 },
+
+      // ─── ROW 6: OPTIONS SUMMARY (HIDDEN WHEN EMPTY) ───
+      {
+        name: "options",
+        label: "Options",
+        editable: false,
+        hideIfEmpty: true,
+        cols: 4,
+      },
+      {
+        name: "optionsDetail",
+        label: "Option Values",
+        header: null,
+        editable: false,
+        hideIfEmpty: true,
+        cols: 8,
+      },
+
+      // ─── TABLE COLUMN & FILTER ONLY (SHOWN IN DIALOG TITLE) ───
+      {
+        name: "dataset",
+        label: "Dataset",
+        shortLabel: "Dataset",
+        type: "select",
+        header: "start",
+        editable: false,
+        visible: false,
+        options: "fromURL",
+        optVal: "value",
+        optTxt: "title",
+        isFilter: true,
+        filterCol: "dataset",
+      },
     ],
     required: [],
     static: [],
@@ -157,22 +203,31 @@ const rawTableSetup = {
       "addValue",
       "icon",
       "helperText",
-      "readOnlyFormat",
       "options",
     ],
     sortby: ["dataset", "order"],
   },
+
 
   // ─── /config/tables (TableConfig • key: tableConfig) ───
   tableConfig: {
     urlRoot: "/api/table-config",
     title: "Table & Filter Config",
     fields: [
+      // ─── ROW 1: ORDER & READ-ONLY IDENTITY ───
+      {
+        name: "order",
+        label: "#",
+        type: "number",
+        min: 1,
+        searchable: false,
+        cols: 3,
+      },
       {
         name: "dataset",
-        label: "Datasets",
+        label: "Dataset",
         shortLabel: "Dataset",
-        type: "mselect",
+        type: "select",
         header: "start",
         editable: false,
         options: "fromURL",
@@ -182,51 +237,42 @@ const rawTableSetup = {
         filterCol: "dataset",
         cols: 4,
       },
-      { name: "order", label: "#", type: "number", searchable: false, cols: 2 },
-      { name: "name", label: "Name", editable: false, cols: 3 },
-      { name: "label", label: "Label", cols: 3 },
+      {
+        name: "name",
+        label: "Field Name",
+        shortLabel: "Name",
+        editable: false,
+        cols: 5,
+      },
+
+      // ─── ROW 2: LABELS & INPUT TYPE ───
+      { name: "label", label: "Label", cols: 4 },
       {
         name: "shortLabel",
         label: "Short Label",
         shortLabel: "Short",
-        cols: 3,
-      },
-      {
-        name: "header",
-        label: "Header",
-        shortLabel: "Align",
-        header: "center",
         cols: 4,
       },
-      {
-        name: "truncate",
-        label: "Truncate",
-        shortLabel: "Trunc",
-        header: "center",
-        cols: 4,
-      },
-      {
-        name: "searchable",
-        label: "Searchable",
-        shortLabel: "Search",
-        type: "boolean",
-        cols: 4,
-      },
-      {
-        name: "isFilter",
-        label: "Filter?",
-        shortLabel: "Filter",
-        type: "boolean",
-        cols: 4,
-      },
-      { name: "filterCol", label: "Filter Col", cols: 4 },
       {
         name: "type",
-        label: "Types",
+        label: "Type",
         shortLabel: "Type",
-        type: "mselect",
+        type: "select",
         header: "start",
-        options: "fromURL",
+        options: [
+          { value: "text", title: "Text" },
+          { value: "textarea", title: "Textarea" },
+          { value: "number", title: "Number" },
+          { value: "email", title: "Email" },
+          { value: "date", title: "Date" },
+          { value: "ymrange", title: "Year-Month Range" },
+          { value: "select", title: "Select (Single)" },
+          { value: "selectObj", title: "Select (Object)" },
+          { value: "mselect", title: "Multi-Select" },
+          { value: "boolean", title: "Boolean Switch" },
+          { value: "toggle", title: "Toggle Icon" },
+          { value: "array", title: "Array" },
+        ],
         optVal: "value",
         optTxt: "title",
         isFilter: true,
@@ -234,19 +280,62 @@ const rawTableSetup = {
         cols: 4,
       },
 
+      // ─── ROW 3: TABLE DISPLAY & TRUNCATION ───
+      {
+        name: "header",
+        label: "Header Alignment",
+        shortLabel: "Align",
+        type: "select",
+        header: "center",
+        options: [
+          { value: "start", title: "Start (Left)" },
+          { value: "center", title: "Center" },
+          { value: "end", title: "End (Right)" },
+          { value: null, title: "Hidden (null)" },
+        ],
+        optVal: "value",
+        optTxt: "title",
+        cols: 6,
+      },
+      {
+        name: "truncate",
+        label: "Truncate",
+        shortLabel: "Trunc",
+        header: "center",
+        cols: 6,
+      },
+
+      // ─── ROW 4: BOOLEAN SWITCHES ───
+      {
+        name: "searchable",
+        label: "Searchable",
+        shortLabel: "Search",
+        type: "boolean",
+        cols: 6,
+      },
+      {
+        name: "isFilter",
+        label: "Filter?",
+        shortLabel: "Filter",
+        type: "boolean",
+        cols: 6,
+      },
+
+      // ─── ROW 5: FILTER & OPTION MAPPING ───
+      { name: "filterCol", label: "Filter Col", cols: 6 },
+      { name: "groupBy", label: "Group By", cols: 6 },
       {
         name: "optVal",
         label: "Option Value Key",
         shortLabel: "Opt Val",
-        cols: 4,
+        cols: 6,
       },
       {
         name: "optTxt",
         label: "Option Text Key",
         shortLabel: "Opt Txt",
-        cols: 4,
+        cols: 6,
       },
-      { name: "groupBy", label: "Group By", cols: 4 },
     ],
     required: [],
     static: [],
@@ -288,7 +377,6 @@ const rawTableSetup = {
         options: "fromURL",
         addValue: "Active",
         editableBy: ["ServerAdmin"],
-        cols: 12,
       },
       {
         name: "name",
@@ -1216,7 +1304,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.group");
         },
-        cols: 12,
       },
       {
         name: "institutions",
@@ -1227,7 +1314,6 @@ const rawTableSetup = {
         options: "fromURL",
         optVal: "id",
         optTxt: "name",
-        cols: 12,
       },
       {
         name: "member_ids",
@@ -1409,7 +1495,6 @@ const rawTableSetup = {
         readOnlyFormat: "lines",
         isFilter: true,
         filterCol: "group_ids",
-        cols: 12,
       },
 
       // Row 5: Notes
@@ -1993,7 +2078,6 @@ const rawTableSetup = {
         get label() {
           return t("fields.report_title");
         },
-        cols: 12,
       },
       {
         name: "report_name",
@@ -2287,7 +2371,6 @@ const rawTableSetup = {
         type: "toggle",
         options: "fromURL",
         addValue: "Active",
-        cols: 12,
       },
 
       // Row 2: Name & Email
@@ -2374,7 +2457,6 @@ const rawTableSetup = {
         type: "date",
         editable: false,
         visible: ["Edit"],
-        cols: 12,
       },
 
       // ─── Row 4 Form Fields & Toolbar Filters (Home Institution & Role) ───

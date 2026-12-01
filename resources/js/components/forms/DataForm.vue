@@ -8,6 +8,7 @@ import MultiSelectCombobox from '@/components/ui/MultiSelectCombobox.vue';
 import { isFieldVisible, isFieldEditable } from '@/config/dataTableConfig.js';
 import { useI18n } from 'vue-i18n';
 import StatusAlerts from '@/components/ui/StatusAlerts.vue';
+import NumberStepper from '@/components/ui/NumberStepper.vue';
 import ThemeCell from '@/components/tables/cells/ThemeCell.vue';
 
 
@@ -184,6 +185,28 @@ function toggleChanged(fieldName) {
     }
   }
 }
+function getSelectItems(field) {
+  const raw = Array.isArray(field.options)
+    ? field.options
+    : (m_schema.options?.[field.name] || []);
+  const valKey = field.optVal || 'value';
+  const txtKey = field.optTxt || 'title';
+  const current = formValues[field.name];
+
+  if (current !== null && current !== undefined && current !== '') {
+    const matched = raw.find((opt) => {
+      const optV = typeof opt === 'object' && opt !== null ? opt[valKey] : opt;
+      return String(optV).toLowerCase() === String(current).toLowerCase();
+    });
+    if (matched && typeof matched === 'object' && matched[valKey] !== current) {
+      formValues[field.name] = matched[valKey];
+    } else if (!matched && raw.length > 0 && typeof raw[0] === 'object') {
+      return [...raw, { [valKey]: current, [txtKey]: String(current) }];
+    }
+  }
+  return raw;
+}
+
 
 async function selectChanged(fieldName) {
   if (m_schema.dataset == 'credentials') {
@@ -274,9 +297,36 @@ async function submitForm() {
 onMounted(() => {
   clearAlerts();
   setHasTeleportedActions?.(true);
+  if ((m_schema.dataset === 'formConfig' || m_schema.dataset === 'tableConfig') && !formValues.type) {
+    formValues.type = 'text';
+  }
+
+
   m_schema.fields.forEach((fld) => {
+    if (fld.type !== 'select') return;
+
+    const opts = Array.isArray(fld.options)
+      ? fld.options
+      : (m_schema.options?.[fld.name] || []);
+    const valKey = fld.optVal || 'value';
+    let cur = formValues[fld.name];
+
+    if (Array.isArray(cur)) {
+      cur = cur[0] ?? null;
+      formValues[fld.name] = cur;
+    }
+
+    if (cur !== null && cur !== undefined && cur !== '') {
+      const match = opts.find((o) => {
+        const ov = typeof o === 'object' && o !== null ? o[valKey] : o;
+        return String(ov).trim().toLowerCase() === String(cur).trim().toLowerCase();
+      });
+      if (match !== undefined) {
+        formValues[fld.name] = typeof match === 'object' && match !== null ? match[valKey] : match;
+      }
+    }
+
     if (
-      fld.type == 'select' &&
       typeof m_schema.options[fld.name] != 'undefined' &&
       typeof formValues[fld.name] != 'undefined'
     ) {
@@ -323,30 +373,56 @@ onUnmounted(() => {
           <v-col v-if="field.breakBefore" cols="12" class="pa-0" />
 
           <!-- UNIFIED VISIBILITY & EDITABILITY -->
-          <v-col v-if="isFieldVisible(field, opType)" cols="12" :sm="field.cols || 12">
+          <v-col
+            v-if="
+              isFieldVisible(field, opType) &&
+              !(
+                (m_schema.dataset === 'formConfig' || m_schema.dataset === 'tableConfig') &&
+                field.name === 'name'
+              ) &&
+              !(
+                m_schema.dataset === 'formConfig' &&
+                ['required', 'editableBy', 'addValue'].includes(field.name) &&
+                (formValues.editable === false || formValues.editable === 'false' || !formValues.editable)
+              ) &&
+              !(
+                (!isFieldEditable(field, opType) || field.renderAsText) &&
+                field.hideIfEmpty &&
+                (formValues[field.name] === null ||
+                  formValues[field.name] === undefined ||
+                  formValues[field.name] === '' ||
+                  (Array.isArray(formValues[field.name]) && formValues[field.name].length === 0))
+              )
+            "
+            cols="12"
+            :sm="field.cols || 12"
+          >
+
+
+
             <!-- Read-only text mode when field is not editable in current opType -->
-            <div v-if="!isFieldEditable(field, opType) || field.renderAsText" class="text-body-1 py-1">
-              <strong>{{ field.label }}:</strong> &nbsp;
-              <span class="text-medium-emphasis">
+            <v-sheet v-if="!isFieldEditable(field, opType) || field.renderAsText" border rounded="lg"
+              class="px-3 py-2 bg-grey-lighten-5 h-100 d-flex flex-column justify-center">
+              <div class="text-caption text-medium-emphasis">
+                {{ field.label }}
+              </div>
+              <div class="text-body-2 font-weight-semibold text-truncate">
                 {{
                   formValues[field.name] && typeof formValues[field.name] === 'object'
                     ? formValues[field.name][field.optTxt] ||
-                      formValues[field.name].name ||
-                      formValues[field.name]
+                    formValues[field.name].name ||
+                    formValues[field.name]
                     : formValues[field.name]
                 }}
-              </span>
-            </div>
+              </div>
+            </v-sheet>
 
-            <div
-              v-else-if="
-                opType == 'Add' &&
-                m_schema.dataset == 'credentials' &&
-                (field.name == 'institutions' || field.name == 'platforms') &&
-                m_schema.options[field.name].length == 0
-              "
-              class="text-body-1 py-1"
-            >
+            <div v-else-if="
+              opType == 'Add' &&
+              m_schema.dataset == 'credentials' &&
+              (field.name == 'institutions' || field.name == 'platforms') &&
+              m_schema.options[field.name].length == 0
+            " class="text-body-1 py-1">
               <strong>{{ field.label }}:</strong> &nbsp;
               <span class="text-medium-emphasis">
                 {{ $t('tables.no_items_can_be_added', { items: field.label.toLowerCase() }) }}
@@ -355,168 +431,133 @@ onUnmounted(() => {
 
             <!-- ToggleIcon inputs layout -->
             <div v-else-if="isToggleField(field)" class="d-flex align-center h-100">
-              <ToggleIcon
-                v-model="formValues[field.name]"
-                :toggleable="isToggleEditable(formValues[field.name])"
-                :size="36"
-                @update:modelValue="toggleChanged(field.name)"
-              />
+              <ToggleIcon v-model="formValues[field.name]" :toggleable="isToggleEditable(formValues[field.name])"
+                :size="36" @update:modelValue="toggleChanged(field.name)" />
               <strong class="text-body-2 ms-2 text-medium-emphasis">{{ field.label }}</strong>
             </div>
 
             <!-- Password Fields -->
-            <v-text-field
-              v-else-if="field.type === 'password'"
-              v-model="formValues[field.name]"
-              :label="field.label"
-              :type="pw_show ? 'text' : 'password'"
-              autocomplete="new-password"
-              :append-inner-icon="pw_show ? 'mdi-eye' : 'mdi-eye-off'"
-              :hint="field.helperText"
-              :rules="field.required ? [requiredRule] : []"
-              @click:append-inner="pw_show = !pw_show"
-            />
+            <v-text-field v-else-if="field.type === 'password'" v-model="formValues[field.name]" :label="field.label"
+              :type="pw_show ? 'text' : 'password'" autocomplete="new-password"
+              :append-inner-icon="pw_show ? 'mdi-eye' : 'mdi-eye-off'" :hint="field.helperText"
+              :rules="field.required ? [requiredRule] : []" @click:append-inner="pw_show = !pw_show" />
 
-            <v-text-field
-              v-else-if="field.type === 'passconf' && showConfirm"
-              v-model="formValues[field.name]"
-              :label="field.label"
-              :hint="field.helperText"
-              :type="pwc_show ? 'text' : 'password'"
-              autocomplete="new-password"
-              :append-inner-icon="pwc_show ? 'mdi-eye' : 'mdi-eye-off'"
-              :rules="field.required ? [requiredRule] : []"
-              @click:append-inner="pwc_show = !pwc_show"
-            />
+            <v-text-field v-else-if="field.type === 'passconf' && showConfirm" v-model="formValues[field.name]"
+              :label="field.label" :hint="field.helperText" :type="pwc_show ? 'text' : 'password'"
+              autocomplete="new-password" :append-inner-icon="pwc_show ? 'mdi-eye' : 'mdi-eye-off'"
+              :rules="field.required ? [requiredRule] : []" @click:append-inner="pwc_show = !pwc_show" />
 
             <!-- Textareas -->
-            <v-textarea
-              v-else-if="field.type === 'textarea'"
-              v-model="formValues[field.name]"
-              :label="field.label"
-              rows="3"
-              auto-grow
-              :rules="field.required ? [requiredRule] : []"
-              :prepend-inner-icon="field.icon"
-              :hint="field.helperText"
-            />
-
+            <v-textarea v-else-if="field.type === 'textarea'" v-model="formValues[field.name]" :label="field.label"
+              rows="3" auto-grow :rules="field.required ? [requiredRule] : []" :prepend-inner-icon="field.icon"
+              :hint="field.helperText" />
             <!-- Standard Select Fields -->
-            <v-select
-              v-else-if="field.type === 'select'"
-              v-model="formValues[field.name]"
-              :label="field.label"
-              :items="m_schema.options[field.name]"
-              :item-title="field.optTxt"
-              :item-value="field.optVal"
-              :prepend-inner-icon="field.icon"
-              :hint="field.helperText"
-              :clearable="!field.required"
-              :rules="field.required ? [requiredRule] : []"
-              @update:modelValue="selectChanged(field.name)"
-            >
+            <v-select v-else-if="field.type === 'select'" v-model="formValues[field.name]" :label="field.label"
+              :items="getSelectItems(field)" :item-title="field.optTxt || 'title'" :item-value="field.optVal || 'value'"
+              :prepend-inner-icon="field.icon" :hint="field.helperText" :clearable="!field.required"
+              :rules="field.required ? [requiredRule] : []" @update:modelValue="selectChanged(field.name)">
+
+
               <template v-if="field.name === 'theme'" #selection="{ item }">
-                <ThemeCell
-                  :value="item?.value || formValues.theme || 'light'"
-                  :label="item?.title"
-                />
+                <ThemeCell :value="item?.value || formValues.theme || 'light'" :label="item?.title" />
               </template>
 
               <template v-if="field.name === 'theme'" #item="{ item, props: itemProps }">
                 <v-list-item v-bind="itemProps" :title="undefined">
-                  <ThemeCell
-                    :value="itemProps?.value ?? item?.value"
-                    :label="item?.title || itemProps?.title"
-                    class="my-1"
-                  />
+                  <ThemeCell :value="itemProps?.value ?? item?.value" :label="item?.title || itemProps?.title"
+                    class="my-1" />
                 </v-list-item>
               </template>
             </v-select>
 
-
             <!-- Rich Object Select Strings -->
-            <v-select
-              v-else-if="field.type === 'selectObj'"
-              v-model="formValues[field.name]"
-              :label="field.label"
-              :items="m_schema.options[field.name]"
-              :item-title="field.optTxt"
-              :item-value="field.optVal"
-              :prepend-inner-icon="field.icon"
-              :hint="field.helperText"
-              return-object
-              :clearable="!field.required"
-              :rules="field.required ? [requiredRule] : []"
-            />
+            <v-select v-else-if="field.type === 'selectObj'" v-model="formValues[field.name]" :label="field.label"
+              :items="m_schema.options[field.name]" :item-title="field.optTxt" :item-value="field.optVal"
+              :prepend-inner-icon="field.icon" :hint="field.helperText" return-object :clearable="!field.required"
+              :rules="field.required ? [requiredRule] : []" />
 
             <!-- Multi-Select Dropdowns -->
-            <MultiSelectCombobox
-              v-else-if="field.type === 'mselect'"
-              v-model="formValues[field.name]"
-              :label="field.label"
-              :items="m_schema.options[field.name] || []"
-              :item-title="field.optTxt"
-              :item-value="field.optVal"
-              :group-by="field.groupBy || null"
-            />
+            <MultiSelectCombobox v-else-if="field.type === 'mselect'" v-model="formValues[field.name]"
+              :label="field.label" :items="m_schema.options[field.name] || []" :item-title="field.optTxt"
+              :item-value="field.optVal" :group-by="field.groupBy || null" />
 
             <!-- Boolean Switch -->
-            <v-switch
-              v-else-if="field.type === 'boolean'"
-              :model-value="formValues[field.name] === true || formValues[field.name] === 'true'"
-              :label="field.label"
-              color="primary"
-              hide-details
-              @update:modelValue="formValues[field.name] = $event ? 'true' : 'false'"
-            />
+            <v-switch v-else-if="field.type === 'boolean'" :model-value="field.name === 'readOnlyFormat'
+              ? formValues[field.name] === 'lines' || formValues[field.name] === true
+              : formValues[field.name] === true ||
+              formValues[field.name] === 'true' ||
+              formValues[field.name] === 'Add' ||
+              formValues[field.name] === 'Edit'
+              " :label="field.label" color="primary" hide-details @update:modelValue="
+                formValues[field.name] =
+                field.name === 'readOnlyFormat'
+                  ? ($event ? 'lines' : '')
+                  : ($event ? 'true' : 'false')
+                " />
 
-            <!-- Universal Fallback text, email & number inputs -->
-            <v-text-field
-              v-else-if="field.type != 'passconf'"
-              v-model="formValues[field.name]"
-              :label="field.label"
-              :type="field.type === 'number' ? 'number' : 'text'"
-              :name="`${m_schema.dataset}_${field.name}`"
-              autocomplete="off"
-              :prepend-inner-icon="field.icon"
-              :hint="field.helperText"
-              :clearable="field.type !== 'number'"
-              :rules="[
+            <!-- Adaptive Default on Add (formConfig) -->
+            <template v-else-if="m_schema.dataset === 'formConfig' && field.name === 'addValue'">
+              <v-switch
+                v-if="formValues.type === 'toggle' || formValues.type === 'boolean'"
+                :model-value="formValues.addValue === 'Active' || formValues.addValue === 'true' || formValues.addValue === true"
+                :label="`${field.label}: ${
+                  formValues.addValue === 'Active' || formValues.addValue === 'true' || formValues.addValue === true
+                    ? (formValues.type === 'toggle' ? 'Active' : 'true')
+                    : (formValues.type === 'toggle' ? 'Inactive' : 'false')
+                }`"
+                color="primary"
+                hide-details
+                @update:modelValue="
+                  formValues.addValue =
+                    formValues.type === 'toggle'
+                      ? ($event ? 'Active' : 'Inactive')
+                      : ($event ? 'true' : 'false')
+                "
+              />
+              <NumberStepper
+                v-else-if="formValues.type === 'number'"
+                v-model="formValues.addValue"
+                :label="field.label"
+              />
+              <v-text-field
+                v-else
+                v-model="formValues.addValue"
+                :label="field.label"
+                clearable
+              />
+            </template>
+
+            <!-- Number Stepper Input -->
+            <NumberStepper v-else-if="field.type === 'number'" v-model="formValues[field.name]" :label="field.label"
+              :min="field.min ?? 0" :max="field.max ?? 9999" :rules="field.required ? [requiredRule] : []" />
+
+            <!-- Universal Fallback text & email inputs -->
+            <v-text-field v-else-if="field.type != 'passconf'" v-model="formValues[field.name]" :label="field.label"
+              type="text" :name="`${m_schema.dataset}_${field.name}`" autocomplete="off"
+              :prepend-inner-icon="field.icon" :hint="field.helperText" clearable :rules="[
                 ...(field.required ? [requiredRule] : []),
                 ...(field.type === 'email' ? [emailRule] : []),
-              ]"
-            />
+              ]" />
           </v-col>
 
+
           <!-- Group Switch Configuration Block -->
-          <v-col
-            v-if="
-              m_schema.dataset == 'groups' &&
-              field.name == 'count' &&
-              opType == 'Edit' &&
-              formValues['types'] != null
-            "
-            cols="12"
-          >
-            <v-switch
-              v-model="formValues['reset_type']"
-              :label="$t('tables.clear_restriction')"
-              color="primary"
-              hide-details
-            />
+          <v-col v-if="
+            m_schema.dataset == 'groups' &&
+            field.name == 'count' &&
+            opType == 'Edit' &&
+            formValues['types'] != null
+          " cols="12">
+            <v-switch v-model="formValues['reset_type']" :label="$t('tables.clear_restriction')" color="primary"
+              hide-details />
           </v-col>
         </template>
 
         <!-- Bottom Status Switch -->
         <v-col v-if="showBottomStatus" cols="12" class="pt-2">
-          <v-switch
-            v-if="canEditStatus"
-            :model-value="isStatusActive"
+          <v-switch v-if="canEditStatus" :model-value="isStatusActive"
             :label="`${statusField.label}: ${isStatusActive ? $t('statuses.active', 'Active') : $t('statuses.inactive', 'Inactive')}`"
-            color="success"
-            hide-details
-            @update:modelValue="toggleBottomStatus"
-          />
+            color="success" hide-details @update:modelValue="toggleBottomStatus" />
           <div v-else class="text-body-2">
             <strong>{{ statusField.label }}:</strong>
             <span class="ms-1 text-medium-emphasis">{{ formValues.status }}</span>
@@ -524,15 +565,12 @@ onUnmounted(() => {
         </v-col>
 
         <!-- Form Status Alerts -->
-        <v-col
-          v-if="
-            dialog_success ||
-            ccPlusStore?.tableSuccessMessage ||
-            dialog_error ||
-            ccPlusStore?.tableErrorMessage
-          "
-          cols="12"
-        >
+        <v-col v-if="
+          dialog_success ||
+          ccPlusStore?.tableSuccessMessage ||
+          dialog_error ||
+          ccPlusStore?.tableErrorMessage
+        " cols="12">
           <StatusAlerts v-model:success="dialog_success" v-model:failure="dialog_error" mode="modal" />
         </v-col>
 

@@ -90,9 +90,10 @@ export default createVuetify({
       density: "compact",
       hideDetails: true,
       color: "primary",
-      class: "flex-grow-0",
+      class: "flex-grow-0 px-3",
       style: "transform: scale(0.85); transform-origin: left center;",
     },
+
     VTextField: { ...sharedInputDefaults, clearable: true },
     VTextarea: { ...sharedInputDefaults, clearable: true },
 

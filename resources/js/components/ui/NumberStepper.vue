@@ -2,7 +2,7 @@
 <script setup>
 const modelValue = defineModel({ type: [Number, String, null], default: 0 });
 
-defineProps({
+const props = defineProps({
   label: { type: String, required: true },
   min: { type: Number, default: 0 },
   max: { type: Number, default: 9999 },
@@ -13,18 +13,31 @@ defineProps({
 });
 
 const emit = defineEmits(['click:clear']);
+
+function handleUpdate(val) {
+  if (val === null || val === '') {
+    modelValue.value = props.min;
+    return;
+  }
+  let n = Number(val);
+  if (Number.isNaN(n)) n = props.min;
+  if (n < props.min) n = props.min;
+  if (n > props.max) n = props.max;
+  modelValue.value = n;
+}
 </script>
 
 <template>
   <div class="number-stepper-wrap" :class="{ 'has-display-text': !!displayText }">
     <v-number-input
-      v-model="modelValue"
+      :model-value="modelValue"
       :label="label"
       :min="min"
       :max="max"
       :step="step"
       :rules="rules"
       control-variant="split"
+      @update:model-value="handleUpdate"
       @keydown="displayText ? $event.preventDefault() : null"
       @click:clear="emit('click:clear')"
     />
