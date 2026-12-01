@@ -3,7 +3,7 @@ export default {
     access_token: "Access Token",
     admin_contact: "Administrator Contact",
     api_access: "API Access",
-        color_theme: "Color Theme",
+    color_theme: "Color Theme",
     conso_identity: "Consortium Identity",
     conso_settings_title: "Consortium Settings",
     conso_update_success: "Consortium settings successfully updated.",
@@ -33,11 +33,14 @@ export default {
       "ServerAdmin credentials are managed using the Artisan command-line interface.",
     serveradmin_cli_refer:
       "Refer to the CCPlus installation documentation for more information.",
-          theme_emerald: "Forest Teal",
+    theme_crimson: "Crimson",
+    theme_emerald: "Forest Teal",
     theme_indigo: "Academic Indigo",
     theme_light: "Classic Blue (Default)",
     theme_plum: "Burgundy Plum",
     theme_slate: "Warm Charcoal",
+    theme_teal: "Ocean Teal",
+    theme_terracotta: "Terracotta",
     title: "{name} Account Settings",
     token_create_failed: "Failed to create security key token.",
     token_destroy_failed: "Failed to terminate credentials.",
@@ -52,8 +55,8 @@ export default {
   api_docs: {
     bearer_token_hint:
       "Bearer: <- Your_Personal_Access_Token -> (Managed in your Profile)",
-        copied: "Copied!",
-      copy_json: "Copy JSON",
+    copied: "Copied!",
+    copy_json: "Copy JSON",
     data_for_saved_report: "Data for a Saved Report",
     endpoint_format: "Endpoint Format",
     example_links: "Example Links",
@@ -73,6 +76,11 @@ export default {
     title: "CC-Plus API",
     try_it: "Try It",
     user_roles: "User Roles",
+  },
+
+  audit: {
+    not_validated: "Not Validated",
+    validated: "Validated",
   },
 
   auth: {
@@ -133,7 +141,6 @@ export default {
     working: "Working...",
   },
 
-
   connections: {
     all_groups: "All Groups",
     all_institutions: "All Institutions",
@@ -151,13 +158,17 @@ export default {
     report_to_connect: "Report to Connect",
   },
 
-    credentials: {
+  credentials: {
     leave_blank_placeholder: "Leave blank to save as Incomplete",
+    live_test_results: "Live Test Results",
     no_connectors_required: "No credential parameters are required for this platform.",
     service_status: "Service Status",
     status_request_failed: "Service status request failed.",
     test_credentials: "Test Credentials",
+    test_live: "Test Live",
+    testing_connection: "Testing connection...",
   },
+
   datasets: {
     connections: { title: "Connection" },
     consortia: { title: "Consortium" },
@@ -209,21 +220,26 @@ export default {
   },
 
   fields: {
-        all_platforms: "All Platforms",
-    exclude_consortial: "Exclude Consortial Platforms",
-    limit_to_consortial: "Consortial Platforms Only",
-
     abbreviation: "Abbreviation",
+    active_institutions_only: "Active institutions only",
+    active_only: "Active Only",
     add_cred_placeholders: "Add Credential Placeholders",
     admin_contact: "Admin Contact",
     admin_password: "Admin Password",
     admin_username_email: "Admin Username/Email",
+    all_credentials: "All Credentials",
+    all_platforms: "All Platforms",
+    all_releases: "All Releases",
+    all_statuses: "All Statuses",
+    all_unvalidated: "All Unvalidated",
     api_key: "API Key",
     ccplus_system_id: "CC+ System ID",
     color_theme: "Color Theme",
     confirm_password: "Confirm Password",
     connected_instances: "Connected Instances",
+    connected_only: "Connected Only",
     connection_fields: "Connection Fields",
+    consortial: "Consortial",
     consortium_email: "Consortium Contact Email",
     consortium_key: "Consortium Key",
     consortium_name: "Consortium Name",
@@ -231,6 +247,8 @@ export default {
     content_provider: "Content Provider",
     counter_releases: "COUNTER Releases",
     created: "Created",
+    credentials_not_validated: "Credentials Not Validated",
+    credentials_validated: "Credentials Validated",
     customer_id: "Customer ID",
     data_host: "Data Host",
     database_key: "Database Key",
@@ -241,8 +259,10 @@ export default {
     dr_inst_ids: "DR Institution ID(s)",
     dr_report: "DR Report",
     email_address: "Email Address",
+    enabled_credentials_only: "Enabled credentials only",
     entire_consortium: "Entire Consortium",
     error_codes: "Error Code(s)",
+    exclude_consortial: "Exclude Consortial Platforms",
     filter_refresh_result: "Filter Refresh Result",
     filter_status: "Filter Status",
     first_name: "First Name",
@@ -264,11 +284,13 @@ export default {
     home_institution: "Home Institution",
     id: "ID",
     include_zeros: "Include Zeros",
+    incomplete_credentials_only: "Incomplete credentials only",
     inst_roles: "Institutional Role(s)",
     inst_type_restriction: "Institution Type Restriction",
     institution: "Institution",
     institution_groups: "Institution Group(s)",
     institution_id: "Institution ID",
+    institution_not_validated: "Institution Not Validated",
     institution_type: "Institution Type",
     institution_valid: "Institution Valid",
     institutions: "Institution(s)",
@@ -284,16 +306,19 @@ export default {
     last_updated: "Last Updated",
     legacy_id: "Legacy ID",
     legacy_platform_id: "Legacy Platform ID",
+    limit_to_consortial: "Consortial Platforms Only",
     local_id: "Local ID",
     member_count: "Member Count",
     member_institutions: "Member Institutions",
     members: "Members",
+    not_connected: "Not Connected",
     notes: "Notes",
     password: "Password",
     phone_number: "Phone Number",
     platform: "Platform",
     platform_id: "Platform ID",
     platform_name: "Platform Name",
+    platform_not_validated: "Platform Not Validated",
     platform_parameter: "Platform Parameter",
     platform_valid: "Platform Valid",
     platforms: "Platform(s)",
@@ -308,6 +333,8 @@ export default {
     refreshable: "Refreshable",
     registry_id: "Registry ID",
     release: "Active Release",
+    release_5: "Release 5",
+    release_5_1: "Release 5.1",
     report: "Report",
     report_title: "Report Title",
     reports: "Report(s)",
@@ -317,6 +344,7 @@ export default {
     result_date: "Harvested",
     retry_url: "Retry URL",
     role: "Role",
+    roles: "Roles",
     scope: "Scope",
     service_url: "Service URL",
     status: "Status",
@@ -334,9 +362,9 @@ export default {
     user: "User",
     user_name: "User Name",
     username: "Username",
+    users: "Users",
     validation: "Validation",
   },
-
 
   footer: {
     counter_alt: "COUNTER Metrics Logo",
@@ -485,7 +513,7 @@ export default {
     },
   },
 
-   reports: {
+  reports: {
     access_and_data: "Access & Data",
     access_methods: "Access Methods",
     access_types: "Access Types",
@@ -528,14 +556,14 @@ export default {
     turnaways: "Turnaways",
     usage_metrics: "Usage Metrics",
   },
-
   routes: {
     account_settings: "Account Settings",
     api_management: "API Management",
+    bad_credentials: "Bad Credentials",
     ccplus_api: "CC-PLUS API",
     connections: "Connections",
     consortia: "Consortia",
-      consortium_settings: "Consortium Settings",
+    consortium_settings: "Consortium Settings",
     create_report: "Create Report",
     credentials: "Credentials",
     credentials_audit: "Credentials Audit",
@@ -543,7 +571,7 @@ export default {
     harvest_log: "Harvest Log",
     harvest_queue: "Harvest Queue",
     harvests: "Harvests",
-      home_institution: "Home Institution",
+    home_institution: "Home Institution",
     institution_groups: "Institution Groups",
     institution_types: "Institution Types",
     institutions: "Institutions",
@@ -551,10 +579,10 @@ export default {
     logout: "Logout",
     mail_settings: "Mail Settings",
     manual_harvest: "Manual Harvest",
-      my_profile: "My Profile",
+    my_profile: "My Profile",
     permissions: "Permissions",
     platforms: "Platforms",
-        queue_workers: "Queue Workers",
+    queue_workers: "Queue Workers",
     registry: "Registry",
     reports: "Reports",
     reset_password: "Reset Password",
@@ -579,7 +607,7 @@ export default {
     max_retries: "Max Retries",
     placeholder_cookie_life: "e.g. 30",
     placeholder_retries: "e.g. 5",
-        queue_workers: "Queue & Background Workers",
+    queue_workers: "Queue & Background Workers",
     readonly_env_hint: "Readonly; Changeable in APP_ROOT/.env",
     reports_path: "Reports Path",
     retry_and_logging: "Retry & Logging",
@@ -592,6 +620,7 @@ export default {
     server_info: "Server Info",
     serveradmin_cli_tip: "Managed via CLI: php artisan ccplus:resetadminpw",
     serveradmin_credentials: "ServerAdmin Credentials",
+    session_timeout: "Session Timeout",
     time_zone: "Time Zone",
     title: "Server Settings",
   },
@@ -609,6 +638,11 @@ export default {
     suspended: "Suspended",
     unavailable: "Unavailable",
     yes: "Yes",
+  },
+
+  statuses: {
+    active: "Active",
+    inactive: "Inactive",
   },
 
   tables: {
@@ -647,6 +681,10 @@ export default {
     show_selected_only: "Show selected only",
     truncated_warning: "Display is limited to the most recent records. Use the filters above to narrow your results.",
     view_error_details: "View Error Details",
+  },
+
+  users: {
+    role_scope_required: "Please select a role scope.",
   },
 
   validation: {

@@ -6,6 +6,7 @@ import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useTheme } from 'vuetify';
 import { setAppLocale } from '@/plugins/i18n.js';
+import { CONSORTIUM_THEMES } from '@/plugins/vuetify.js';
 
 // 2. Services, Stores & Config
 import api from '@/services/api.js';
@@ -22,9 +23,10 @@ const route = useRoute();
 const { t, locale, availableLocales } = useI18n();
 const authStore = useAuthStore();
 
+const VALID_THEMES = CONSORTIUM_THEMES.map((th) => th.id);
 const vuetifyTheme = useTheme();
 const applyTheme = (themeName) => {
-  const valid = ['light', 'emerald', 'indigo', 'plum', 'slate'].includes(themeName) ? themeName : 'light';
+  const valid = VALID_THEMES.includes(themeName) ? themeName : 'light';
   if (typeof vuetifyTheme.change === 'function') {
     vuetifyTheme.change(valid);
   } else {

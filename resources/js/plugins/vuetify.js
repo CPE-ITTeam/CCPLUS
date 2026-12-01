@@ -53,12 +53,16 @@ const BASE_LIGHT_VARIABLES = {
 };
 
 export const CONSORTIUM_THEMES = [
-  { id: "light", primary: "#0066a1", info: "#3686b4" },
-  { id: "emerald", primary: "#0f6e56", info: "#2a8c73" },
-  { id: "indigo", primary: "#3730a3", info: "#5550c4" },
-  { id: "plum", primary: "#7a2048", info: "#9e3b67" },
-  { id: "slate", primary: "#334155", info: "#52637a" },
+  { id: "light", primary: "#0066a1", info: "#3686b4" },      // Default (6.15:1)
+  { id: "crimson", primary: "#991b1b", info: "#b91c1c" },    // 8.31:1
+  { id: "emerald", primary: "#0f6e56", info: "#2a8c73" },    // 6.20:1
+  { id: "indigo", primary: "#3730a3", info: "#5550c4" },     // 9.93:1
+  { id: "plum", primary: "#7a2048", info: "#9e3b67" },       // 9.87:1
+  { id: "slate", primary: "#334155", info: "#52637a" },      // 10.35:1
+  { id: "teal", primary: "#0e5a6d", info: "#1d748a" },       // 7.77:1
+  { id: "terracotta", primary: "#9a3412", info: "#b45309" }, // 7.31:1
 ];
+
 
 export default createVuetify({
   aliases: {
@@ -245,8 +249,17 @@ export default createVuetify({
         dark: false,
         colors: {
           ...BASE_LIGHT_COLORS,
-          primary: "#0066a1", // Exact dark blue logo token
-          info: "#3686b4", // Medium consortium blue drives system info/accents
+          primary: "#0066a1",
+          info: "#3686b4",
+        },
+        variables: BASE_LIGHT_VARIABLES,
+      },
+      crimson: {
+        dark: false,
+        colors: {
+          ...BASE_LIGHT_COLORS,
+          primary: "#991b1b",
+          info: "#b91c1c",
         },
         variables: BASE_LIGHT_VARIABLES,
       },
@@ -286,6 +299,25 @@ export default createVuetify({
         },
         variables: BASE_LIGHT_VARIABLES,
       },
+      teal: {
+        dark: false,
+        colors: {
+          ...BASE_LIGHT_COLORS,
+          primary: "#0e5a6d",
+          info: "#1d748a",
+        },
+        variables: BASE_LIGHT_VARIABLES,
+      },
+      terracotta: {
+        dark: false,
+        colors: {
+          ...BASE_LIGHT_COLORS,
+          primary: "#9a3412",
+          info: "#b45309",
+        },
+        variables: BASE_LIGHT_VARIABLES,
+      },
     },
   },
+
 });

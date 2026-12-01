@@ -14,9 +14,30 @@ class ConsortiumController extends BaseController
     protected string $modelClass = Consortium::class;
     protected string $modelLabel = 'Instance';
 
-    /**
-     * Return a JSON array of known consortia, including inactive ones.
-     */
+    public const THEMES = [
+        'light'      => 'Classic Blue (Default)',
+        'crimson'    => 'Crimson',
+        'emerald'    => 'Forest Teal',
+        'indigo'     => 'Academic Indigo',
+        'plum'       => 'Burgundy Plum',
+        'slate'      => 'Warm Charcoal',
+        'teal'       => 'Ocean Teal',
+        'terracotta' => 'Terracotta',
+    ];
+
+    public static function themeRule(): string
+    {
+        return 'nullable|string|in:' . implode(',', array_keys(self::THEMES));
+    }
+
+    public static function themeOptions(): array
+    {
+        return collect(self::THEMES)
+            ->map(fn ($name, $id) => ['id' => $id, 'name' => $name])
+            ->values()
+            ->all();
+    }
+
     private function normalizeFiscalYr($value): ?string
     {
         if (is_null($value) || $value === '') {
@@ -33,14 +54,40 @@ class ConsortiumController extends BaseController
         return ($monthName === config('ccplus.fiscalYr')) ? null : $monthName;
     }
 
+    private function hydrateConsortium(
+        Consortium $consortium,
+        bool $canEdit = false,
+        ?string $adminName = null,
+        ?string $adminEmail = null
+    ): Consortium {
+        $defaultLanguage = config('ccplus.language', config('app.locale', 'en'));
+        $globalTimeout   = (int) (\App\Models\GlobalSetting::where('name', 'session_timeout')->value('value') ?: config('session.lifetime', 120));
+
+        if ($adminName !== null) {
+            $consortium->admin_name = $adminName;
+        }
+        if ($adminEmail !== null) {
+            $consortium->admin_email = $adminEmail;
+        }
+
+        $consortium->fiscalYr          = $consortium->effectiveFiscalYr();
+        $consortium->language          = $consortium->language ?: $defaultLanguage;
+        $consortium->theme             = $consortium->theme ?: 'light';
+        $consortium->effective_timeout = $consortium->session_timeout ?: $globalTimeout;
+        $consortium->status            = $consortium->is_active ? 'Active' : 'Inactive';
+        $consortium->can_edit          = $canEdit;
+        $consortium->can_delete        = $canEdit;
+
+        return $consortium;
+    }
+
     public function index(Request $request)
     {
         $isServerAdmin = auth()->check() && auth()->user()->isServerAdmin();
         $consortia = Consortium::orderBy('name', 'asc')->get();
 
-        $defaultName     = 'Server Administrator';
-        $defaultEmail    = config('ccplus.server_admin');
-        $defaultLanguage = config('ccplus.language', config('app.locale', 'en'));
+        $defaultName  = 'Server Administrator';
+        $defaultEmail = config('ccplus.server_admin');
 
         foreach ($consortia as $consortium) {
             $adminName  = $defaultName;
@@ -64,14 +111,7 @@ class ConsortiumController extends BaseController
                 Log::warning("Could not fetch admin details for tenant database [{$tenantDb}]: " . $e->getMessage());
             }
 
-            $consortium->admin_name  = $adminName;
-            $consortium->admin_email = $adminEmail;
-            $consortium->fiscalYr    = $consortium->effectiveFiscalYr();
-            $consortium->language    = $consortium->language ?: $defaultLanguage;
-            $consortium->theme       = $consortium->theme ?: 'light';
-            $consortium->status      = $consortium->is_active ? 'Active' : 'Inactive';
-            $consortium->can_edit    = $isServerAdmin;
-            $consortium->can_delete  = $isServerAdmin;
+            $this->hydrateConsortium($consortium, $isServerAdmin, $adminName, $adminEmail);
         }
 
         $months = collect(range(1, 12))->map(function ($m) {
@@ -79,18 +119,10 @@ class ConsortiumController extends BaseController
             return ['id' => $name, 'name' => $name];
         })->values()->all();
 
-        $languages = collect(['en', 'de', 'es', 'fi', 'fr', 'hu'])->map(fn($code) => [
+        $languages = collect(['en', 'de', 'es', 'fi', 'fr', 'hu'])->map(fn ($code) => [
             'id'   => $code,
             'name' => strtoupper($code),
         ])->values()->all();
-
-        $themes = [
-            ['id' => 'light',   'name' => 'Classic Blue (Default)'],
-            ['id' => 'emerald', 'name' => 'Forest Teal'],
-            ['id' => 'indigo',  'name' => 'Academic Indigo'],
-            ['id' => 'plum',    'name' => 'Burgundy Plum'],
-            ['id' => 'slate',   'name' => 'Warm Charcoal'],
-        ];
 
         return response()->json([
             'records' => $consortia,
@@ -98,16 +130,12 @@ class ConsortiumController extends BaseController
                 'defaultFiscalYr' => config('ccplus.fiscalYr'),
                 'fiscalYr'        => $months,
                 'language'        => $languages,
-                'theme'           => $themes,
+                'theme'           => self::themeOptions(),
             ],
             'result'  => true,
         ], 200);
     }
 
-
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
         $this->validate($request, [
@@ -117,7 +145,7 @@ class ConsortiumController extends BaseController
             'admin_pass'         => 'required',
             'admin_confirm_pass' => 'required|same:admin_pass',
             'language'           => 'nullable|string|max:10',
-            'theme'              => 'nullable|string|in:light,emerald,indigo,plum,slate',
+            'theme'              => self::themeRule(),
         ], [
             'ccp_key.unique' => __('validation.duplicate_ccp_key', ['value' => $request->input('ccp_key')]),
         ]);
@@ -199,7 +227,6 @@ class ConsortiumController extends BaseController
         if ($exitCode !== 0) {
             return $this->respondError(__('users.conso_seed_failed', ['code' => $exitCode]));
         }
-
         try {
             DB::statement("GRANT ALL PRIVILEGES ON `{$conso_db}`.* TO '{$db_admin_user}'@'{$_host}'");
             DB::statement("GRANT SELECT ON `{$conso_db}`.* TO '{$db_conso_user}'@'{$_host}'");
@@ -233,12 +260,7 @@ class ConsortiumController extends BaseController
 
         DB::table($conso_db . '.role_user')->insert(['role_id' => 99, 'user_id' => 2]);
 
-        $consortium->admin_name  = $adminDisplayName;
-        $consortium->admin_email = trim((string) $input['email']);
-        $consortium->fiscalYr    = $consortium->effectiveFiscalYr();
-        $consortium->status      = 'Active';
-        $consortium->can_edit    = true;
-        $consortium->can_delete  = true;
+        $this->hydrateConsortium($consortium, true, $adminDisplayName, trim((string) $input['email']));
 
         return response()->json([
             'result'     => true,
@@ -247,19 +269,12 @@ class ConsortiumController extends BaseController
         ]);
     }
 
-
-    /**
-     * Display the specified resource.
-     */
     public function show($id)
     {
         $consortium = Consortium::findOrFail($id);
         return response()->json(['consortium' => $consortium], 200);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, $id)
     {
         $thisUser = auth()->user();
@@ -270,7 +285,7 @@ class ConsortiumController extends BaseController
         $this->validate($request, [
             'email'           => 'nullable|email',
             'language'        => 'nullable|string|max:10',
-            'theme'           => 'nullable|string|in:light,emerald,indigo,plum,slate',
+            'theme'           => self::themeRule(),
             'session_timeout' => 'nullable|integer|min:15|max:1440',
         ]);
 
@@ -309,7 +324,6 @@ class ConsortiumController extends BaseController
             $consortium->session_timeout = ($timeout !== null && $timeout !== '') ? (int) $timeout : null;
         }
 
-        // Never allow ccp_key to be changed after creation
         $consortium->save();
 
         $tenantDb = 'ccplus_' . $consortium->ccp_key;
@@ -327,16 +341,7 @@ class ConsortiumController extends BaseController
             }
         }
 
-        $defaultLanguage = config('ccplus.language', config('app.locale', 'en'));
-        $globalTimeout   = (int) (\App\Models\GlobalSetting::where('name', 'session_timeout')->value('value') ?: config('session.lifetime', 120));
-        $consortium->admin_name        = $adminName ?? 'CC-Plus Administrator';
-        $consortium->fiscalYr          = $consortium->effectiveFiscalYr();
-        $consortium->language          = $consortium->language ?: $defaultLanguage;
-        $consortium->theme             = $consortium->theme ?: 'light';
-        $consortium->effective_timeout = $consortium->session_timeout ?: $globalTimeout;
-        $consortium->status            = $consortium->is_active ? 'Active' : 'Inactive';
-        $consortium->can_edit          = true;
-        $consortium->can_delete        = true;
+        $this->hydrateConsortium($consortium, true, $adminName ?? 'CC-Plus Administrator');
 
         return response()->json([
             'result' => true,
@@ -345,9 +350,6 @@ class ConsortiumController extends BaseController
         ]);
     }
 
-    /**
-     * Return the active tenant's Consortium record for Consortium Admins.
-     */
     public function current(Request $request)
     {
         if (!auth()->user() || !auth()->user()->isConsoAdmin()) {
@@ -356,24 +358,10 @@ class ConsortiumController extends BaseController
 
         $ccpKey = $request->header('X-Tenant') ?: session('ccp_key');
         $consortium = Consortium::where('ccp_key', $ccpKey)->firstOrFail();
-        $consortium->fiscalYr = $consortium->effectiveFiscalYr();
-
-        // Ensure status string ('Active' / 'Inactive') is present for the UI switch
-        if (!isset($consortium->status) && isset($consortium->is_active)) {
-            $consortium->status = $consortium->is_active ? 'Active' : 'Inactive';
-        }
+        $this->hydrateConsortium($consortium, true);
 
         $defaultLanguage = config('ccplus.language', config('app.locale', 'en'));
-        if (empty($consortium->language)) {
-            $consortium->language = $defaultLanguage;
-        }
-
-        if (empty($consortium->theme)) {
-            $consortium->theme = 'light';
-        }
-
-        $globalTimeout = (int) (\App\Models\GlobalSetting::where('name', 'session_timeout')->value('value') ?: config('session.lifetime', 120));
-        $consortium->effective_timeout = $consortium->session_timeout ?: $globalTimeout;
+        $globalTimeout   = (int) (\App\Models\GlobalSetting::where('name', 'session_timeout')->value('value') ?: config('session.lifetime', 120));
 
         return response()->json([
             'result'                => true,
@@ -384,10 +372,6 @@ class ConsortiumController extends BaseController
         ], 200);
     }
 
-
-    /**
-     * Update the active tenant's Consortium name and email (Consortium Admin only).
-     */
     public function updateCurrent(Request $request)
     {
         $user = auth()->user();
@@ -400,14 +384,14 @@ class ConsortiumController extends BaseController
             'admin_name'      => 'nullable|string|max:255',
             'email'           => 'required|email|max:255',
             'language'        => 'nullable|string|max:10',
-            'theme'           => 'nullable|string|in:light,emerald,indigo,plum,slate',
+            'theme'           => self::themeRule(),
             'session_timeout' => 'nullable|integer|min:15|max:1440',
         ]);
 
         $ccpKey = $request->header('X-Tenant') ?: session('ccp_key');
         $consortium = Consortium::where('ccp_key', $ccpKey)->firstOrFail();
 
-        $consortium->name = trim((string) $request->input('name'));
+        $consortium->name  = trim((string) $request->input('name'));
         $consortium->email = trim((string) $request->input('email'));
 
         if ($request->has('admin_name')) {
@@ -433,24 +417,12 @@ class ConsortiumController extends BaseController
             $consortium->session_timeout = ($timeout !== null && $timeout !== '') ? (int) $timeout : null;
         }
 
-        // Only ServerAdmin may toggle consortium status
         if ($user->isServerAdmin() && $request->has('status')) {
             $consortium->is_active = ($request->input('status') === 'Active' || $request->input('status') === true || $request->input('status') == 1) ? 1 : 0;
         }
 
         $consortium->save();
-        $consortium->fiscalYr = $consortium->effectiveFiscalYr();
-
-        if (!isset($consortium->status) && isset($consortium->is_active)) {
-            $consortium->status = $consortium->is_active ? 'Active' : 'Inactive';
-        }
-
-        if (empty($consortium->theme)) {
-            $consortium->theme = 'light';
-        }
-
-        $globalTimeout = (int) (\App\Models\GlobalSetting::where('name', 'session_timeout')->value('value') ?: config('session.lifetime', 120));
-        $consortium->effective_timeout = $consortium->session_timeout ?: $globalTimeout;
+        $this->hydrateConsortium($consortium, $user->isServerAdmin());
 
         return response()->json([
             'result'     => true,

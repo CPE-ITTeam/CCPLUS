@@ -2,6 +2,8 @@
 
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { CONSORTIUM_THEMES } from '@/plugins/vuetify.js';
+
 
 const JSON_CHIP_DEFS = [
   { key: 'no_inst', col: 'has_inst', label: 'No Institution', color: 'secondary' },

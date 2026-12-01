@@ -340,9 +340,10 @@ class UserController extends BaseController
         }
 
         $fields = [
-            'theme'           => 'nullable|string|in:light,emerald,indigo,plum,slate',
+            'theme'           => ConsortiumController::themeRule(),
             'session_timeout' => 'nullable|integer|min:15|max:1440',
         ];
+
         if (!empty($request->password)) {
             $fields['password'] = 'same:confirm_pass';
         }

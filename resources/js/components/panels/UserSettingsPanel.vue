@@ -8,6 +8,7 @@ import LockTip from '@/components/ui/LockTip.vue';
 import NumberStepper from '@/components/ui/NumberStepper.vue';
 import { formatDurationMinutes } from '@/utils/datasetHelpers.js';
 import ThemeCell from '@/components/tables/cells/ThemeCell.vue';
+import { CONSORTIUM_THEMES } from '@/plugins/vuetify.js';
 
 const props = defineProps({
   modelValue: { type: Object, required: true },
@@ -16,13 +17,11 @@ const props = defineProps({
   languageOptions: { type: Array, default: () => [] },
   themeOptions: {
     type: Array,
-    default: () => [
-      { id: 'light', name: 'Light' },
-      { id: 'emerald', name: 'Emerald' },
-      { id: 'indigo', name: 'Indigo' },
-      { id: 'plum', name: 'Plum' },
-      { id: 'slate', name: 'Slate' },
-    ],
+    default: () =>
+      CONSORTIUM_THEMES.map((th) => ({
+        id: th.id,
+        name: th.id.charAt(0).toUpperCase() + th.id.slice(1),
+      })),
   },
   defaultFy: { type: Number, default: null },
   defaultLanguage: { type: String, default: '' },

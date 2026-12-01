@@ -3,6 +3,7 @@ import { defineStore } from "pinia";
 import { useLocalStorage } from "@vueuse/core";
 import axios from "axios";
 import { setAppLocale } from "@/plugins/i18n.js";
+import { CONSORTIUM_THEMES } from '@/plugins/vuetify.js';
 
 export const useAuthStore = defineStore("useAuthStore", {
   state: () => ({
@@ -163,7 +164,8 @@ export const useAuthStore = defineStore("useAuthStore", {
     },
 
     setTheme(theme) {
-      this.theme = theme || "light";
+      const validIds = CONSORTIUM_THEMES.map((t) => t.id);
+      this.theme = validIds.includes(theme) ? theme : "light";
     },
 
     setSessionTimeout(minutes) {

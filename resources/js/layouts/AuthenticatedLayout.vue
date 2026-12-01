@@ -4,6 +4,8 @@ import { ref, onMounted, onBeforeMount, watch, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useTheme } from 'vuetify';
+import { CONSORTIUM_THEMES } from '@/plugins/vuetify.js';
+
 import { useIdle } from '@vueuse/core';
 import { storeToRefs } from 'pinia';
 import { useAuthStore } from '@/stores/useAuthStore.js';
@@ -12,7 +14,7 @@ import AppHeader from '@/components/navigation/AppHeader.vue';
 
 const { t } = useI18n();
 const vuetifyTheme = useTheme();
-const VALID_THEMES = ['light', 'emerald', 'indigo', 'plum', 'slate'];
+const VALID_THEMES = CONSORTIUM_THEMES.map((t) => t.id);
 
 // Local UI & Navigation States
 const activePage = ref(0);
