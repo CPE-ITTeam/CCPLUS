@@ -197,13 +197,29 @@ export function useDatasetFilters({
     if (Array.isArray(filter.value) && filter.value.length === 0) return true;
     if (!Array.isArray(filter.value) && !filter.value) return true;
 
-  if (filter.name === "status_switch") {
-    if (!filter.value || filter.value === "All") return true;
-    const vals = Array.isArray(filter.value) ? filter.value : [filter.value];
-    if (vals.length === 0 || vals.includes("All")) return true;
-    const itemStatus = String(item[filter.col] || "").toLowerCase();
-    return vals.some((v) => String(v).toLowerCase() === itemStatus);
-  }
+    if (filter.name === "status_switch") {
+      if (!filter.value || filter.value === "All") return true;
+      const vals = Array.isArray(filter.value) ? filter.value : [filter.value];
+      if (vals.length === 0 || vals.includes("All")) return true;
+      const itemStatus = String(item[filter.col] || "").toLowerCase();
+      return vals.some((v) => String(v).toLowerCase() === itemStatus);
+    }
+
+    if (filter.name === "connections_switch") {
+      if (!filter.value || filter.value === "All") return true;
+      const isConnected = ["PR", "DR", "TR", "IR"].some(
+        (rpt) =>
+          item[rpt] === "Active" ||
+          item[rpt] === true ||
+          (Array.isArray(item[`${rpt.toLowerCase()}_insts`]) &&
+            item[`${rpt.toLowerCase()}_insts`].length > 0) ||
+          (Array.isArray(item[`${rpt.toLowerCase()}_groups`]) &&
+            item[`${rpt.toLowerCase()}_groups`].length > 0)
+      );
+      if (filter.value === "Connected") return isConnected;
+      if (filter.value === "Unconnected") return !isConnected;
+      return true;
+    }
 
     if (filter.name === "is_conso") {
       if (filter.value === "All" || filter.value === "Inactive") return true;
@@ -321,6 +337,7 @@ export function useDatasetFilters({
     return true;
   }
 
+
   function syncFilterOptionItems() {
     if (allItems.length === 0) return;
 
@@ -334,6 +351,7 @@ export function useDatasetFilters({
         filter.type === "ymrange" ||
         key === "is_conso" ||
         key === "status_switch" ||
+        key === "connections_switch" ||
         key === "valid_types" ||
         key === "valid_target" ||
         key === "releases"
@@ -383,6 +401,7 @@ export function useDatasetFilters({
 
     syncMutualInstitutionGroupVisibility();
   }
+
 
   function updateItems() {
     if (allItems.length === 0) {

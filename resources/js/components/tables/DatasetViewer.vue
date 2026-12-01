@@ -485,7 +485,7 @@ watch(locale, () => {
       </v-dialog>
 
       <!-- 5. Dialog Two: Report Connections -->
-      <v-dialog v-model="reptDialog" max-width="760">
+      <v-dialog v-model="reptDialog" max-width="540">
         <BaseDialogLayout
           :id-badge="reptItem.type === 'Edit' ? reptItem.id : null"
           :id-label="$t('fields.id')"

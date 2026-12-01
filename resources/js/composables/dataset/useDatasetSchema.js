@@ -371,6 +371,18 @@ config.fields.forEach((fld, idx) => {
         value: "All",
       };
     }
+        if (activeKey === "connections") {
+      filterOptions.connections_switch = {
+        name: "connections_switch",
+        label: "Connections",
+        type: "connections_switch",
+        show: true,
+        col: "connections_switch",
+        items: [],
+        value: "Connected",
+      };
+    }
+
 
     if (activeKey === "audit") {
       filterOptions.is_conso = {

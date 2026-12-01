@@ -35,6 +35,9 @@ export function useToolbarFilters(filterOptions, dataset, emit) {
           }
           return filter.value !== 'Active' && filter.value !== 'All';
         }
+        if (key === 'connections_switch') {
+          return filter.value !== 'Connected';
+        }
         if (key === 'is_conso') return filter.value === 'Active' || filter.value === 'NonConso';
         if (filter.type === 'toggle') return filter.value === 'Active';
 
@@ -51,7 +54,6 @@ export function useToolbarFilters(filterOptions, dataset, emit) {
       });
     });
   });
-
 
   function handleFilter(filt) {
     for (const row of filterOptions.value) {

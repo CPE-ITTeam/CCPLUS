@@ -1,6 +1,6 @@
 <!-- resources/js/components/dialogs/ManageConnectionsDialog.vue -->
 <script setup>
-import { onMounted, ref, computed } from 'vue';
+import { onMounted, onBeforeUnmount, inject, ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/useAuthStore.js';
 import MultiSelectCombobox from '@/components/ui/MultiSelectCombobox.vue';
@@ -17,6 +17,11 @@ const props = defineProps({
 
 const emit = defineEmits(['submit', 'cancel']);
 
+const dialogFooterTarget = inject('dialogFooterTarget', null);
+const setHasTeleportedActions = inject('setHasTeleportedActions', null);
+const isTeleportReady = ref(false);
+
+const formRef = ref(null);
 const consoEnabled = ref(false);
 const useInstGroups = ref(false);
 const selectedInstIds = ref([]);
@@ -32,8 +37,11 @@ const instOptions = computed(() =>
 const groupOptions = computed(() => props.options.groups || []);
 const requiredRule = (v) => !!v || t('validation.field_required');
 
-const showSelectors = computed(
-  () => !consoEnabled.value && (props.item.type === 'Edit' || selectedReport.value !== '')
+const isReportDisabled = computed(
+  () => !selectedPlatform.value || reportOptions.value.length === 0
+);
+const isScopeDisabled = computed(
+  () => props.item.type === 'Add' && !selectedReport.value
 );
 
 function onConsoSwitchChange(enabled) {
@@ -59,6 +67,7 @@ function resetForm() {
     selectedGroupIds.value = [];
     selectedReport.value = '';
     selectedPlatform.value = null;
+    reportOptions.value = [];
     return;
   }
 
@@ -75,6 +84,8 @@ function resetForm() {
 }
 
 function updatePlatform(plat) {
+  selectedReport.value = '';
+  mutableItem.rept = '';
   if (!plat) {
     reportOptions.value = [];
     return;
@@ -115,7 +126,11 @@ function updateReport(name) {
   useInstGroups.value = selectedGroupIds.value.length > 0 && selectedInstIds.value.length === 0;
 }
 
-function submitForm() {
+async function submitForm() {
+  if (formRef.value) {
+    const { valid } = await formRef.value.validate();
+    if (!valid) return;
+  }
   mutableItem.flags.conso = consoEnabled.value;
   mutableItem.flags.insts = consoEnabled.value || useInstGroups.value ? [] : [...selectedInstIds.value];
   mutableItem.flags.groups = consoEnabled.value || !useInstGroups.value ? [] : [...selectedGroupIds.value];
@@ -124,11 +139,19 @@ function submitForm() {
 
 onMounted(() => {
   resetForm();
+  if (dialogFooterTarget?.value) {
+    isTeleportReady.value = true;
+    setHasTeleportedActions?.(true);
+  }
+});
+
+onBeforeUnmount(() => {
+  setHasTeleportedActions?.(false);
 });
 </script>
 
 <template>
-  <v-form @submit.prevent="submitForm">
+  <v-form ref="formRef" @submit.prevent="submitForm">
     <div class="d-flex flex-column ga-3">
       <v-switch
         v-if="is_conso_admin"
@@ -151,18 +174,20 @@ onMounted(() => {
       />
 
       <v-select
-        v-if="props.item.type === 'Add' && reportOptions.length > 0"
+        v-if="props.item.type === 'Add'"
         v-model="selectedReport"
         :items="reportOptions"
         :label="$t('connections.report_to_connect')"
+        :disabled="isReportDisabled"
         :rules="[requiredRule]"
         @update:model-value="updateReport"
       />
 
-      <template v-if="showSelectors">
+      <template v-if="!consoEnabled">
         <InstitutionScopeSwitch
           v-if="instOptions.length > 0 && groupOptions.length > 0"
           v-model="useInstGroups"
+          :disabled="isScopeDisabled"
           class="mb-n2"
           @update:model-value="onScopeModeChange"
         />
@@ -172,6 +197,7 @@ onMounted(() => {
           v-model="selectedInstIds"
           :items="instOptions"
           :label="$t('connections.enable_institutions')"
+          :disabled="isScopeDisabled"
           item-title="name"
           item-value="id"
         />
@@ -181,13 +207,24 @@ onMounted(() => {
           v-model="selectedGroupIds"
           :items="groupOptions"
           :label="$t('connections.enable_groups')"
+          :disabled="isScopeDisabled"
           item-title="name"
           item-value="id"
         />
       </template>
     </div>
 
-    <div class="d-flex justify-end ga-2 mt-6">
+    <Teleport v-if="isTeleportReady && dialogFooterTarget" :to="dialogFooterTarget">
+      <v-spacer />
+      <v-btn variant="tonal" color="secondary" @click="emit('cancel')">
+        {{ $t('common.cancel', 'Cancel') }}
+      </v-btn>
+      <v-btn color="primary" class="px-6" @click="submitForm">
+        {{ $t('common.save', 'Save') }}
+      </v-btn>
+    </Teleport>
+
+    <div v-else class="d-flex justify-end ga-2 mt-6">
       <v-btn variant="tonal" color="secondary" @click="emit('cancel')">
         {{ $t('common.cancel', 'Cancel') }}
       </v-btn>

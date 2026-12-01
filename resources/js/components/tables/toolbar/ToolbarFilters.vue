@@ -24,11 +24,13 @@ const SWITCH_ONLY_KEYS = new Set([
   'is_conso',
   'inst_active_only',
   'status_switch',
+  'connections_switch',
   'valid_types',
   'valid_target',
   'releases',
   ...AUDIT_JSON_KEYS,
 ]);
+
 
 const PLATFORM_ENTRY_KEYS = new Set(['platforms', 'platform', 'plat_id']);
 const INST_GROUP_ENTRY_KEYS = new Set([
@@ -115,7 +117,11 @@ const isCredentialsStatus = computed(() =>
 );
 
 const hasCol2Switches = computed(() =>
-  Boolean((props.filters?.status_switch && !isCredentialsStatus.value) || props.filters?.releases)
+  Boolean(
+    (props.filters?.status_switch && !isCredentialsStatus.value) ||
+      props.filters?.releases ||
+      props.filters?.connections_switch
+  )
 );
 
 const filterColumns = computed(() => {
@@ -301,17 +307,56 @@ function cycleReleaseSwitch() {
   const next = current === 'All' ? '5.1' : current === '5.1' ? '5' : 'All';
   handleFilter('releases', next);
 }
+
+// ─── Connections Switch State & Cycle ───
+const connectionsSwitchState = computed(() => {
+  const val = props.filters?.connections_switch?.value || 'Connected';
+  if (val === 'Connected') {
+    return {
+      modelValue: true,
+      indeterminate: false,
+      color: 'success',
+      label: t('fields.connected_only', 'Connected Only'),
+    };
+  }
+  if (val === 'Unconnected') {
+    return {
+      modelValue: false,
+      indeterminate: false,
+      color: 'warning',
+      label: t('fields.not_connected', 'Not Connected'),
+    };
+  }
+  return {
+    modelValue: false,
+    indeterminate: true,
+    color: 'secondary',
+    label: t('fields.all_connections', 'All Connections'),
+  };
+});
+
+function cycleConnectionsSwitch() {
+  const current = props.filters?.connections_switch?.value || 'Connected';
+  const next =
+    current === 'Connected'
+      ? 'Unconnected'
+      : current === 'Unconnected'
+        ? 'All'
+        : 'Connected';
+  handleFilter('connections_switch', next);
+}
+
 </script>
 
 <!-- components/tables/toolbar/ToolbarFilters.vue -->
 <template>
   <v-row v-if="filterColumns.length > 0" align="start" class="w-100 pt-2 mt-0">
     <v-col v-for="col in filterColumns" :key="col.key" cols="12" md="4" class="d-flex flex-column ga-3 pt-1">
-      <!-- Column 2 Switches (Status / Releases) -->
+      <!-- Column 2 Switches (Status / Releases / Connections) -->
       <div v-if="hasCol2Switches && (col.key === 'period' || filterColumns.length === 1)"
         class="d-flex flex-column align-start ga-2 w-100 col-switch-stack">
-        <!-- Primary Status / Release Switches -->
-        <div v-if="(props.filters.status_switch && !isCredentialsStatus) || props.filters.releases"
+        <!-- Primary Status / Release / Connections Switches -->
+        <div v-if="(props.filters.status_switch && !isCredentialsStatus) || props.filters.releases || props.filters.connections_switch"
           class="d-flex flex-column align-start ga-1 w-100">
           <div class="d-flex flex-wrap align-center ga-x-4 ga-y-1">
             <v-switch v-if="props.filters.status_switch && !isCredentialsStatus" :model-value="statusSwitchState.modelValue"
@@ -323,6 +368,11 @@ function cycleReleaseSwitch() {
               :indeterminate="releaseSwitchState.indeterminate" :color="releaseSwitchState.color"
               :base-color="releaseSwitchState.color" :label="releaseSwitchState.label" hide-details
               @click.prevent="cycleReleaseSwitch" />
+
+            <v-switch v-if="props.filters.connections_switch" :model-value="connectionsSwitchState.modelValue"
+              :indeterminate="connectionsSwitchState.indeterminate" :color="connectionsSwitchState.color"
+              :base-color="connectionsSwitchState.color" :label="connectionsSwitchState.label" hide-details
+              @click.prevent="cycleConnectionsSwitch" />
           </div>
         </div>
       </div>
