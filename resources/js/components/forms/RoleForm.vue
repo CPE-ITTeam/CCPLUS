@@ -4,6 +4,8 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/useAuthStore.js';
 import { useCCPlusStore } from '@/stores/useCCPlusStore.js';
+import { useDialogForm } from '@/composables/forms/useDialogForm.js';
+import DialogFormActions from '@/components/forms/DialogFormActions.vue';
 import InstitutionScopeSwitch from '@/components/ui/InstitutionScopeSwitch.vue';
 import MultiSelectCombobox from '@/components/ui/MultiSelectCombobox.vue';
 import StatusAlerts from '@/components/ui/StatusAlerts.vue';
@@ -19,11 +21,18 @@ const props = defineProps({
 
 const emit = defineEmits(['submit', 'cancel']);
 
-const formRef = ref();
-const dialog_error = ref('');
-const dialog_success = ref('');
+const {
+  formRef,
+  isEdit,
+  requiredRule,
+  validateForm,
+  dialogFooterTarget,
+  isTeleportReady,
+} = useDialogForm(props.schema);
 
-const isEdit = computed(() => props.schema.type === 'Edit');
+const dialogError = ref('');
+const dialogSuccess = ref('');
+
 const isConsoAdmin = computed(() => Boolean(authStore.is_conso_admin));
 
 const userOptions = computed(() => props.schema.options?.users || props.schema.options?.user || []);
@@ -87,16 +96,13 @@ watch(
 );
 
 const scopeValid = computed(() => {
-  if (isServerAdmin.value) return true;
-  if (state.conso) return true;
+  if (isServerAdmin.value || state.conso) return true;
   return useInstGroups.value ? state.groups.length > 0 : state.institutions.length > 0;
 });
 
-const requiredRule = (v) => !!v || t('validation.field_required');
-
 function clearAlerts() {
-  dialog_error.value = '';
-  dialog_success.value = '';
+  dialogError.value = '';
+  dialogSuccess.value = '';
   if (ccPlusStore) {
     ccPlusStore.tableErrorMessage = '';
     ccPlusStore.tableSuccessMessage = '';
@@ -105,33 +111,33 @@ function clearAlerts() {
 
 async function submitForm() {
   clearAlerts();
-  if (formRef.value) {
-    const { valid } = await formRef.value.validate();
-    if (!valid) return;
-  }
+  if (!(await validateForm())) return;
+
   if (!isEdit.value && state.users.length === 0) {
-    dialog_error.value = t('validation.field_required');
+    dialogError.value = t('validation.field_required');
     return;
   }
   if (!scopeValid.value) {
-    dialog_error.value = t(
-      'users.role_scope_required',
-      'Please select Entire Consortium or at least one Institution or Institution Group.'
-    );
+    dialogError.value = t('users.role_scope_required');
     return;
   }
+
   const instId = isServerAdmin.value
     ? null
-    : (state.conso ? 1 : (!useInstGroups.value ? (state.institutions[0] ?? null) : null));
-  const groupId = isServerAdmin.value || state.conso || !useInstGroups.value
-    ? null
-    : (state.groups[0] ?? null);
-
+    : state.conso
+      ? 1
+      : !useInstGroups.value
+        ? (state.institutions[0] ?? null)
+        : null;
+  const groupId =
+    isServerAdmin.value || state.conso || !useInstGroups.value
+      ? null
+      : (state.groups[0] ?? null);
 
   emit('submit', {
     id: state.id,
     users: [...state.users],
-    user: state.users ?? null,
+    user: state.users[0] ?? null,
     user_role: state.user_role,
     conso: state.conso ? 'Active' : 'Inactive',
     institutions: isServerAdmin.value || state.conso || useInstGroups.value ? [] : [...state.institutions],
@@ -145,18 +151,16 @@ async function submitForm() {
 <template>
   <v-form ref="formRef" @submit.prevent="submitForm">
     <v-row>
-      <v-col v-if="isEdit && state.id" cols="12" class="d-flex justify-end align-center pb-0">
-        <v-chip size="small" variant="tonal" prepend-icon="mdi-web">
-          {{ $t('fields.id') }}: {{ state.id }}
-        </v-chip>
-      </v-col>
-
       <!-- User Selection (Read-only on Edit, MultiSelectCombobox on Add) -->
       <v-col cols="12" sm="6">
-        <div v-if="isEdit" class="text-body-1 py-2">
-          <strong>{{ $t('fields.user') }}:</strong>&nbsp;
-          <span class="text-medium-emphasis">{{ initialValues?.name }} ({{ initialValues?.email }})</span>
-        </div>
+        <v-sheet v-if="isEdit" border rounded="lg" class="pa-3 bg-grey-lighten-5">
+          <div class="text-caption text-medium-emphasis">
+            {{ $t('fields.user') }}
+          </div>
+          <div class="text-subtitle-1 font-weight-semibold">
+            {{ initialValues?.name }} ({{ initialValues?.email }})
+          </div>
+        </v-sheet>
         <MultiSelectCombobox
           v-else
           v-model="state.users"
@@ -176,6 +180,7 @@ async function submitForm() {
           :rules="[requiredRule]"
         />
       </v-col>
+
       <!-- Scope Section (Hidden for standalone ServerAdmin) -->
       <template v-if="!isServerAdmin">
         <v-col cols="12">
@@ -227,16 +232,18 @@ async function submitForm() {
       </template>
 
       <v-col
-        v-if="dialog_success || ccPlusStore?.tableSuccessMessage || dialog_error || ccPlusStore?.tableErrorMessage"
+        v-if="dialogError || ccPlusStore?.tableErrorMessage || dialogSuccess || ccPlusStore?.tableSuccessMessage"
         cols="12"
       >
-        <StatusAlerts v-model:success="dialog_success" v-model:failure="dialog_error" mode="modal" />
-      </v-col>
-
-      <v-col cols="12" class="d-flex align-center">
-        <v-btn type="submit">{{ $t('common.save') }}</v-btn>
-        <v-btn variant="text" class="ml-2" @click="emit('cancel')">{{ $t('common.cancel') }}</v-btn>
+        <StatusAlerts v-model:success="dialogSuccess" v-model:failure="dialogError" mode="modal" />
       </v-col>
     </v-row>
+
+    <DialogFormActions
+      :target="dialogFooterTarget"
+      :teleported="isTeleportReady"
+      @submit="submitForm"
+      @cancel="emit('cancel')"
+    />
   </v-form>
 </template>

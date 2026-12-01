@@ -171,6 +171,49 @@ const routes = [
       },
     ],
   },
+  ...(import.meta.env.DEV
+    ? [
+        {
+          path: "/config",
+          name: "ConfigRoot",
+          redirect: { name: "FormConfig" },
+          show: 1,
+          panels: [],
+          meta: {
+            ...AUTH_BASE,
+            role: "ServerAdmin",
+            level: 1,
+            title: "Config",
+          },
+          children: [
+            {
+              path: "forms",
+              name: "FormConfig",
+              show: 1,
+              meta: {
+                ...AUTH_BASE,
+                role: "ServerAdmin",
+                level: 2,
+                title: "Form Config",
+              },
+              component: markRaw(FormConfig),
+            },
+            {
+              path: "tables",
+              name: "TableConfig",
+              show: 1,
+              meta: {
+                ...AUTH_BASE,
+                role: "ServerAdmin",
+                level: 2,
+                title: "Table Config",
+              },
+              component: markRaw(TableConfig),
+            },
+          ],
+        },
+      ]
+    : []),
 
   {
     path: "/consortia",
@@ -525,51 +568,6 @@ const routes = [
       },
     ],
   },
-   ...(import.meta.env.DEV
-    ? [
-        {
-          path: "/table-config",
-          name: "ConfigRoot",
-          redirect: { name: "TableConfig" },
-          show: 1,
-          panels: [],
-          meta: {
-            ...AUTH_BASE,
-            role: "ServerAdmin",
-            level: 1,
-            title: "Config",
-          },
-          children: [
-            {
-              path: "tables",
-              name: "TableConfig",
-              show: 1,
-              meta: {
-                ...AUTH_BASE,
-                role: "ServerAdmin",
-                level: 2,
-                title: "Table Config",
-              },
-              component: markRaw(TableConfig),
-            },
-            {
-              path: "forms",
-              name: "FormConfig",
-              show: 1,
-              meta: {
-                ...AUTH_BASE,
-                role: "ServerAdmin",
-                level: 2,
-                title: "Form Config",
-              },
-              component: markRaw(FormConfig),
-            },
-          ],
-        },
-      ]
-    : []),
-
-
   {
     path: "/users",
     name: "Users",

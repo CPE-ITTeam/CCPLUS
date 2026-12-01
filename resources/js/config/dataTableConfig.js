@@ -55,6 +55,222 @@ export const isFieldEditable = (field, mode) => {
 // STEP 3: RAW DATASET CONFIGURATIONS
 // ─────────────────────────────────────────────────────────────────────────
 const rawTableSetup = {
+  // ─── /config/forms (FormConfig • key: formConfig) ───
+  formConfig: {
+    urlRoot: "/api/table-config",
+    title: "Form Layout Config",
+    fields: [
+      {
+        name: "dataset",
+        label: "Datasets",
+        shortLabel: "Dataset",
+        type: "mselect",
+        header: "start",
+        editable: false,
+        options: "fromURL",
+        optVal: "value",
+        optTxt: "title",
+        isFilter: true,
+        filterCol: "dataset",
+        cols: 4,
+      },
+      { name: "order", label: "#", type: "number", searchable: false, cols: 2 },
+      { name: "name", label: "Name", editable: false, cols: 3 },
+      { name: "label", label: "Label", cols: 3 },
+      {
+        name: "type",
+        label: "Types",
+        shortLabel: "Type",
+        type: "mselect",
+        header: "start",
+        options: "fromURL",
+        optVal: "value",
+        optTxt: "title",
+        isFilter: true,
+        filterCol: "type",
+        cols: 4,
+      },
+      {
+        name: "cols",
+        label: "Cols (1-12)",
+        shortLabel: "Cols",
+        type: "number",
+        cols: 4,
+      },
+      {
+        name: "breakBefore",
+        label: "Break Before",
+        shortLabel: "Break",
+        type: "boolean",
+        cols: 4,
+      },
+      { name: "visible", label: "Visible", header: "center", cols: 4 },
+      { name: "editable", label: "Editable", header: "center", cols: 4 },
+      { name: "editableBy", label: "Editable By", header: null, cols: 4 },
+      {
+        name: "required",
+        label: "Required",
+        shortLabel: "Req",
+        type: "boolean",
+        cols: 4,
+      },
+      {
+        name: "addValue",
+        label: "Add Default",
+        shortLabel: "Default",
+        cols: 4,
+      },
+      { name: "icon", label: "Icon", header: null, cols: 4 },
+      {
+        name: "helperText",
+        label: "Helper Text",
+        shortLabel: "Helper",
+        header: null,
+        cols: 6,
+      },
+      {
+        name: "readOnlyFormat",
+        label: "Read-Only Format",
+        shortLabel: "RO Format",
+        header: null,
+        cols: 6,
+      },
+
+      { name: "options", label: "Options", editable: false, cols: 4 },
+      { name: "optionsDetail", label: "Option Values", header: null, editable: false, cols: 8 },
+    ],
+    required: [],
+    static: [],
+    bulkOptions: [],
+    exportFields: [
+      "dataset",
+      "order",
+      "name",
+      "label",
+      "type",
+      "cols",
+      "breakBefore",
+      "visible",
+      "editable",
+      "editableBy",
+      "required",
+      "addValue",
+      "icon",
+      "helperText",
+      "readOnlyFormat",
+      "options",
+    ],
+    sortby: ["dataset", "order"],
+  },
+
+  // ─── /config/tables (TableConfig • key: tableConfig) ───
+  tableConfig: {
+    urlRoot: "/api/table-config",
+    title: "Table & Filter Config",
+    fields: [
+      {
+        name: "dataset",
+        label: "Datasets",
+        shortLabel: "Dataset",
+        type: "mselect",
+        header: "start",
+        editable: false,
+        options: "fromURL",
+        optVal: "value",
+        optTxt: "title",
+        isFilter: true,
+        filterCol: "dataset",
+        cols: 4,
+      },
+      { name: "order", label: "#", type: "number", searchable: false, cols: 2 },
+      { name: "name", label: "Name", editable: false, cols: 3 },
+      { name: "label", label: "Label", cols: 3 },
+      {
+        name: "shortLabel",
+        label: "Short Label",
+        shortLabel: "Short",
+        cols: 3,
+      },
+      {
+        name: "header",
+        label: "Header",
+        shortLabel: "Align",
+        header: "center",
+        cols: 4,
+      },
+      {
+        name: "truncate",
+        label: "Truncate",
+        shortLabel: "Trunc",
+        header: "center",
+        cols: 4,
+      },
+      {
+        name: "searchable",
+        label: "Searchable",
+        shortLabel: "Search",
+        type: "boolean",
+        cols: 4,
+      },
+      {
+        name: "isFilter",
+        label: "Filter?",
+        shortLabel: "Filter",
+        type: "boolean",
+        cols: 4,
+      },
+      { name: "filterCol", label: "Filter Col", cols: 4 },
+      {
+        name: "type",
+        label: "Types",
+        shortLabel: "Type",
+        type: "mselect",
+        header: "start",
+        options: "fromURL",
+        optVal: "value",
+        optTxt: "title",
+        isFilter: true,
+        filterCol: "type",
+        cols: 4,
+      },
+
+      {
+        name: "optVal",
+        label: "Option Value Key",
+        shortLabel: "Opt Val",
+        cols: 4,
+      },
+      {
+        name: "optTxt",
+        label: "Option Text Key",
+        shortLabel: "Opt Txt",
+        cols: 4,
+      },
+      { name: "groupBy", label: "Group By", cols: 4 },
+    ],
+    required: [],
+    static: [],
+    bulkOptions: [],
+    exportFields: [
+      "dataset",
+      "order",
+      "name",
+      "label",
+      "shortLabel",
+      "header",
+      "truncate",
+      "searchable",
+      "isFilter",
+      "filterCol",
+      "type",
+      "optVal",
+      "optTxt",
+      "groupBy",
+    ],
+    sortby: ["dataset", "order"],
+  },
+
+  // ─── /consortia (Consortia • key: consortia) ───
   consortia: {
     urlRoot: "/api/consortia",
     get title() {
@@ -174,6 +390,905 @@ const rawTableSetup = {
     sortby: "name",
   },
 
+  // ─── /credentials/audit (CredentialsAudit • key: audit) ───
+  audit: {
+    urlRoot: "/api/audit",
+    title: "",
+    fields: [
+      // ─── TABLE COLUMNS ───
+      {
+        name: "plat_name",
+        get label() {
+          return t("fields.platform");
+        },
+        editable: false,
+      },
+      {
+        name: "plat_id",
+        get label() {
+          return t("fields.platform_id");
+        },
+        type: "number",
+        editable: false,
+      },
+      {
+        name: "plat_valid",
+        get label() {
+          return t("fields.platform_valid");
+        },
+        type: "toggle",
+      },
+      {
+        name: "json_item",
+        get label() {
+          return t("fields.json_platform_item");
+        },
+        editable: false,
+      },
+      {
+        name: "json_host",
+        get label() {
+          return t("fields.data_host");
+        },
+        editable: false,
+      },
+      {
+        name: "inst_name",
+        get label() {
+          return t("fields.institution");
+        },
+        editable: false,
+      },
+      {
+        name: "inst_id",
+        get label() {
+          return t("fields.institution_id");
+        },
+        type: "number",
+        editable: false,
+      },
+      {
+        name: "inst_valid",
+        get label() {
+          return t("fields.institution_valid");
+        },
+        type: "toggle",
+      },
+      {
+        name: "json_inst",
+        get label() {
+          return t("fields.json_institution");
+        },
+        editable: false,
+      },
+      {
+        name: "group_ids",
+        get label() {
+          return t("fields.group_ids");
+        },
+        type: "array",
+        editable: false,
+      },
+
+      // ─── TOOLBAR FILTERS ───
+      {
+        name: "is_conso",
+        get label() {
+          return t("fields.consortial", "Consortial");
+        },
+        type: "toggle",
+        options: "",
+        isFilter: true,
+        filterCol: "is_conso",
+      },
+      {
+        name: "platforms",
+        get label() {
+          return t("fields.platforms");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        isFilter: true,
+        filterCol: "plat_id",
+      },
+      {
+        name: "institutions",
+        get label() {
+          return t("fields.institutions");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        isFilter: true,
+        filterCol: "inst_id",
+      },
+      {
+        name: "groups",
+        get label() {
+          return t("fields.groups");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        groupBy: "type_name",
+        isFilter: true,
+        filterCol: "group_ids",
+      },
+
+      {
+        name: "valid_types",
+        get label() {
+          return t("fields.validation");
+        },
+        type: "select",
+        options: "fromURL",
+        isFilter: true,
+        filterCol: "valid_state",
+      },
+      {
+        name: "no_inst",
+        get label() {
+          return t("fields.hide_no_json_inst");
+        },
+        type: "toggle",
+        options: ["Inactive", "Active"],
+        isFilter: true,
+        filterCol: "inst_set",
+      },
+      {
+        name: "no_plat",
+        get label() {
+          return t("fields.hide_no_json_plat");
+        },
+        type: "toggle",
+        options: ["Inactive", "Active"],
+        isFilter: true,
+        filterCol: "plat_set",
+      },
+      {
+        name: "no_host",
+        get label() {
+          return t("fields.hide_no_json_host");
+        },
+        type: "toggle",
+        options: ["Inactive", "Active"],
+        isFilter: true,
+        filterCol: "host_set",
+      },
+    ],
+    required: [],
+    static: ["inst_id", "plat_id", "statuses", "valid_types", "group_ids"],
+    bulkOptions: [
+      "Set Institution Validated",
+      "Set Platform Validated",
+      "Clear Validation",
+    ],
+    exportFields: [
+      "plat_name",
+      "inst_name",
+      "json_host",
+      "json_item",
+      "json_inst",
+    ],
+    sortby: "plat_name",
+  },
+
+  // ─── /credentials/bad-credentials (BadCredentials • key: badCredentials) ───
+  badCredentials: {
+    urlRoot: "/api/harvests/bad-credentials",
+    title: "Bad Credentials",
+    fields: [
+      {
+        name: "inst_name",
+        get label() {
+          return t("fields.institution");
+        },
+        editable: false,
+      },
+      {
+        name: "prov_name",
+        get label() {
+          return t("fields.platform");
+        },
+        editable: false,
+      },
+      {
+        name: "error",
+        get label() {
+          return t("fields.result");
+        },
+        editable: false,
+      },
+      {
+        name: "updated",
+        get label() {
+          return t("fields.result_date");
+        },
+        type: "date",
+        editable: false,
+      },
+      {
+        name: "actions",
+        get label() {
+          return t("tables.actions");
+        },
+        sortable: false,
+        editable: false,
+      },
+    ],
+    required: [],
+    static: ["id"],
+    bulkOptions: [],
+    exportFields: ["inst_name", "prov_name", "d_status", "updated"],
+    sortby: "inst_name",
+  },
+
+  // ─── /credentials/credentials (CredentialsTable • key: credentials) ───
+  credentials: {
+    urlRoot: "/api/credentials",
+    get title() {
+      return t("datasets.credentials.title");
+    },
+    fields: [
+      // ─── TABLE COLUMNS ───
+      {
+        name: "status",
+        get label() {
+          return t("fields.status");
+        },
+        type: "toggle",
+        options: "",
+        addValue: "Enabled",
+      },
+      {
+        name: "institution",
+        get label() {
+          return t("fields.institution");
+        },
+        editable: false,
+      },
+      {
+        name: "inst_id",
+        get label() {
+          return t("fields.institution_id");
+        },
+        type: "number",
+        editable: false,
+      },
+      {
+        name: "local_id",
+        get label() {
+          return t("fields.local_id");
+        },
+      },
+      {
+        name: "platform",
+        get label() {
+          return t("fields.platform");
+        },
+        editable: false,
+      },
+      {
+        name: "prov_id",
+        get label() {
+          return t("fields.platform_id");
+        },
+        type: "number",
+        editable: false,
+      },
+      {
+        name: "legacy_prov_id",
+        get label() {
+          return t("fields.legacy_platform_id", "Legacy Platform ID");
+        },
+        type: "number",
+        editable: false,
+        visible: false,
+      },
+      {
+        name: "PR",
+        label: "PR",
+        type: "toggle",
+      },
+      {
+        name: "DR",
+        label: "DR",
+        type: "toggle",
+      },
+      {
+        name: "TR",
+        label: "TR",
+        type: "toggle",
+      },
+      {
+        name: "IR",
+        label: "IR",
+        type: "toggle",
+      },
+      {
+        name: "customer_id",
+        get label() {
+          return t("fields.customer_id");
+        },
+        shortLabel: "Cust ID",
+      },
+      {
+        name: "requestor_id",
+        get label() {
+          return t("fields.requestor_id");
+        },
+        shortLabel: "Req ID",
+      },
+      {
+        name: "api_key",
+        get label() {
+          return t("fields.api_key");
+        },
+        shortLabel: "API Key",
+      },
+      {
+        name: "error",
+        get label() {
+          return t("fields.last_harvest");
+        },
+        editable: false,
+      },
+      // ─── TOOLBAR FILTERS ───
+      {
+        name: "is_conso",
+        get label() {
+          return t("fields.consortial", "Consortial");
+        },
+        type: "toggle",
+        options: "",
+        isFilter: true,
+        filterCol: "is_conso",
+      },
+      {
+        name: "platforms",
+        get label() {
+          return t("fields.platforms");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        isFilter: true,
+        filterCol: "prov_id",
+      },
+      {
+        name: "institutions",
+        get label() {
+          return t("fields.institutions");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        isFilter: true,
+        filterCol: "inst_id",
+      },
+      {
+        name: "groups",
+        get label() {
+          return t("fields.groups_multi");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        groupBy: "type_name",
+        isFilter: true,
+        filterCol: "group_ids",
+      },
+    ],
+    required: [
+      "institutions",
+      "platforms",
+      "customer_id",
+      "requestor_id",
+      "api_key",
+    ],
+    static: [
+      "is_conso",
+      "groups",
+      "statuses",
+      "results",
+      "inst_id",
+      "prov_id",
+      "legacy_prov_id",
+      "local_id",
+    ],
+    bulkOptions: ["Enable", "Disable", "Delete"],
+    exportFields: [
+      "inst_id",
+      "local_id",
+      "institution",
+      "prov_id",
+      "legacy_prov_id",
+      "platform",
+      "customer_id",
+      "requestor_id",
+      "api_key",
+    ],
+    sortby: "platform",
+  },
+
+  // ─── /harvests/log (HarvestLog • key: harvests) ───
+  harvests: {
+    urlRoot: "/api/harvests",
+    title: "",
+    fields: [
+      // ─── TABLE COLUMNS ───
+      {
+        name: "inst_name",
+        get label() {
+          return t("fields.institution");
+        },
+        editable: false,
+      },
+      {
+        name: "prov_name",
+        get label() {
+          return t("fields.platform");
+        },
+        editable: false,
+      },
+      {
+        name: "release",
+        get label() {
+          return t("fields.release");
+        },
+        editable: false,
+      },
+      {
+        name: "yearmon",
+        get label() {
+          return t("fields.usage_date");
+        },
+        editable: false,
+      },
+      {
+        name: "report_name",
+        get label() {
+          return t("fields.report");
+        },
+        editable: false,
+      },
+      {
+        name: "harvest_id",
+        get label() {
+          return t("fields.harvest_id");
+        },
+        editable: false,
+      },
+      {
+        name: "error",
+        get label() {
+          return t("fields.result");
+        },
+        editable: false,
+      },
+      {
+        name: "updated",
+        get label() {
+          return t("fields.result_date");
+        },
+        type: "date",
+        editable: false,
+      },
+      {
+        name: "rawfile",
+        get label() {
+          return t("fields.raw_datafile");
+        },
+        editable: false,
+      },
+      {
+        name: "retryUrl",
+        get label() {
+          return t("fields.retry_url");
+        },
+        editable: false,
+      },
+
+      // ─── TOOLBAR FILTERS ───
+      {
+        name: "is_conso",
+        get label() {
+          return t("fields.consortial", "Consortial");
+        },
+        type: "toggle",
+        options: "",
+        isFilter: true,
+        filterCol: "is_conso",
+      },
+      {
+        name: "platforms",
+        get label() {
+          return t("fields.platforms");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        isFilter: true,
+        filterCol: "prov_id",
+      },
+      {
+        name: "institutions",
+        get label() {
+          return t("fields.institutions");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        isFilter: true,
+        filterCol: "inst_id",
+      },
+      {
+        name: "groups",
+        get label() {
+          return t("fields.institution_groups");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        groupBy: "type_name",
+        isFilter: true,
+        filterCol: "inst_id",
+      },
+
+      {
+        name: "reports",
+        get label() {
+          return t("fields.reports");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        isFilter: true,
+        filterCol: "report_id",
+      },
+      {
+        name: "updates",
+        get label() {
+          return t("fields.updated");
+        },
+        type: "select",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        filterCol: "timeframes",
+        isFilter: true,
+      },
+      {
+        name: "ymrange",
+        get label() {
+          return t("fields.usage_dates");
+        },
+        type: "ymrange",
+        isFilter: true,
+        filterCol: "yearmon",
+      },
+      {
+        name: "codes",
+        get label() {
+          return t("fields.error_codes");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        isFilter: true,
+        filterCol: "error_id",
+      },
+      {
+        name: "statuses",
+        get label() {
+          return t("fields.statuses");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        isFilter: true,
+        filterCol: "d_status",
+      },
+    ],
+    required: [],
+    static: ["id", "is_conso", "rawfile", "retryUrl"],
+    bulkOptions: ["Restart", "Restart as r5", "Restart as r5.1", "Delete"],
+    exportFields: [],
+    sortby: "updated",
+  },
+
+  // ─── /harvests/queue (HarvestQueue • key: jobs) ───
+  jobs: {
+    urlRoot: "/api/jobs",
+    title: "",
+    fields: [
+      // ─── TABLE COLUMNS ───
+      {
+        name: "inst_name",
+        get label() {
+          return t("fields.institution");
+        },
+        editable: false,
+      },
+      {
+        name: "prov_name",
+        get label() {
+          return t("fields.platform");
+        },
+        editable: false,
+      },
+      {
+        name: "release",
+        get label() {
+          return t("fields.release");
+        },
+        editable: false,
+      },
+      {
+        name: "yearmon",
+        get label() {
+          return t("fields.usage_date");
+        },
+        editable: false,
+      },
+      {
+        name: "report_name",
+        get label() {
+          return t("fields.report");
+        },
+        editable: false,
+      },
+      {
+        name: "harvest_id",
+        get label() {
+          return t("fields.harvest_id");
+        },
+        editable: false,
+      },
+      {
+        name: "d_status",
+        get label() {
+          return t("fields.status");
+        },
+        editable: false,
+      },
+      {
+        name: "error",
+        label: "Last Result",
+        editable: false,
+      },
+      {
+        name: "created",
+        get label() {
+          return t("fields.created");
+        },
+        type: "date",
+        editable: false,
+      },
+      {
+        name: "rawfile",
+        get label() {
+          return t("fields.raw_datafile");
+        },
+        editable: false,
+      },
+      {
+        name: "retryUrl",
+        get label() {
+          return t("fields.retry_url");
+        },
+        editable: false,
+      },
+
+      // ─── TOOLBAR FILTERS ───
+      {
+        name: "is_conso",
+        get label() {
+          return t("fields.consortial", "Consortial");
+        },
+        type: "toggle",
+        options: "",
+        isFilter: true,
+        filterCol: "is_conso",
+      },
+      {
+        name: "platforms",
+        get label() {
+          return t("fields.platforms");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        isFilter: true,
+        filterCol: "prov_id",
+      },
+      {
+        name: "institutions",
+        get label() {
+          return t("fields.institutions");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        isFilter: true,
+        filterCol: "inst_id",
+      },
+      {
+        name: "groups",
+        get label() {
+          return t("fields.institution_groups");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        groupBy: "type_name",
+        isFilter: true,
+        filterCol: "inst_id",
+      },
+
+      {
+        name: "reports",
+        get label() {
+          return t("fields.reports");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        isFilter: true,
+        filterCol: "report_id",
+      },
+      {
+        name: "ymrange",
+        get label() {
+          return t("fields.usage_dates");
+        },
+        type: "ymrange",
+        isFilter: true,
+        filterCol: "yearmon",
+      },
+      {
+        name: "codes",
+        get label() {
+          return t("fields.error_codes");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        isFilter: true,
+        filterCol: "error_id",
+      },
+      {
+        name: "statuses",
+        get label() {
+          return t("fields.statuses");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        isFilter: true,
+        filterCol: "d_status",
+      },
+    ],
+    required: [],
+    static: ["id", "is_conso", "rawfile", "retryUrl"],
+    bulkOptions: ["Pause", "Restart", "Kill"],
+    exportFields: [],
+    sortby: "created",
+  },
+
+  // ─── /institutions/groups (InstitutionGroupsTable • key: groups) ───
+  groups: {
+    urlRoot: "/api/groups",
+    get title() {
+      return t("datasets.groups.title");
+    },
+    fields: [
+      {
+        name: "id",
+        get label() {
+          return t("fields.id");
+        },
+        type: "number",
+        editable: false,
+        visible: false,
+      },
+      {
+        name: "name",
+        get label() {
+          return t("fields.group");
+        },
+        cols: 12,
+      },
+      {
+        name: "institutions",
+        get label() {
+          return t("fields.member_institutions");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        cols: 12,
+      },
+      {
+        name: "member_ids",
+        get label() {
+          return t("fields.members");
+        },
+        type: "array",
+        editable: false,
+        visible: false,
+      },
+
+      {
+        name: "type_string",
+        get label() {
+          return t("fields.inst_type_restriction");
+        },
+        editable: false,
+        visible: false,
+      },
+      {
+        name: "types",
+        get label() {
+          return t("fields.inst_type_restriction");
+        },
+        type: "select",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        isFilter: true,
+        filterCol: "type_id",
+        cols: 8,
+      },
+      {
+        name: "count",
+        get label() {
+          return t("fields.member_count");
+        },
+        editable: false,
+        visible: ["Edit"],
+        cols: 4,
+      },
+      {
+        name: "type_id",
+        get label() {
+          return t("fields.type_id");
+        },
+        type: "number",
+        addValue: 1,
+        editable: false,
+        visible: false,
+      },
+    ],
+
+    required: ["name", "institutions"],
+    static: ["id", "type_id", "type_string", "member_ids"],
+    bulkOptions: ["Set Active", "Set Inactive", "Delete"],
+    exportFields: ["id", "name", "type_id", "member_ids"],
+    sortby: "name",
+  },
+
+  // ─── /institutions/institutions (InstitutionsTable • key: institutions) ───
   institutions: {
     urlRoot: "/api/institutions",
     get title() {
@@ -331,6 +1446,7 @@ const rawTableSetup = {
     sortby: ["type", "group_string", "name"],
   },
 
+  // ─── /institutions/types (InstitutionsTypesTable • key: types) ───
   types: {
     urlRoot: "/api/types",
     get title() {
@@ -371,382 +1487,111 @@ const rawTableSetup = {
     sortby: "name",
   },
 
-  groups: {
-    urlRoot: "/api/groups",
+  // ─── /platforms/connections (ConnectionsTable • key: connections) ───
+  connections: {
+    urlRoot: "/api/connections",
     get title() {
-      return t("datasets.groups.title");
-    },
-    fields: [
-      {
-        name: "id",
-        get label() {
-          return t("fields.id");
-        },
-        type: "number",
-        editable: false,
-        visible: false,
-      },
-      {
-        name: "name",
-        get label() {
-          return t("fields.group");
-        },
-        cols: 12,
-      },
-      {
-        name: "institutions",
-        get label() {
-          return t("fields.member_institutions");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        cols: 12,
-      },
-      {
-        name: "member_ids",
-        get label() {
-          return t("fields.members");
-        },
-        type: "array",
-        editable: false,
-        visible: false,
-      },
-
-      {
-        name: "type_string",
-        get label() {
-          return t("fields.inst_type_restriction");
-        },
-        editable: false,
-        visible: false,
-      },
-      {
-        name: "types",
-        get label() {
-          return t("fields.inst_type_restriction");
-        },
-        type: "select",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        isFilter: true,
-        filterCol: "type_id",
-        cols: 8,
-      },
-      {
-        name: "count",
-        get label() {
-          return t("fields.member_count");
-        },
-        editable: false,
-        visible: ["Edit"],
-        cols: 4,
-      },
-      {
-        name: "type_id",
-        get label() {
-          return t("fields.type_id");
-        },
-        type: "number",
-        addValue: 1,
-        editable: false,
-        visible: false,
-      },
-    ],
-
-    required: ["name", "institutions"],
-    static: ["id", "type_id", "type_string", "member_ids"],
-    bulkOptions: ["Set Active", "Set Inactive", "Delete"],
-    exportFields: ["id", "name", "type_id", "member_ids"],
-    sortby: "name",
-  },
-
-  users: {
-    urlRoot: "/api/users",
-    get title() {
-      return t("datasets.users.title");
-    },
-    fields: [
-      // Hidden / Metadata Columns
-      {
-        name: "id",
-        get label() {
-          return t("fields.id");
-        },
-        type: "number",
-        editable: false,
-        visible: false,
-      },
-      {
-        name: "inst_id",
-        get label() {
-          return t("fields.institution_id");
-        },
-        type: "number",
-        editable: false,
-        visible: false,
-      },
-      {
-        name: "institution.name",
-        get label() {
-          return t("fields.home_institution");
-        },
-        editable: false,
-        visible: false,
-      },
-      {
-        name: "user_role",
-        get label() {
-          return t("fields.role");
-        },
-        editable: false,
-        visible: false,
-      },
-
-      // Row 1: Status
-      {
-        name: "status",
-        get label() {
-          return t("fields.status");
-        },
-        type: "toggle",
-        options: "fromURL",
-        addValue: "Active",
-        cols: 12,
-      },
-
-      // Row 2: Name & Email
-      {
-        name: "name",
-        get label() {
-          return t("fields.user_name");
-        },
-        cols: 6,
-      },
-      {
-        name: "email",
-        get label() {
-          return t("fields.email_address");
-        },
-        type: "email",
-        cols: 6,
-      },
-
-      // Row 3: Phone & Fiscal Year
-      {
-        name: "phone",
-        get label() {
-          return t("fields.phone_number");
-        },
-        cols: 6,
-      },
-      {
-        name: "fiscalYr",
-        get label() {
-          return t("fields.fiscal_year_start");
-        },
-        type: "select",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        cols: 6,
-      },
-
-      // Row 5: Passwords
-      {
-        name: "password",
-        get label() {
-          return t("fields.password");
-        },
-        type: "password",
-        cols: 6,
-      },
-      {
-        name: "confirm_pass",
-        get label() {
-          return t("fields.confirm_password");
-        },
-        type: "passconf",
-        cols: 6,
-      },
-
-      // Row 6: Edit-only read-only metadata
-      {
-        name: "inst_roles",
-        get label() {
-          return t("fields.inst_roles");
-        },
-        type: "array",
-        editable: false,
-        visible: ["Edit"],
-        cols: 6,
-      },
-      {
-        name: "group_roles",
-        get label() {
-          return t("fields.group_roles");
-        },
-        type: "array",
-        editable: false,
-        visible: ["Edit"],
-        cols: 6,
-      },
-      {
-        name: "last_login",
-        get label() {
-          return t("fields.last_login");
-        },
-        type: "date",
-        editable: false,
-        visible: ["Edit"],
-        cols: 12,
-      },
-
-      // ─── Row 4 Form Fields & Toolbar Filters (Home Institution & Role) ───
-      {
-        name: "institutions",
-        get label() {
-          return t("fields.home_institution");
-        },
-        type: "select",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        isFilter: true,
-        filterCol: "inst_id",
-        cols: 6,
-      },
-      {
-        name: "uroles",
-        get label() {
-          return t("fields.role");
-        },
-        type: "select",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        isFilter: true,
-        filterCol: "user_role",
-        cols: 6,
-      },
-    ],
-
-    required: ["status", "name", "email", "institutions"],
-    static: [
-      "id",
-      "institution.name",
-      "inst_id",
-      "uroles",
-      "inst_roles",
-      "group_roles",
-    ],
-    bulkOptions: ["Set Active", "Set Inactive", "Delete"],
-    exportFields: [
-      "id",
-      "email",
-      "password",
-      "name",
-      "phone",
-      "status",
-      "inst_id",
-      "inst_roles",
-      "group_roles",
-    ],
-    sortby: "email",
-  },
-
-  roles: {
-    urlRoot: "/api/roles",
-    get title() {
-      return t("datasets.roles.title");
+      return t("datasets.connections.title");
     },
     fields: [
       // ─── TABLE COLUMNS ───
       {
-        name: "name",
+        name: "id",
         get label() {
-          return t("fields.username");
+          return t("fields.id");
         },
-        editable: false,
-        visible: false,
-      },
-      {
-        name: "email",
-        get label() {
-          return t("fields.email_address");
-        },
-        editable: false,
-        visible: false,
-      },
-      {
-        name: "role_string",
-        get label() {
-          return t("fields.role");
-        },
-        editable: false,
-        visible: false,
-      },
-      {
-        name: "scope",
-        get label() {
-          return t("fields.scope");
-        },
-        editable: false,
-        visible: false,
-      },
-
-      // ─── HIDDEN IDS ───
-      {
-        name: "role_id",
-        label: "role_id",
         type: "number",
         editable: false,
-        visible: false,
       },
       {
-        name: "user_id",
-        label: "user_id",
-        type: "number",
-        editable: false,
-        visible: false,
-      },
-      {
-        name: "inst_id",
-        label: "inst_id",
-        type: "number",
-        editable: false,
-        visible: false,
-      },
-      {
-        name: "group_id",
-        label: "group_id",
-        type: "number",
-        editable: false,
-        visible: false,
-      },
-
-      // ─── FORM FIELDS ───
-      {
-        name: "user",
+        name: "platform",
         get label() {
-          return t("fields.user");
+          return t("fields.platform_name");
         },
-        type: "select",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        cols: 6,
+        editable: false,
       },
       {
-        name: "user_role",
+        name: "PR",
+        label: "PR",
+        type: "toggle",
+      },
+      {
+        name: "pr_insts",
         get label() {
-          return t("fields.role");
+          return t("fields.pr_inst_ids");
         },
-        type: "select",
-        options: "fromURL",
-        cols: 6,
+        type: "array",
+      },
+      {
+        name: "pr_groups",
+        get label() {
+          return t("fields.pr_group_ids");
+        },
+        type: "array",
+      },
+      {
+        name: "DR",
+        label: "DR",
+        type: "toggle",
+      },
+      {
+        name: "dr_insts",
+        get label() {
+          return t("fields.dr_inst_ids");
+        },
+        type: "array",
+      },
+      {
+        name: "dr_groups",
+        get label() {
+          return t("fields.dr_group_ids");
+        },
+        type: "array",
+      },
+      {
+        name: "TR",
+        label: "TR",
+        type: "toggle",
+      },
+      {
+        name: "tr_insts",
+        get label() {
+          return t("fields.tr_inst_ids");
+        },
+        type: "array",
+      },
+      {
+        name: "tr_groups",
+        get label() {
+          return t("fields.tr_group_ids");
+        },
+        type: "array",
+      },
+      {
+        name: "IR",
+        label: "IR",
+        type: "toggle",
+      },
+      {
+        name: "ir_insts",
+        get label() {
+          return t("fields.ir_inst_ids");
+        },
+        type: "array",
+      },
+      {
+        name: "ir_groups",
+        get label() {
+          return t("fields.ir_group_ids");
+        },
+        type: "array",
+      },
+      {
+        name: "result",
+        get label() {
+          return t("fields.last_harvest");
+        },
+        editable: false,
       },
       {
         name: "conso",
@@ -756,55 +1601,20 @@ const rawTableSetup = {
         type: "toggle",
         options: ["Inactive", "Active"],
         addValue: "Inactive",
-        cols: 12,
-      },
-      {
-        name: "institution",
-        get label() {
-          return t("fields.institution");
-        },
-        type: "select",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        cols: 6,
-      },
-      {
-        name: "group",
-        get label() {
-          return t("fields.group");
-        },
-        type: "select",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        cols: 6,
       },
 
       // ─── TOOLBAR FILTERS ───
       {
-        name: "users",
+        name: "results",
         get label() {
-          return t("fields.users");
+          return t("fields.last_harvest");
         },
         type: "mselect",
         options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
+        optVal: "result",
+        optTxt: "result",
         isFilter: true,
-        filterCol: "user_id",
-        visible: false,
-      },
-      {
-        name: "roles",
-        get label() {
-          return t("fields.roles");
-        },
-        type: "mselect",
-        options: "fromURL",
-        isFilter: true,
-        filterCol: "role_string",
-        visible: false,
+        filterCol: "result",
       },
       {
         name: "institutions",
@@ -815,32 +1625,51 @@ const rawTableSetup = {
         options: "fromURL",
         optVal: "id",
         optTxt: "name",
-        isFilter: true,
-        filterCol: "inst_id",
-        visible: false,
       },
       {
         name: "groups",
         get label() {
-          return t("fields.groups");
+          return t("fields.groups_multi");
         },
         type: "mselect",
         options: "fromURL",
         optVal: "id",
         optTxt: "name",
         groupBy: "type_name",
-        isFilter: true,
-        filterCol: "group_id",
-        visible: false,
       },
     ],
-    required: ["user_role", "user", "conso", "institution", "group"],
-    static: ["user_id", "role_id", "inst_id", "group_id"],
-    bulkOptions: ["Delete"],
-    exportFields: [],
-    sortby: "email",
+    required: ["id"],
+    static: [
+      "id",
+      "results",
+      "institutions",
+      "groups",
+      "pr_insts",
+      "pr_groups",
+      "dr_insts",
+      "dr_groups",
+      "tr_insts",
+      "tr_groups",
+      "ir_insts",
+      "ir_groups",
+    ],
+    bulkOptions: [],
+    exportFields: [
+      "id",
+      "platform",
+      "pr_insts",
+      "pr_groups",
+      "dr_insts",
+      "dr_groups",
+      "tr_insts",
+      "tr_groups",
+      "ir_insts",
+      "ir_groups",
+    ],
+    sortby: "platform",
   },
 
+  // ─── /platforms/registry (PlatformsTable • key: platforms) ───
   platforms: {
     urlRoot: "/api/platforms",
     get title() {
@@ -1143,987 +1972,7 @@ const rawTableSetup = {
     sortby: "name",
   },
 
-  connections: {
-    urlRoot: "/api/connections",
-    get title() {
-      return t("datasets.connections.title");
-    },
-    fields: [
-      // ─── TABLE COLUMNS ───
-      {
-        name: "id",
-        get label() {
-          return t("fields.id");
-        },
-        type: "number",
-        editable: false,
-      },
-      {
-        name: "platform",
-        get label() {
-          return t("fields.platform_name");
-        },
-        editable: false,
-      },
-      {
-        name: "PR",
-        label: "PR",
-        type: "toggle",
-      },
-      {
-        name: "pr_insts",
-        get label() {
-          return t("fields.pr_inst_ids");
-        },
-        type: "array",
-      },
-      {
-        name: "pr_groups",
-        get label() {
-          return t("fields.pr_group_ids");
-        },
-        type: "array",
-      },
-      {
-        name: "DR",
-        label: "DR",
-        type: "toggle",
-      },
-      {
-        name: "dr_insts",
-        get label() {
-          return t("fields.dr_inst_ids");
-        },
-        type: "array",
-      },
-      {
-        name: "dr_groups",
-        get label() {
-          return t("fields.dr_group_ids");
-        },
-        type: "array",
-      },
-      {
-        name: "TR",
-        label: "TR",
-        type: "toggle",
-      },
-      {
-        name: "tr_insts",
-        get label() {
-          return t("fields.tr_inst_ids");
-        },
-        type: "array",
-      },
-      {
-        name: "tr_groups",
-        get label() {
-          return t("fields.tr_group_ids");
-        },
-        type: "array",
-      },
-      {
-        name: "IR",
-        label: "IR",
-        type: "toggle",
-      },
-      {
-        name: "ir_insts",
-        get label() {
-          return t("fields.ir_inst_ids");
-        },
-        type: "array",
-      },
-      {
-        name: "ir_groups",
-        get label() {
-          return t("fields.ir_group_ids");
-        },
-        type: "array",
-      },
-      {
-        name: "result",
-        get label() {
-          return t("fields.last_harvest");
-        },
-        editable: false,
-      },
-      {
-        name: "conso",
-        get label() {
-          return t("fields.entire_consortium");
-        },
-        type: "toggle",
-        options: ["Inactive", "Active"],
-        addValue: "Inactive",
-      },
-
-      // ─── TOOLBAR FILTERS ───
-      {
-        name: "results",
-        get label() {
-          return t("fields.last_harvest");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "result",
-        optTxt: "result",
-        isFilter: true,
-        filterCol: "result",
-      },
-      {
-        name: "institutions",
-        get label() {
-          return t("fields.institutions");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-      },
-      {
-        name: "groups",
-        get label() {
-          return t("fields.groups_multi");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        groupBy: "type_name",
-      },
-    ],
-    required: ["id"],
-    static: [
-      "id",
-      "results",
-      "institutions",
-      "groups",
-      "pr_insts",
-      "pr_groups",
-      "dr_insts",
-      "dr_groups",
-      "tr_insts",
-      "tr_groups",
-      "ir_insts",
-      "ir_groups",
-    ],
-    bulkOptions: [],
-    exportFields: [
-      "id",
-      "platform",
-      "pr_insts",
-      "pr_groups",
-      "dr_insts",
-      "dr_groups",
-      "tr_insts",
-      "tr_groups",
-      "ir_insts",
-      "ir_groups",
-    ],
-    sortby: "platform",
-  },
-
-  credentials: {
-    urlRoot: "/api/credentials",
-    get title() {
-      return t("datasets.credentials.title");
-    },
-    fields: [
-      // ─── TABLE COLUMNS ───
-      {
-        name: "status",
-        get label() {
-          return t("fields.status");
-        },
-        type: "toggle",
-        options: "",
-        addValue: "Enabled",
-      },
-      {
-        name: "institution",
-        get label() {
-          return t("fields.institution");
-        },
-        editable: false,
-      },
-      {
-        name: "inst_id",
-        get label() {
-          return t("fields.institution_id");
-        },
-        type: "number",
-        editable: false,
-      },
-      {
-        name: "local_id",
-        get label() {
-          return t("fields.local_id");
-        },
-      },
-      {
-        name: "platform",
-        get label() {
-          return t("fields.platform");
-        },
-        editable: false,
-      },
-      {
-        name: "prov_id",
-        get label() {
-          return t("fields.platform_id");
-        },
-        type: "number",
-        editable: false,
-      },
-      {
-        name: "legacy_prov_id",
-        get label() {
-          return t("fields.legacy_platform_id", "Legacy Platform ID");
-        },
-        type: "number",
-        editable: false,
-        visible: false,
-      },
-      {
-        name: "PR",
-        label: "PR",
-        type: "toggle",
-      },
-      {
-        name: "DR",
-        label: "DR",
-        type: "toggle",
-      },
-      {
-        name: "TR",
-        label: "TR",
-        type: "toggle",
-      },
-      {
-        name: "IR",
-        label: "IR",
-        type: "toggle",
-      },
-      {
-        name: "customer_id",
-        get label() {
-          return t("fields.customer_id");
-        },
-        shortLabel: "Cust ID",
-      },
-      {
-        name: "requestor_id",
-        get label() {
-          return t("fields.requestor_id");
-        },
-        shortLabel: "Req ID",
-      },
-      {
-        name: "api_key",
-        get label() {
-          return t("fields.api_key");
-        },
-        shortLabel: "API Key",
-      },
-      {
-        name: "error",
-        get label() {
-          return t("fields.last_harvest");
-        },
-        editable: false,
-      },
-      // ─── TOOLBAR FILTERS ───
-      {
-        name: "is_conso",
-        get label() {
-          return t("fields.consortial", "Consortial");
-        },
-        type: "toggle",
-        options: "",
-        isFilter: true,
-        filterCol: "is_conso",
-      },
-      {
-        name: "platforms",
-        get label() {
-          return t("fields.platforms");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        isFilter: true,
-        filterCol: "prov_id",
-      },
-      {
-        name: "institutions",
-        get label() {
-          return t("fields.institutions");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        isFilter: true,
-        filterCol: "inst_id",
-      },
-      {
-        name: "groups",
-        get label() {
-          return t("fields.groups_multi");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        groupBy: "type_name",
-        isFilter: true,
-        filterCol: "group_ids",
-      },
-    ],
-    required: [
-      "institutions",
-      "platforms",
-      "customer_id",
-      "requestor_id",
-      "api_key",
-    ],
-    static: [
-      "is_conso",
-      "groups",
-      "statuses",
-      "results",
-      "inst_id",
-      "prov_id",
-      "legacy_prov_id",
-      "local_id",
-    ],
-    bulkOptions: ["Enable", "Disable", "Delete"],
-    exportFields: [
-      "inst_id",
-      "local_id",
-      "institution",
-      "prov_id",
-      "legacy_prov_id",
-      "platform",
-      "customer_id",
-      "requestor_id",
-      "api_key",
-    ],
-    sortby: "platform",
-  },
-
-  audit: {
-    urlRoot: "/api/audit",
-    title: "",
-    fields: [
-      // ─── TABLE COLUMNS ───
-      {
-        name: "plat_name",
-        get label() {
-          return t("fields.platform");
-        },
-        editable: false,
-      },
-      {
-        name: "plat_id",
-        get label() {
-          return t("fields.platform_id");
-        },
-        type: "number",
-        editable: false,
-      },
-      {
-        name: "plat_valid",
-        get label() {
-          return t("fields.platform_valid");
-        },
-        type: "toggle",
-      },
-      {
-        name: "json_item",
-        get label() {
-          return t("fields.json_platform_item");
-        },
-        editable: false,
-      },
-      {
-        name: "json_host",
-        get label() {
-          return t("fields.data_host");
-        },
-        editable: false,
-      },
-      {
-        name: "inst_name",
-        get label() {
-          return t("fields.institution");
-        },
-        editable: false,
-      },
-      {
-        name: "inst_id",
-        get label() {
-          return t("fields.institution_id");
-        },
-        type: "number",
-        editable: false,
-      },
-      {
-        name: "inst_valid",
-        get label() {
-          return t("fields.institution_valid");
-        },
-        type: "toggle",
-      },
-      {
-        name: "json_inst",
-        get label() {
-          return t("fields.json_institution");
-        },
-        editable: false,
-      },
-      {
-        name: "group_ids",
-        get label() {
-          return t("fields.group_ids");
-        },
-        type: "array",
-        editable: false,
-      },
-
-      // ─── TOOLBAR FILTERS ───
-      {
-        name: "is_conso",
-        get label() {
-          return t("fields.consortial", "Consortial");
-        },
-        type: "toggle",
-        options: "",
-        isFilter: true,
-        filterCol: "is_conso",
-      },
-      {
-        name: "platforms",
-        get label() {
-          return t("fields.platforms");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        isFilter: true,
-        filterCol: "plat_id",
-      },
-      {
-        name: "institutions",
-        get label() {
-          return t("fields.institutions");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        isFilter: true,
-        filterCol: "inst_id",
-      },
-      {
-        name: "groups",
-        get label() {
-          return t("fields.groups");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        groupBy: "type_name",
-        isFilter: true,
-        filterCol: "group_ids",
-      },
-
-      {
-        name: "valid_types",
-        get label() {
-          return t("fields.validation");
-        },
-        type: "select",
-        options: "fromURL",
-        isFilter: true,
-        filterCol: "valid_state",
-      },
-      {
-        name: "no_inst",
-        get label() {
-          return t("fields.hide_no_json_inst");
-        },
-        type: "toggle",
-        options: ["Inactive", "Active"],
-        isFilter: true,
-        filterCol: "inst_set",
-      },
-      {
-        name: "no_plat",
-        get label() {
-          return t("fields.hide_no_json_plat");
-        },
-        type: "toggle",
-        options: ["Inactive", "Active"],
-        isFilter: true,
-        filterCol: "plat_set",
-      },
-      {
-        name: "no_host",
-        get label() {
-          return t("fields.hide_no_json_host");
-        },
-        type: "toggle",
-        options: ["Inactive", "Active"],
-        isFilter: true,
-        filterCol: "host_set",
-      },
-    ],
-    required: [],
-    static: ["inst_id", "plat_id", "statuses", "valid_types", "group_ids"],
-    bulkOptions: [
-      "Set Institution Validated",
-      "Set Platform Validated",
-      "Clear Validation",
-    ],
-    exportFields: [
-      "plat_name",
-      "inst_name",
-      "json_host",
-      "json_item",
-      "json_inst",
-    ],
-    sortby: "plat_name",
-  },
-
-  badCredentials: {
-    urlRoot: "/api/harvests/bad-credentials",
-    title: "Bad Credentials",
-    fields: [
-      {
-        name: "inst_name",
-        get label() {
-          return t("fields.institution");
-        },
-        editable: false,
-      },
-      {
-        name: "prov_name",
-        get label() {
-          return t("fields.platform");
-        },
-        editable: false,
-      },
-      {
-        name: "error",
-        get label() {
-          return t("fields.result");
-        },
-        editable: false,
-      },
-      {
-        name: "updated",
-        get label() {
-          return t("fields.result_date");
-        },
-        type: "date",
-        editable: false,
-      },
-      {
-        name: "actions",
-        get label() {
-          return t("tables.actions");
-        },
-        sortable: false,
-        editable: false,
-      },
-    ],
-    required: [],
-    static: ["id"],
-    bulkOptions: [],
-    exportFields: ["inst_name", "prov_name", "d_status", "updated"],
-    sortby: "inst_name",
-  },
-
-  jobs: {
-    urlRoot: "/api/jobs",
-    title: "",
-    fields: [
-      // ─── TABLE COLUMNS ───
-      {
-        name: "inst_name",
-        get label() {
-          return t("fields.institution");
-        },
-        editable: false,
-      },
-      {
-        name: "prov_name",
-        get label() {
-          return t("fields.platform");
-        },
-        editable: false,
-      },
-      {
-        name: "release",
-        get label() {
-          return t("fields.release");
-        },
-        editable: false,
-      },
-      {
-        name: "yearmon",
-        get label() {
-          return t("fields.usage_date");
-        },
-        editable: false,
-      },
-      {
-        name: "report_name",
-        get label() {
-          return t("fields.report");
-        },
-        editable: false,
-      },
-      {
-        name: "harvest_id",
-        get label() {
-          return t("fields.harvest_id");
-        },
-        editable: false,
-      },
-      {
-        name: "d_status",
-        get label() {
-          return t("fields.status");
-        },
-        editable: false,
-      },
-      {
-        name: "error",
-        label: "Last Result",
-        editable: false,
-      },
-      {
-        name: "created",
-        get label() {
-          return t("fields.created");
-        },
-        type: "date",
-        editable: false,
-      },
-      {
-        name: "rawfile",
-        get label() {
-          return t("fields.raw_datafile");
-        },
-        editable: false,
-      },
-      {
-        name: "retryUrl",
-        get label() {
-          return t("fields.retry_url");
-        },
-        editable: false,
-      },
-
-      // ─── TOOLBAR FILTERS ───
-      {
-        name: "is_conso",
-        get label() {
-          return t("fields.consortial", "Consortial");
-        },
-        type: "toggle",
-        options: "",
-        isFilter: true,
-        filterCol: "is_conso",
-      },
-      {
-        name: "platforms",
-        get label() {
-          return t("fields.platforms");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        isFilter: true,
-        filterCol: "prov_id",
-      },
-      {
-        name: "institutions",
-        get label() {
-          return t("fields.institutions");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        isFilter: true,
-        filterCol: "inst_id",
-      },
-      {
-        name: "groups",
-        get label() {
-          return t("fields.institution_groups");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        groupBy: "type_name",
-        isFilter: true,
-        filterCol: "inst_id",
-      },
-
-      {
-        name: "reports",
-        get label() {
-          return t("fields.reports");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        isFilter: true,
-        filterCol: "report_id",
-      },
-      {
-        name: "ymrange",
-        get label() {
-          return t("fields.usage_dates");
-        },
-        type: "ymrange",
-        isFilter: true,
-        filterCol: "yearmon",
-      },
-      {
-        name: "codes",
-        get label() {
-          return t("fields.error_codes");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        isFilter: true,
-        filterCol: "error_id",
-      },
-      {
-        name: "statuses",
-        get label() {
-          return t("fields.statuses");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        isFilter: true,
-        filterCol: "d_status",
-      },
-    ],
-    required: [],
-    static: ["id", "is_conso", "rawfile", "retryUrl"],
-    bulkOptions: ["Pause", "Restart", "Kill"],
-    exportFields: [],
-    sortby: "created",
-  },
-
-  harvests: {
-    urlRoot: "/api/harvests",
-    title: "",
-    fields: [
-      // ─── TABLE COLUMNS ───
-      {
-        name: "inst_name",
-        get label() {
-          return t("fields.institution");
-        },
-        editable: false,
-      },
-      {
-        name: "prov_name",
-        get label() {
-          return t("fields.platform");
-        },
-        editable: false,
-      },
-      {
-        name: "release",
-        get label() {
-          return t("fields.release");
-        },
-        editable: false,
-      },
-      {
-        name: "yearmon",
-        get label() {
-          return t("fields.usage_date");
-        },
-        editable: false,
-      },
-      {
-        name: "report_name",
-        get label() {
-          return t("fields.report");
-        },
-        editable: false,
-      },
-      {
-        name: "harvest_id",
-        get label() {
-          return t("fields.harvest_id");
-        },
-        editable: false,
-      },
-      {
-        name: "error",
-        get label() {
-          return t("fields.result");
-        },
-        editable: false,
-      },
-      {
-        name: "updated",
-        get label() {
-          return t("fields.result_date");
-        },
-        type: "date",
-        editable: false,
-      },
-      {
-        name: "rawfile",
-        get label() {
-          return t("fields.raw_datafile");
-        },
-        editable: false,
-      },
-      {
-        name: "retryUrl",
-        get label() {
-          return t("fields.retry_url");
-        },
-        editable: false,
-      },
-
-      // ─── TOOLBAR FILTERS ───
-      {
-        name: "is_conso",
-        get label() {
-          return t("fields.consortial", "Consortial");
-        },
-        type: "toggle",
-        options: "",
-        isFilter: true,
-        filterCol: "is_conso",
-      },
-      {
-        name: "platforms",
-        get label() {
-          return t("fields.platforms");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        isFilter: true,
-        filterCol: "prov_id",
-      },
-      {
-        name: "institutions",
-        get label() {
-          return t("fields.institutions");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        isFilter: true,
-        filterCol: "inst_id",
-      },
-      {
-        name: "groups",
-        get label() {
-          return t("fields.institution_groups");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        groupBy: "type_name",
-        isFilter: true,
-        filterCol: "inst_id",
-      },
-
-      {
-        name: "reports",
-        get label() {
-          return t("fields.reports");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        isFilter: true,
-        filterCol: "report_id",
-      },
-      {
-        name: "updates",
-        get label() {
-          return t("fields.updated");
-        },
-        type: "select",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        filterCol: "timeframes",
-        isFilter: true,
-      },
-      {
-        name: "ymrange",
-        get label() {
-          return t("fields.usage_dates");
-        },
-        type: "ymrange",
-        isFilter: true,
-        filterCol: "yearmon",
-      },
-      {
-        name: "codes",
-        get label() {
-          return t("fields.error_codes");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        isFilter: true,
-        filterCol: "error_id",
-      },
-      {
-        name: "statuses",
-        get label() {
-          return t("fields.statuses");
-        },
-        type: "mselect",
-        options: "fromURL",
-        optVal: "id",
-        optTxt: "name",
-        isFilter: true,
-        filterCol: "d_status",
-      },
-    ],
-    required: [],
-    static: ["id", "is_conso", "rawfile", "retryUrl"],
-    bulkOptions: ["Restart", "Restart as r5", "Restart as r5.1", "Delete"],
-    exportFields: [],
-    sortby: "updated",
-  },
-
+  // ─── /reports/saved (SavedReports • key: savedreports) ───
   savedreports: {
     urlRoot: "/api/savedreports",
     get title() {
@@ -2210,217 +2059,375 @@ const rawTableSetup = {
     sortby: "title",
   },
 
-  tableConfig: {
-    urlRoot: "/api/table-config",
-    title: "Table & Filter Config",
+  // ─── /users/roles (RolesTable • key: roles) ───
+  roles: {
+    urlRoot: "/api/roles",
+    get title() {
+      return t("datasets.roles.title");
+    },
     fields: [
+      // ─── TABLE COLUMNS ───
       {
-        name: "dataset",
-        label: "Datasets",
-        shortLabel: "Dataset",
-        type: "mselect",
-        header: "start",
+        name: "name",
+        get label() {
+          return t("fields.username");
+        },
         editable: false,
-        options: "fromURL",
-        optVal: "value",
-        optTxt: "title",
-        isFilter: true,
-        filterCol: "dataset",
-        cols: 4,
-      },
-      { name: "order", label: "#", type: "number", searchable: false, cols: 2 },
-      { name: "name", label: "Name", editable: false, cols: 3 },
-      { name: "label", label: "Label", cols: 3 },
-      {
-        name: "shortLabel",
-        label: "Short Label",
-        shortLabel: "Short",
-        cols: 3,
       },
       {
-        name: "header",
-        label: "Header",
-        shortLabel: "Align",
-        header: "center",
-        cols: 4,
+        name: "email",
+        get label() {
+          return t("fields.email_address");
+        },
+        editable: false,
       },
       {
-        name: "truncate",
-        label: "Truncate",
-        shortLabel: "Trunc",
-        header: "center",
-        cols: 4,
+        name: "role_string",
+        get label() {
+          return t("fields.role");
+        },
+        editable: false,
       },
       {
-        name: "searchable",
-        label: "Searchable",
-        shortLabel: "Search",
-        type: "boolean",
-        cols: 4,
-      },
-      {
-        name: "isFilter",
-        label: "Filter?",
-        shortLabel: "Filter",
-        type: "boolean",
-        cols: 4,
-      },
-      { name: "filterCol", label: "Filter Col", cols: 4 },
-      {
-        name: "type",
-        label: "Types",
-        shortLabel: "Type",
-        type: "mselect",
-        header: "start",
-        options: "fromURL",
-        optVal: "value",
-        optTxt: "title",
-        isFilter: true,
-        filterCol: "type",
-        cols: 4,
+        name: "scope",
+        get label() {
+          return t("fields.scope");
+        },
+        editable: false,
       },
 
+      // ─── HIDDEN IDS ───
       {
-        name: "optVal",
-        label: "Option Value Key",
-        shortLabel: "Opt Val",
-        cols: 4,
+        name: "role_id",
+        label: "role_id",
+        type: "number",
+        editable: false,
+        visible: false,
       },
       {
-        name: "optTxt",
-        label: "Option Text Key",
-        shortLabel: "Opt Txt",
-        cols: 4,
+        name: "user_id",
+        label: "user_id",
+        type: "number",
+        editable: false,
+        visible: false,
       },
-      { name: "groupBy", label: "Group By", cols: 4 },
+      {
+        name: "inst_id",
+        label: "inst_id",
+        type: "number",
+        editable: false,
+        visible: false,
+      },
+      {
+        name: "group_id",
+        label: "group_id",
+        type: "number",
+        editable: false,
+        visible: false,
+      },
+
+      // ─── FORM FIELDS ───
+      {
+        name: "user",
+        get label() {
+          return t("fields.user");
+        },
+        type: "select",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        cols: 6,
+      },
+      {
+        name: "user_role",
+        get label() {
+          return t("fields.role");
+        },
+        type: "select",
+        options: "fromURL",
+        cols: 6,
+      },
+      {
+        name: "conso",
+        get label() {
+          return t("fields.entire_consortium");
+        },
+        type: "toggle",
+        options: ["Inactive", "Active"],
+        addValue: "Inactive",
+      },
+      {
+        name: "institution",
+        get label() {
+          return t("fields.institution");
+        },
+        type: "select",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        cols: 6,
+      },
+      {
+        name: "group",
+        get label() {
+          return t("fields.group");
+        },
+        type: "select",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        cols: 6,
+      },
+
+      // ─── TOOLBAR FILTERS ───
+      {
+        name: "users",
+        get label() {
+          return t("fields.users");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        isFilter: true,
+        filterCol: "user_id",
+      },
+      {
+        name: "roles",
+        get label() {
+          return t("fields.roles");
+        },
+        type: "mselect",
+        options: "fromURL",
+        isFilter: true,
+        filterCol: "role_string",
+      },
+      {
+        name: "institutions",
+        get label() {
+          return t("fields.institutions");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        isFilter: true,
+        filterCol: "inst_id",
+      },
+      {
+        name: "groups",
+        get label() {
+          return t("fields.groups");
+        },
+        type: "mselect",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        groupBy: "type_name",
+        isFilter: true,
+        filterCol: "group_id",
+      },
     ],
-    required: [],
-    static: [],
-    bulkOptions: [],
-    exportFields: [
-      "dataset",
-      "order",
-      "name",
-      "label",
-      "shortLabel",
-      "header",
-      "truncate",
-      "searchable",
-      "isFilter",
-      "filterCol",
-      "type",
-      "optVal",
-      "optTxt",
-      "groupBy",
-    ],
-    sortby: ["dataset", "order"],
+    required: ["user_role", "user", "conso", "institution", "group"],
+    static: ["user_id", "role_id", "inst_id", "group_id"],
+    bulkOptions: ["Delete"],
+    exportFields: [],
+    sortby: "email",
   },
 
-  formConfig: {
-    urlRoot: "/api/table-config",
-    title: "Form Layout Config",
+  // ─── /users/users (UserTable • key: users) ───
+  users: {
+    urlRoot: "/api/users",
+    get title() {
+      return t("datasets.users.title");
+    },
     fields: [
+      // Hidden / Metadata Columns
       {
-        name: "dataset",
-        label: "Datasets",
-        shortLabel: "Dataset",
-        type: "mselect",
-        header: "start",
-        editable: false,
-        options: "fromURL",
-        optVal: "value",
-        optTxt: "title",
-        isFilter: true,
-        filterCol: "dataset",
-        cols: 4,
-      },
-      { name: "order", label: "#", type: "number", searchable: false, cols: 2 },
-      { name: "name", label: "Name", editable: false, cols: 3 },
-      { name: "label", label: "Label", cols: 3 },
-      {
-        name: "type",
-        label: "Types",
-        shortLabel: "Type",
-        type: "mselect",
-        header: "start",
-        options: "fromURL",
-        optVal: "value",
-        optTxt: "title",
-        isFilter: true,
-        filterCol: "type",
-        cols: 4,
-      },
-      {
-        name: "cols",
-        label: "Cols (1-12)",
-        shortLabel: "Cols",
+        name: "id",
+        get label() {
+          return t("fields.id");
+        },
         type: "number",
-        cols: 4,
+        editable: false,
+        visible: false,
       },
       {
-        name: "breakBefore",
-        label: "Break Before",
-        shortLabel: "Break",
-        type: "boolean",
-        cols: 4,
-      },
-      { name: "visible", label: "Visible", header: "center", cols: 4 },
-      { name: "editable", label: "Editable", header: "center", cols: 4 },
-      { name: "editableBy", label: "Editable By", header: null, cols: 4 },
-      {
-        name: "required",
-        label: "Required",
-        shortLabel: "Req",
-        type: "boolean",
-        cols: 4,
+        name: "inst_id",
+        get label() {
+          return t("fields.institution_id");
+        },
+        type: "number",
+        editable: false,
+        visible: false,
       },
       {
-        name: "addValue",
-        label: "Add Default",
-        shortLabel: "Default",
-        cols: 4,
+        name: "institution.name",
+        get label() {
+          return t("fields.home_institution");
+        },
+        editable: false,
+        visible: false,
       },
-      { name: "icon", label: "Icon", header: null, cols: 4 },
       {
-        name: "helperText",
-        label: "Helper Text",
-        shortLabel: "Helper",
-        header: null,
+        name: "user_role",
+        get label() {
+          return t("fields.role");
+        },
+        editable: false,
+        visible: false,
+      },
+
+      // Row 1: Status
+      {
+        name: "status",
+        get label() {
+          return t("fields.status");
+        },
+        type: "toggle",
+        options: "fromURL",
+        addValue: "Active",
+        cols: 12,
+      },
+
+      // Row 2: Name & Email
+      {
+        name: "name",
+        get label() {
+          return t("fields.user_name");
+        },
         cols: 6,
       },
       {
-        name: "readOnlyFormat",
-        label: "Read-Only Format",
-        shortLabel: "RO Format",
-        header: null,
+        name: "email",
+        get label() {
+          return t("fields.email_address");
+        },
+        type: "email",
         cols: 6,
       },
 
-      { name: "options", label: "Options", editable: false, cols: 4 },
-      { name: "optionsDetail", label: "Option Values", header: null, editable: false, cols: 8 },
+      // Row 3: Phone & Fiscal Year
+      {
+        name: "phone",
+        get label() {
+          return t("fields.phone_number");
+        },
+        cols: 6,
+      },
+      {
+        name: "fiscalYr",
+        get label() {
+          return t("fields.fiscal_year_start");
+        },
+        type: "select",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        cols: 6,
+      },
+
+      // Row 5: Passwords
+      {
+        name: "password",
+        get label() {
+          return t("fields.password");
+        },
+        type: "password",
+        cols: 6,
+      },
+      {
+        name: "confirm_pass",
+        get label() {
+          return t("fields.confirm_password");
+        },
+        type: "passconf",
+        cols: 6,
+      },
+
+      // Row 6: Edit-only read-only metadata
+      {
+        name: "inst_roles",
+        get label() {
+          return t("fields.inst_roles");
+        },
+        type: "array",
+        editable: false,
+        visible: ["Edit"],
+        cols: 6,
+      },
+      {
+        name: "group_roles",
+        get label() {
+          return t("fields.group_roles");
+        },
+        type: "array",
+        editable: false,
+        visible: ["Edit"],
+        cols: 6,
+      },
+      {
+        name: "last_login",
+        get label() {
+          return t("fields.last_login");
+        },
+        type: "date",
+        editable: false,
+        visible: ["Edit"],
+        cols: 12,
+      },
+
+      // ─── Row 4 Form Fields & Toolbar Filters (Home Institution & Role) ───
+      {
+        name: "institutions",
+        get label() {
+          return t("fields.home_institution");
+        },
+        type: "select",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        isFilter: true,
+        filterCol: "inst_id",
+        cols: 6,
+      },
+      {
+        name: "uroles",
+        get label() {
+          return t("fields.role");
+        },
+        type: "select",
+        options: "fromURL",
+        optVal: "id",
+        optTxt: "name",
+        isFilter: true,
+        filterCol: "user_role",
+        cols: 6,
+      },
     ],
-    required: [],
-    static: [],
-    bulkOptions: [],
+
+    required: ["status", "name", "email", "institutions"],
+    static: [
+      "id",
+      "institution.name",
+      "inst_id",
+      "uroles",
+      "inst_roles",
+      "group_roles",
+    ],
+    bulkOptions: ["Set Active", "Set Inactive", "Delete"],
     exportFields: [
-      "dataset",
-      "order",
+      "id",
+      "email",
+      "password",
       "name",
-      "label",
-      "type",
-      "cols",
-      "breakBefore",
-      "visible",
-      "editable",
-      "editableBy",
-      "required",
-      "addValue",
-      "icon",
-      "helperText",
-      "readOnlyFormat",
-      "options",
+      "phone",
+      "status",
+      "inst_id",
+      "inst_roles",
+      "group_roles",
     ],
-    sortby: ["dataset", "order"],
+    sortby: "email",
   },
 };
 

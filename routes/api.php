@@ -121,6 +121,7 @@ Route::middleware('ccplusAuth')->group(function () {
         Route::post('/updateColumns', 'App\Http\Controllers\ReportController@updateColumns')->name('reports.updateColumns');
         Route::post('/usageData', 'App\Http\Controllers\ReportController@usageData')->name('reports.usageData');
     });
+
     Route::prefix('roles')->group(function () {
         Route::post('/bulk', 'App\Http\Controllers\RoleController@bulk')->name('roles.bulk');
         Route::delete('/delete/{role}', 'App\Http\Controllers\RoleController@destroy')->name('roles.destroy');
@@ -128,7 +129,6 @@ Route::middleware('ccplusAuth')->group(function () {
         Route::post('/store', 'App\Http\Controllers\RoleController@store')->name('roles.store');
         Route::patch('/update/{id}', 'App\Http\Controllers\RoleController@update')->name('roles.update');
     });
-
 
     Route::prefix('savedreports')->group(function () {
         Route::delete('/delete/{id}', 'App\Http\Controllers\SavedReportController@destroy')->name('savedreports.destroy');

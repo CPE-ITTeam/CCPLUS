@@ -470,8 +470,9 @@ watch(locale, () => {
       <v-dialog
         v-if="editingItem && isEditable"
         v-model="formDialogOpen"
-        :max-width="['platforms', 'credentials'].includes(props.datasetKey) ? 900 : 720"
+        :max-width="props.datasetKey === 'platforms' ? 900 : 600"
       >
+
         <BaseDialogLayout
           :id-badge="editingItem.id ?? null"
           :id-label="$t('fields.id')"
