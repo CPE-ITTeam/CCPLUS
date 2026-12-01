@@ -170,7 +170,6 @@ Route::middleware('ccplusAuth')->group(function () {
         Route::post('/store', 'App\Http\Controllers\UserController@store')->name('users.store');
         Route::patch('/update/{user}', 'App\Http\Controllers\UserController@update')->name('users.update');
     });
-
         if (app()->environment('local')) {
         Route::patch('/table-config/update/{id}', function (Request $request) {
             abort_unless(auth()->user()?->isServerAdmin(), 403);
@@ -198,19 +197,34 @@ Route::middleware('ccplusAuth')->group(function () {
             };
 
             $editableKeys = [
-                'order', 'label', 'type', 'header', 'cols',
+                'shortLabel', 'type', 'header', 'cols', 'breakBefore',
                 'editable', 'editableBy', 'visible', 'searchable',
                 'truncate', 'addValue', 'isFilter', 'filterCol',
-                'required', 'options',
+                'optVal', 'optTxt', 'groupBy',
+                'required', 'icon', 'helperText', 'readOnlyFormat',
             ];
-            $patch = [];
+            $existing = $overrides[$dataset][$name] ?? [];
+            $patch = $existing;
             foreach ($editableKeys as $k) {
-                if ($request->has($k) && $request->input($k) !== '' && $request->input($k) !== null) {
-                    $patch[$k] = $parseVal($request->input($k));
+                if ($request->exists($k)) {
+                    $parsed = $parseVal($request->input($k));
+                    if ($parsed === null) {
+                        unset($patch[$k]);
+                    } else {
+                        $patch[$k] = $parsed;
+                    }
                 }
             }
 
-            $overrides[$dataset][$name] = $patch;
+            if (empty($patch)) {
+                unset($overrides[$dataset][$name]);
+                if (empty($overrides[$dataset])) {
+                    unset($overrides[$dataset]);
+                }
+            } else {
+                $overrides[$dataset][$name] = $patch;
+            }
+
             file_put_contents(
                 $path,
                 "export default " . json_encode($overrides, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . ";\n"

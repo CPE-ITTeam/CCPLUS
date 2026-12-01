@@ -22,6 +22,22 @@ const FIELD_DEFAULTS = {
   cols: 12,
 };
 
+const TYPE_DEFAULTS = {
+  text: { header: "start", searchable: true },
+  email: { header: "start", searchable: true },
+  date: { header: "start", searchable: true },
+  select: { header: "start", searchable: true },
+  number: { header: "center", searchable: false },
+  toggle: { header: "center", searchable: false },
+  boolean: { header: "center", searchable: false },
+  array: { header: null, searchable: false },
+  mselect: { header: null, searchable: false },
+  textarea: { header: null, searchable: true },
+  password: { header: null, searchable: false },
+  passconf: { header: null, searchable: false },
+  ymrange: { header: null, searchable: false },
+};
+
 // ─────────────────────────────────────────────────────────────────────────
 // STEP 2: SCHEMA PERMISSION HELPERS
 // ─────────────────────────────────────────────────────────────────────────
@@ -2193,17 +2209,21 @@ const rawTableSetup = {
     exportFields: [],
     sortby: "title",
   },
+
   tableConfig: {
     urlRoot: "/api/table-config",
     title: "Table & Filter Config",
     fields: [
       {
         name: "dataset",
-        label: "Dataset",
-        type: "mtext",
+        label: "Datasets",
+        shortLabel: "Dataset",
+        type: "mselect",
         header: "start",
         editable: false,
         options: "fromURL",
+        optVal: "value",
+        optTxt: "title",
         isFilter: true,
         filterCol: "dataset",
         cols: 4,
@@ -2211,15 +2231,67 @@ const rawTableSetup = {
       { name: "order", label: "#", type: "number", searchable: false, cols: 2 },
       { name: "name", label: "Name", editable: false, cols: 3 },
       { name: "label", label: "Label", cols: 3 },
-      { name: "shortLabel", label: "Short Label", shortLabel: "Short", cols: 3 },
-      { name: "header", label: "Header", shortLabel: "Align", header: "center", cols: 4 },
-      { name: "truncate", label: "Truncate", shortLabel: "Trunc", header: "center", cols: 4 },
-      { name: "searchable", label: "Searchable", shortLabel: "Search", type: "boolean", cols: 4 },
-      { name: "isFilter", label: "Filter?", shortLabel: "Filter", type: "boolean", cols: 4 },
+      {
+        name: "shortLabel",
+        label: "Short Label",
+        shortLabel: "Short",
+        cols: 3,
+      },
+      {
+        name: "header",
+        label: "Header",
+        shortLabel: "Align",
+        header: "center",
+        cols: 4,
+      },
+      {
+        name: "truncate",
+        label: "Truncate",
+        shortLabel: "Trunc",
+        header: "center",
+        cols: 4,
+      },
+      {
+        name: "searchable",
+        label: "Searchable",
+        shortLabel: "Search",
+        type: "boolean",
+        cols: 4,
+      },
+      {
+        name: "isFilter",
+        label: "Filter?",
+        shortLabel: "Filter",
+        type: "boolean",
+        cols: 4,
+      },
       { name: "filterCol", label: "Filter Col", cols: 4 },
-      { name: "type", label: "Type", cols: 4 },
-      { name: "optVal", label: "Option Value Key", shortLabel: "Opt Val", cols: 4 },
-      { name: "optTxt", label: "Option Text Key", shortLabel: "Opt Txt", cols: 4 },
+      {
+        name: "type",
+        label: "Types",
+        shortLabel: "Type",
+        type: "mselect",
+        header: "start",
+        options: "fromURL",
+        optVal: "value",
+        optTxt: "title",
+        isFilter: true,
+        filterCol: "type",
+        cols: 4,
+      },
+
+      {
+        name: "optVal",
+        label: "Option Value Key",
+        shortLabel: "Opt Val",
+        cols: 4,
+      },
+      {
+        name: "optTxt",
+        label: "Option Text Key",
+        shortLabel: "Opt Txt",
+        cols: 4,
+      },
       { name: "groupBy", label: "Group By", cols: 4 },
     ],
     required: [],
@@ -2243,17 +2315,21 @@ const rawTableSetup = {
     ],
     sortby: ["dataset", "order"],
   },
+
   formConfig: {
     urlRoot: "/api/table-config",
     title: "Form Layout Config",
     fields: [
       {
         name: "dataset",
-        label: "Dataset",
-        type: "mtext",
+        label: "Datasets",
+        shortLabel: "Dataset",
+        type: "mselect",
         header: "start",
         editable: false,
         options: "fromURL",
+        optVal: "value",
+        optTxt: "title",
         isFilter: true,
         filterCol: "dataset",
         cols: 4,
@@ -2261,18 +2337,67 @@ const rawTableSetup = {
       { name: "order", label: "#", type: "number", searchable: false, cols: 2 },
       { name: "name", label: "Name", editable: false, cols: 3 },
       { name: "label", label: "Label", cols: 3 },
-      { name: "type", label: "Input Type", cols: 4 },
-      { name: "cols", label: "Cols (1-12)", shortLabel: "Cols", type: "number", cols: 4 },
-      { name: "breakBefore", label: "Break Before", shortLabel: "Break", type: "boolean", cols: 4 },
+      {
+        name: "type",
+        label: "Types",
+        shortLabel: "Type",
+        type: "mselect",
+        header: "start",
+        options: "fromURL",
+        optVal: "value",
+        optTxt: "title",
+        isFilter: true,
+        filterCol: "type",
+        cols: 4,
+      },
+      {
+        name: "cols",
+        label: "Cols (1-12)",
+        shortLabel: "Cols",
+        type: "number",
+        cols: 4,
+      },
+      {
+        name: "breakBefore",
+        label: "Break Before",
+        shortLabel: "Break",
+        type: "boolean",
+        cols: 4,
+      },
       { name: "visible", label: "Visible", header: "center", cols: 4 },
       { name: "editable", label: "Editable", header: "center", cols: 4 },
-      { name: "editableBy", label: "Editable By", cols: 4 },
-      { name: "required", label: "Required", shortLabel: "Req", type: "boolean", cols: 4 },
-      { name: "addValue", label: "Add Default", shortLabel: "Default", cols: 4 },
-      { name: "icon", label: "Icon", cols: 4 },
-      { name: "helperText", label: "Helper Text", shortLabel: "Helper", cols: 6 },
-      { name: "readOnlyFormat", label: "Read-Only Format", shortLabel: "RO Format", cols: 6 },
-      { name: "options", label: "Options", cols: 12 },
+      { name: "editableBy", label: "Editable By", header: null, cols: 4 },
+      {
+        name: "required",
+        label: "Required",
+        shortLabel: "Req",
+        type: "boolean",
+        cols: 4,
+      },
+      {
+        name: "addValue",
+        label: "Add Default",
+        shortLabel: "Default",
+        cols: 4,
+      },
+      { name: "icon", label: "Icon", header: null, cols: 4 },
+      {
+        name: "helperText",
+        label: "Helper Text",
+        shortLabel: "Helper",
+        header: null,
+        cols: 6,
+      },
+      {
+        name: "readOnlyFormat",
+        label: "Read-Only Format",
+        shortLabel: "RO Format",
+        header: null,
+        cols: 6,
+      },
+
+      { name: "options", label: "Options", editable: false, cols: 4 },
+      { name: "optionsDetail", label: "Option Values", header: null, editable: false, cols: 8 },
     ],
     required: [],
     static: [],
@@ -2297,22 +2422,6 @@ const rawTableSetup = {
     ],
     sortby: ["dataset", "order"],
   },
-
-};
-const TYPE_DEFAULTS = {
-  text: { header: "start", searchable: true },
-  email: { header: "start", searchable: true },
-  date: { header: "start", searchable: true },
-  select: { header: "start", searchable: true },
-  number: { header: "center", searchable: false },
-  toggle: { header: "center", searchable: false },
-  boolean: { header: "center", searchable: false },
-  array: { header: null, searchable: false },
-  mselect: { header: null, searchable: false },
-  textarea: { header: null, searchable: true },
-  password: { header: null, searchable: false },
-  passconf: { header: null, searchable: false },
-  ymrange: { header: null, searchable: false },
 };
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -2343,8 +2452,12 @@ export const tableSetup = Object.keys(rawTableSetup).reduce(
       Object.defineProperties(merged, Object.getOwnPropertyDescriptors(field));
       const fieldOverride = overrides?.[datasetKey]?.[field.name];
       if (fieldOverride && typeof fieldOverride === "object") {
-        Object.assign(merged, fieldOverride);
+        Object.defineProperties(
+          merged,
+          Object.getOwnPropertyDescriptors(fieldOverride),
+        );
       }
+
       if (typeof merged.required !== "boolean") {
         merged.required = requiredList.includes(field.name);
       }
@@ -2385,15 +2498,50 @@ export function buildTableConfigRows() {
     return String(v);
   };
 
+  const formatOptionsDetail = (opts, optTxt = "name", optVal = "id") => {
+    if (!Array.isArray(opts)) return formatVal(opts);
+    return opts
+      .map((item) => {
+        if (item && typeof item === "object") {
+          const label =
+            item[optTxt] ?? item.title ?? item.label ?? item.name ?? "";
+          const val = item[optVal] ?? item.value ?? item.id ?? "";
+          return label && val && String(label) !== String(val)
+            ? `${label} (${val})`
+            : String(label || val);
+        }
+        return String(item);
+      })
+      .join(", ");
+  };
+
   Object.entries(tableSetup).forEach(([dsKey, ds]) => {
     if (dsKey === "tableConfig" || dsKey === "formConfig") return;
     ds.fields.forEach((fld, idx) => {
       const isDefault = (key) => !fld._explicitKeys?.has(key);
       const defaultKeys = [
-        "type", "shortLabel", "header", "editable", "editableBy", "visible",
-        "searchable", "isFilter", "filterCol", "optVal", "optTxt",
-        "groupBy", "cols", "breakBefore", "icon", "helperText",
-        "readOnlyFormat", "truncate", "required", "static", "addValue", "options",
+        "type",
+        "shortLabel",
+        "header",
+        "editable",
+        "editableBy",
+        "visible",
+        "searchable",
+        "isFilter",
+        "filterCol",
+        "optVal",
+        "optTxt",
+        "groupBy",
+        "cols",
+        "breakBefore",
+        "icon",
+        "helperText",
+        "readOnlyFormat",
+        "truncate",
+        "required",
+        "static",
+        "addValue",
+        "options",
       ].filter(isDefault);
 
       rows.push({
@@ -2428,6 +2576,11 @@ export function buildTableConfigRows() {
         options: Array.isArray(fld.options)
           ? `[${fld.options.length} items]`
           : formatVal(fld.options),
+        optionsDetail: formatOptionsDetail(
+          fld.options,
+          fld.optTxt || "name",
+          fld.optVal || "id",
+        ),
       });
     });
   });

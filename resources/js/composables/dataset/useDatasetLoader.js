@@ -87,17 +87,27 @@ export function useDatasetLoader({
 
     if (datasetKey === 'tableConfig' || datasetKey === 'formConfig') {
       const rows = buildTableConfigRows();
+      const toOptions = (arr) =>
+        [...new Set(arr.filter(Boolean))]
+          .sort((a, b) => String(a).localeCompare(String(b)))
+          .map((v) => ({
+            value: v,
+            title: String(v).charAt(0).toUpperCase() + String(v).slice(1),
+          }));
+
       truncated.value = false;
       allItems.splice(0, allItems.length, ...rows);
       filteredItems.splice(0, filteredItems.length, ...rows);
       syncOptions({
-        dataset: [...new Set(rows.map((r) => r.dataset))],
+        dataset: toOptions(rows.map((r) => r.dataset)),
+        type: toOptions(rows.map((r) => r.type)),
       });
       applySchema(datasetKey);
       updateItems();
       dtLoading.value = false;
       return;
     }
+
 
     if (consoKey.value === '' && datasetKey !== 'consortia') return;
 

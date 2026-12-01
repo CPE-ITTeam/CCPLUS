@@ -17,6 +17,7 @@ const props = defineProps({
 
 const emit = defineEmits(['setFilter']);
 
+// ─── Key Groupings ───
 const AUDIT_JSON_KEYS = ['no_inst', 'no_plat', 'no_host'];
 const SWITCH_ONLY_KEYS = new Set([
   'scope_mode',
@@ -28,6 +29,7 @@ const SWITCH_ONLY_KEYS = new Set([
   'releases',
   ...AUDIT_JSON_KEYS,
 ]);
+
 const PLATFORM_ENTRY_KEYS = new Set(['platforms', 'platform', 'plat_id']);
 const INST_GROUP_ENTRY_KEYS = new Set([
   'institutions',
@@ -37,25 +39,6 @@ const INST_GROUP_ENTRY_KEYS = new Set([
   'group',
   'group_id',
 ]);
-
-const scopeModeFilter = computed(() =>
-  props.filters?.scope_mode?.show ? props.filters.scope_mode : null
-);
-const consoFilter = computed(() => props.filters?.is_conso || null);
-const instActiveFilter = computed(() => props.filters?.inst_active_only || null);
-
-const auditJsonSwitches = computed(() =>
-  AUDIT_JSON_KEYS.map((k) => props.filters?.[k]).filter((f) => f?.show)
-);
-
-const hasCol2Switches = computed(() =>
-  Boolean((props.filters?.status_switch && !isCredentialsStatus.value) || props.filters?.releases)
-);
-
-
-
-const isPlatformEntry = (name) => PLATFORM_ENTRY_KEYS.has(name);
-const isInstOrGroupEntry = (name) => INST_GROUP_ENTRY_KEYS.has(name);
 
 const SCOPE_KEYS = new Set([
   'consortia',
@@ -88,6 +71,53 @@ const PERIOD_KEYS = new Set([
   'valid_types',
 ]);
 
+// ─── Helpers ───
+const isPlatformEntry = (name) => PLATFORM_ENTRY_KEYS.has(name);
+const isInstOrGroupEntry = (name) => INST_GROUP_ENTRY_KEYS.has(name);
+
+function formatJsonToggleLabel(sw) {
+  const isHiding = sw.value !== 'Active' && sw.value !== true;
+  const clean = String(sw.label || '').replace(/^(Show|Hide)\s+/i, '');
+  return `${isHiding ? 'Hide' : 'Show'} ${clean}`;
+}
+
+function formatToggleLabel(entry) {
+  const isOn =
+    props.filters[entry.name]?.value === 'Active' ||
+    props.filters[entry.name]?.value === true;
+  const raw = String(entry.filter.label || '');
+
+  return isOn ? raw.replace(/^Hide\b/i, 'Show') : raw.replace(/^Show\b/i, 'Hide');
+}
+
+function handleFilter(keyName, newValue) {
+  emit('setFilter', { key: keyName, value: newValue });
+}
+
+// ─── Computed Switch & Layout States ───
+const scopeModeFilter = computed(() =>
+  props.filters?.scope_mode?.show ? props.filters.scope_mode : null
+);
+const consoFilter = computed(() => props.filters?.is_conso || null);
+const instActiveFilter = computed(() => props.filters?.inst_active_only || null);
+
+const auditJsonSwitches = computed(() =>
+  AUDIT_JSON_KEYS.map((k) => props.filters?.[k]).filter((f) => f?.show)
+);
+
+const isCredentialsStatus = computed(() =>
+  Boolean(
+    props.filters?.status_switch &&
+      (Array.isArray(props.filters.status_switch.value) ||
+        ['Enabled', 'Incomplete', 'Suspended', 'Disabled'].includes(props.filters.status_switch.value) ||
+        (props.filters?.statuses !== undefined && !props.filters?.releases))
+  )
+);
+
+const hasCol2Switches = computed(() =>
+  Boolean((props.filters?.status_switch && !isCredentialsStatus.value) || props.filters?.releases)
+);
+
 const filterColumns = computed(() => {
   const scope = [];
   const period = [];
@@ -105,43 +135,23 @@ const filterColumns = computed(() => {
     }
   });
 
-  const hasPeriodCol = period.length > 0 || (hasCol2Switches.value && (scope.length > 0 || other.length > 0));
+  const hasPeriodCol =
+    period.length > 0 || (hasCol2Switches.value && (scope.length > 0 || other.length > 0));
 
-  if (hasPeriodCol && other.length > 0) {
-    return [
-      { key: 'scope', items: scope },
-      { key: 'period', items: period },
-      { key: 'other', items: other },
-    ];
+  const cols = [];
+  if (scope.length > 0) {
+    cols.push({ key: 'scope', items: scope });
   }
   if (hasPeriodCol) {
-    return [
-      { key: 'scope', items: scope },
-      { key: 'period', items: period },
-    ];
+    cols.push({ key: 'period', items: period });
   }
   if (other.length > 0) {
-    return [
-      { key: 'scope', items: scope },
-      { key: 'other', items: other },
-    ];
+    cols.push({ key: 'other', items: other });
   }
-  if (scope.length > 0) {
-    return [{ key: 'scope', items: scope }];
-  }
-  return hasCol2Switches.value ? [{ key: 'period', items: [] }] : [];
+  return cols;
 });
 
-const isCredentialsStatus = computed(() =>
-  Boolean(
-    props.filters?.status_switch &&
-    (Array.isArray(props.filters.status_switch.value) ||
-      ['Enabled', 'Incomplete', 'Suspended', 'Disabled'].includes(props.filters.status_switch.value) ||
-      (props.filters?.statuses !== undefined && !props.filters?.releases))
-  )
-);
-
-
+// ─── Status Switch State & Cycle ───
 const statusSwitchState = computed(() => {
   const val = props.filters?.status_switch?.value || 'All';
   if (val === 'Enabled') {
@@ -190,12 +200,7 @@ function cycleStatusSwitch() {
   handleFilter('status_switch', next);
 }
 
-function formatJsonToggleLabel(sw) {
-  const isHiding = sw.value !== 'Active' && sw.value !== true;
-  const clean = String(sw.label || '').replace(/^(Show|Hide)\s+/i, '');
-  return `${isHiding ? 'Hide' : 'Show'} ${clean}`;
-}
-
+// ─── Valid Status Switch State & Cycle ───
 const validStatusSwitchState = computed(() => {
   const val = props.filters?.valid_types?.value || 'All';
   if (val === 'Validated') {
@@ -231,6 +236,7 @@ function cycleValidStatusSwitch() {
   }
 }
 
+// ─── Valid Target Switch State & Cycle ───
 const validTargetSwitchState = computed(() => {
   const val = props.filters?.valid_target?.value || 'All';
   if (val === 'Platform') {
@@ -263,6 +269,7 @@ function cycleValidTargetSwitch() {
   handleFilter('valid_target', next);
 }
 
+// ─── Release Switch State & Cycle ───
 const releaseSwitchState = computed(() => {
   const val = props.filters?.releases?.value || 'All';
   if (val === '5.1') {
@@ -293,22 +300,6 @@ function cycleReleaseSwitch() {
   const current = props.filters?.releases?.value || 'All';
   const next = current === 'All' ? '5.1' : current === '5.1' ? '5' : 'All';
   handleFilter('releases', next);
-}
-
-function formatToggleLabel(entry) {
-  const isOn =
-    props.filters[entry.name]?.value === 'Active' ||
-    props.filters[entry.name]?.value === true;
-  const raw = String(entry.filter.label || '');
-
-  if (isOn) {
-    return raw.replace(/^Hide\b/i, 'Show');
-  }
-  return raw.replace(/^Show\b/i, 'Hide');
-}
-
-function handleFilter(keyName, newValue) {
-  emit('setFilter', { key: keyName, value: newValue });
 }
 </script>
 
