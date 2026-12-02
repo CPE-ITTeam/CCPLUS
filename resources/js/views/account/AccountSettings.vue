@@ -12,7 +12,7 @@ import { CONSORTIUM_THEMES } from '@/plugins/vuetify.js';
 import api from '@/services/api.js';
 import { useAuthStore } from '@/stores/useAuthStore.js';
 import { normalizeFiscalStartMonth } from '@/composables/useReportingDates.js';
-import { tableSetup } from '@/config/dataTableConfig.js';
+import { tableSetup } from '@/config/datasetConfig.js';
 
 // 3. Components
 import UserSettingsPanel from '@/components/panels/UserSettingsPanel.vue';

@@ -100,7 +100,9 @@ export function useDatasetForm({
       };
       syncRecordInPools(targetId, finalizedRecord, allItems, filteredItems);
       updateItems();
-      dtKey.value++;
+      if (activeKey !== 'formConfig' && activeKey !== 'tableConfig') {
+        dtKey.value++;
+      }
 
       if (activeKey === 'consortia') {
         await ccPlusStore.getConsortia?.();
@@ -120,8 +122,8 @@ export function useDatasetForm({
       }
       dtKey.value++;
     }
-
   }
+
 
   function resetFormDialog() {
     formDialogOpen.value = false;

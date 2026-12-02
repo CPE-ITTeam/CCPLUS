@@ -8,7 +8,7 @@ import { computed, onBeforeMount, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 // 2. Stores, Configs & Services
-import { tableSetup } from '@/config/dataTableConfig.js';
+import { tableSetup } from '@/config/datasetConfig.js';
 import api from '@/services/api.js';
 import { useAuthStore } from '@/stores/useAuthStore.js';
 import { useCCPlusStore } from '@/stores/useCCPlusStore.js';

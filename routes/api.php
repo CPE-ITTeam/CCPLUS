@@ -170,8 +170,8 @@ Route::middleware('ccplusAuth')->group(function () {
         Route::post('/store', 'App\Http\Controllers\UserController@store')->name('users.store');
         Route::patch('/update/{user}', 'App\Http\Controllers\UserController@update')->name('users.update');
     });
-        if (app()->environment('local')) {
-        Route::patch('/table-config/update/{id}', function (Request $request) {
+    if (app()->environment('local')) {
+        Route::patch('/config/update/{id}', function (Request $request) {
             abort_unless(auth()->user()?->isServerAdmin(), 403);
 
             $dataset = $request->input('dataset');
@@ -180,15 +180,16 @@ Route::middleware('ccplusAuth')->group(function () {
                 return response()->json(['result' => false, 'msg' => 'Missing dataset or field name'], 422);
             }
 
-            $path = resource_path('js/config/dataTableOverrides.js');
-            $raw = is_file($path) ? file_get_contents($path) : 'export default {};';
-            $json = trim(preg_replace('/^export\s+default\s+|;\s*$/', '', $raw));
-            $overrides = json_decode($json, true) ?: [];
+            $path = resource_path('js/config/datasetConfig.js');
+            $src = is_file($path) ? file_get_contents($path) : '';
+            if ($src === '') {
+                return response()->json(['result' => false, 'msg' => 'datasetConfig.js not found'], 500);
+            }
 
             $parseVal = function ($val) {
                 if ($val === '' || $val === null) return null;
-                if ($val === 'true') return true;
-                if ($val === 'false') return false;
+                if ($val === 'true' || $val === true) return true;
+                if ($val === 'false' || $val === false) return false;
                 if (is_numeric($val)) return (int) $val;
                 if (is_string($val) && str_contains($val, ',')) {
                     return array_values(array_filter(array_map('trim', explode(',', $val))));
@@ -196,46 +197,190 @@ Route::middleware('ccplusAuth')->group(function () {
                 return $val;
             };
 
+            $formatJsVal = function ($val) {
+                if (is_bool($val)) return $val ? 'true' : 'false';
+                if (is_int($val) || is_float($val)) return (string) $val;
+                if (is_array($val)) return json_encode(array_values($val), JSON_UNESCAPED_SLASHES);
+                return json_encode((string) $val, JSON_UNESCAPED_SLASHES);
+            };
+
             $editableKeys = [
-                'shortLabel', 'type', 'header', 'cols', 'breakBefore',
-                'editable', 'editableBy', 'visible', 'searchable',
-                'truncate', 'addValue', 'isFilter', 'filterCol',
-                'optVal', 'optTxt', 'groupBy',
-                'required', 'icon', 'helperText', 'readOnlyFormat',
+                'order',
+                'tableOrder',
+                'shortLabel',
+                'type',
+                'header',
+                'cols',
+                'breakBefore',
+                'editable',
+                'editableBy',
+                'visible',
+                'searchable',
+                'truncate',
+                'addValue',
+                'isFilter',
+                'filterCol',
+                'optVal',
+                'optTxt',
+                'groupBy',
+                'required',
+                'icon',
+                'helperText',
+                'readOnlyFormat',
             ];
-            $existing = $overrides[$dataset][$name] ?? [];
-            $patch = $existing;
-            foreach ($editableKeys as $k) {
-                if ($request->exists($k)) {
-                    $parsed = $parseVal($request->input($k));
-                    if ($parsed === null) {
-                        unset($patch[$k]);
-                    } else {
-                        $patch[$k] = $parsed;
+
+            $defaultKeys = $request->input('_defaultKeys', []);
+            if (is_string($defaultKeys)) {
+                $defaultKeys = array_filter(array_map('trim', explode(',', $defaultKeys)));
+            }
+            $defaultSet = array_flip(is_array($defaultKeys) ? $defaultKeys : []);
+
+            // 1. Locate `export const rawTableSetup = {`
+            $setupPos = strpos($src, 'rawTableSetup');
+            if ($setupPos === false) {
+                return response()->json(['result' => false, 'msg' => 'rawTableSetup not found'], 500);
+            }
+
+            // 2. Locate the dataset block `<dataset>:`
+            if (!preg_match('/\b' . preg_quote($dataset, '/') . '\s*:\s*\{/', $src, $dsMatch, PREG_OFFSET_CAPTURE, $setupPos)) {
+                return response()->json(['result' => false, 'msg' => "Dataset '{$dataset}' not found"], 404);
+            }
+            $dsStart = $dsMatch[0][1];
+
+            // Find matching closing brace of dataset block
+            $findClosingBrace = function (string $text, int $openBracePos): int {
+                $len = strlen($text);
+                $depth = 0;
+                $inStr = false;
+                $strChar = '';
+                for ($i = $openBracePos; $i < $len; $i++) {
+                    $ch = $text[$i];
+                    if ($inStr) {
+                        if ($ch === '\\') {
+                            $i++;
+                            continue;
+                        }
+                        if ($ch === $strChar) {
+                            $inStr = false;
+                        }
+                        continue;
+                    }
+                    if ($ch === '"' || $ch === "'" || $ch === '`') {
+                        $inStr = true;
+                        $strChar = $ch;
+                        continue;
+                    }
+                    if ($ch === '{') $depth++;
+                    elseif ($ch === '}') {
+                        $depth--;
+                        if ($depth === 0) return $i;
                     }
                 }
+                return -1;
+            };
+
+            $dsOpenBrace = strpos($src, '{', $dsStart);
+            $dsEnd = $findClosingBrace($src, $dsOpenBrace);
+            if ($dsEnd === -1) {
+                return response()->json(['result' => false, 'msg' => 'Malformed dataset block'], 500);
             }
 
-            if (empty($patch)) {
-                unset($overrides[$dataset][$name]);
-                if (empty($overrides[$dataset])) {
-                    unset($overrides[$dataset]);
+            $dsSlice = substr($src, $dsStart, $dsEnd - $dsStart + 1);
+
+            // 3. Locate `name: "<fieldName>"` inside this dataset
+            if (!preg_match('/\bname\s*:\s*(["\'])' . preg_quote($name, '/') . '\1/', $dsSlice, $nameMatch, PREG_OFFSET_CAPTURE)) {
+                return response()->json(['result' => false, 'msg' => "Field '{$name}' not found in '{$dataset}'"], 404);
+            }
+            $nameOffsetInSlice = $nameMatch[0][1];
+
+            // Walk backward to the opening `{` of this field object
+            $fieldOpenInSlice = strrpos(substr($dsSlice, 0, $nameOffsetInSlice), '{');
+            $fieldCloseInSlice = $findClosingBrace($dsSlice, $fieldOpenInSlice);
+            if ($fieldOpenInSlice === false || $fieldCloseInSlice === -1) {
+                return response()->json(['result' => false, 'msg' => 'Malformed field object'], 500);
+            }
+
+            $fieldObj = substr($dsSlice, $fieldOpenInSlice, $fieldCloseInSlice - $fieldOpenInSlice + 1);
+
+            // Detect indentation inside the field object
+            $indent = '        ';
+            if (preg_match('/\n([ \t]+)\w+\s*:/', $fieldObj, $indMatch)) {
+                $indent = $indMatch[1];
+            }
+
+
+            $fieldDefaults = [
+                'type' => 'text',
+                'editable' => true,
+                'visible' => true,
+                'searchable' => true,
+                'truncate' => 30,
+                'cols' => 12,
+                'isFilter' => false,
+                'breakBefore' => false,
+                'required' => false,
+                'icon' => '',
+                'helperText' => '',
+            ];
+
+            // 4. Update or insert each edited property inside $fieldObj
+            foreach ($editableKeys as $k) {
+                if (!$request->exists($k)) continue;
+                $parsed = $parseVal($request->input($k));
+                // Check if key already exists at top level of $fieldObj
+                $keyPattern = '/(^|\n)([ \t]*)' . preg_quote($k, '/') . '\s*:\s*([^,\n\{]+|\[[^\]]*\]|\{[^\}]*\})\s*,?/m';
+                $existsInObj = preg_match($keyPattern, $fieldObj);
+
+                if (!$existsInObj && array_key_exists($k, $fieldDefaults) && $parsed === $fieldDefaults[$k]) {
+                    continue;
                 }
-            } else {
-                $overrides[$dataset][$name] = $patch;
+
+                if ($parsed === null) {
+                    if ($existsInObj) {
+                        $fieldObj = preg_replace($keyPattern, '$1', $fieldObj, 1);
+                    }
+                    continue;
+                }
+
+                $jsLiteral = $formatJsVal($parsed);
+                if ($existsInObj) {
+                    $fieldObj = preg_replace(
+                        $keyPattern,
+                        '$1$2' . $k . ': ' . $jsLiteral . ',',
+                        $fieldObj,
+                        1
+                    );
+                } else {
+                    // Insert right before the closing `}` of $fieldObj
+                    $closingIndent = '      ';
+                    if (preg_match('/\n([ \t]*)\}\s*$/', $fieldObj, $cMatch)) {
+                        $closingIndent = $cMatch[1];
+                    }
+                    $fieldObj = preg_replace(
+                        '/\n?[ \t]*\}\s*$/',
+                        "\n{$indent}{$k}: {$jsLiteral},\n{$closingIndent}}",
+                        $fieldObj,
+                        1
+                    );
+                }
             }
 
-            file_put_contents(
-                $path,
-                "export default " . json_encode($overrides, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . ";\n"
-            );
+            // Splice updated fieldObj back into dsSlice and full file
+            $updatedDsSlice = substr($dsSlice, 0, $fieldOpenInSlice)
+                . $fieldObj
+                . substr($dsSlice, $fieldCloseInSlice + 1);
+
+            $updatedSrc = substr($src, 0, $dsStart)
+                . $updatedDsSlice
+                . substr($src, $dsEnd + 1);
+
+            file_put_contents($path, $updatedSrc);
 
             return response()->json([
                 'result' => true,
-                'msg'    => 'Table config override saved',
+                'msg'    => "Updated {$dataset}.{$name} in datasetConfig.js",
                 'record' => $request->all(),
             ]);
         });
     }
-
 });

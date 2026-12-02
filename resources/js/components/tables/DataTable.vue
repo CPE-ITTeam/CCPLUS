@@ -6,7 +6,7 @@ import { ref, computed, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 // Config & Utils
-import { tableSetup } from '@/config/dataTableConfig.js';
+import { tableSetup } from '@/config/datasetConfig.js';
 import { sortDatasetItems } from '@/utils/datasetSort.js';
 
 // Composables

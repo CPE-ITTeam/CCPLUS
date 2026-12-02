@@ -1,8 +1,7 @@
-// resources/js/config/dataTableConfig.js
-import i18n from "@/plugins/i18n";
+// resources/js/config/datasetConfig.js
+import i18n from "@/plugins/i18n.js";
 import { fyMonths } from "@/stores/useCCPlusStore.js";
 import { CONSORTIUM_THEMES } from "@/plugins/vuetify.js";
-import overrides from "@/config/dataTableOverrides.js";
 
 const t = (key) => i18n.global.t(key);
 
@@ -22,23 +21,42 @@ const FIELD_DEFAULTS = {
   cols: 12,
   min: null,
   max: null,
+  tableOrder: null,
 };
 
 const TYPE_DEFAULTS = {
-  text: { header: "start", searchable: true },
-  email: { header: "start", searchable: true },
-  date: { header: "start", searchable: true },
-  select: { header: "start", searchable: true },
-  number: { header: "center", searchable: false },
-  toggle: { header: "center", searchable: false },
-  boolean: { header: "center", searchable: false },
-  array: { header: null, searchable: false },
-  mselect: { header: null, searchable: false },
-  textarea: { header: null, searchable: true },
-  password: { header: null, searchable: false },
-  passconf: { header: null, searchable: false },
-  ymrange: { header: null, searchable: false },
+  text: { typeLabel: "Text", header: "start", searchable: true },
+  email: { typeLabel: "Email", header: "start", searchable: true },
+  date: { typeLabel: "Date", header: "start", searchable: true },
+  select: { typeLabel: "Select (Single)", header: "start", searchable: true },
+  selectObj: {
+    typeLabel: "Select (Object)",
+    header: "start",
+    searchable: false,
+  },
+  number: { typeLabel: "Number", header: "center", searchable: false },
+  toggle: { typeLabel: "Toggle Icon", header: "center", searchable: false },
+  boolean: { typeLabel: "Boolean Switch", header: "center", searchable: false },
+  chip: {
+    typeLabel: "Chip (Read-Only)",
+    header: "center",
+    editable: false,
+    searchable: false,
+  },
+  array: { typeLabel: "Array", header: null, searchable: false },
+  mselect: { typeLabel: "Multi-Select", header: null, searchable: false },
+  textarea: { typeLabel: "Textarea", header: null, searchable: true },
+  password: { typeLabel: "Password", header: null, searchable: false },
+  passconf: { typeLabel: "Password Confirm", header: null, searchable: false },
+  ymrange: { typeLabel: "Year-Month Range", header: null, searchable: false },
 };
+
+const FIELD_TYPE_OPTIONS = Object.entries(TYPE_DEFAULTS)
+  .map(([value, cfg]) => ({
+    value,
+    title: cfg.typeLabel || value.charAt(0).toUpperCase() + value.slice(1),
+  }))
+  .sort((a, b) => a.title.localeCompare(b.title));
 
 // ─────────────────────────────────────────────────────────────────────────
 // STEP 2: SCHEMA PERMISSION HELPERS
@@ -57,10 +75,9 @@ export const isFieldEditable = (field, mode) => {
 // STEP 3: RAW DATASET CONFIGURATIONS
 // ─────────────────────────────────────────────────────────────────────────
 const rawTableSetup = {
-
   // ─── /config/forms (FormConfig • key: formConfig) ───
   formConfig: {
-    urlRoot: "/api/table-config",
+    urlRoot: "/api/config",
     title: "Form Layout Config",
     fields: [
       // ─── ROW 1: LABEL & INPUT TYPE (NAME SHOWN IN DIALOG TITLE) ───
@@ -77,29 +94,39 @@ const rawTableSetup = {
         shortLabel: "Type",
         type: "select",
         header: "start",
-        options: [
-          { value: "text", title: "Text" },
-          { value: "textarea", title: "Textarea" },
-          { value: "number", title: "Number" },
-          { value: "email", title: "Email" },
-          { value: "password", title: "Password" },
-          { value: "passconf", title: "Password Confirm" },
-          { value: "date", title: "Date" },
-          { value: "ymrange", title: "Year-Month Range" },
-          { value: "select", title: "Select (Single)" },
-          { value: "selectObj", title: "Select (Object)" },
-          { value: "mselect", title: "Multi-Select" },
-          { value: "boolean", title: "Boolean Switch" },
-          { value: "toggle", title: "Toggle Icon" },
-          { value: "array", title: "Array" },
-        ],
+        options: FIELD_TYPE_OPTIONS,
         optVal: "value",
         optTxt: "title",
         isFilter: true,
         filterCol: "type",
         cols: 6,
       },
-
+      // ─── ROW 2: POSITION, COLS & START NEW ROW ───
+      {
+        name: "order",
+        label: "Position",
+        shortLabel: "#",
+        type: "number",
+        min: 1,
+        searchable: false,
+        cols: 4,
+      },
+      {
+        name: "cols",
+        label: "Cols (1–12)",
+        shortLabel: "Cols",
+        type: "number",
+        min: 1,
+        max: 12,
+        cols: 4,
+      },
+      {
+        name: "breakBefore",
+        label: "Start New Row",
+        shortLabel: "Break",
+        type: "boolean",
+        cols: 4,
+      },
 
       // ─── ROW 3: VISIBILITY, EDITABILITY & REQUIRED ───
       {
@@ -150,7 +177,6 @@ const rawTableSetup = {
         header: null,
         cols: 8,
       },
-
 
       // ─── ROW 6: OPTIONS SUMMARY (HIDDEN WHEN EMPTY) ───
       {
@@ -208,44 +234,18 @@ const rawTableSetup = {
     sortby: ["dataset", "order"],
   },
 
-
   // ─── /config/tables (TableConfig • key: tableConfig) ───
   tableConfig: {
-    urlRoot: "/api/table-config",
+    urlRoot: "/api/config",
     title: "Table & Filter Config",
     fields: [
-      // ─── ROW 1: ORDER & READ-ONLY IDENTITY ───
-      {
-        name: "order",
-        label: "#",
-        type: "number",
-        min: 1,
-        searchable: false,
-        cols: 3,
-      },
-      {
-        name: "dataset",
-        label: "Dataset",
-        shortLabel: "Dataset",
-        type: "select",
-        header: "start",
-        editable: false,
-        options: "fromURL",
-        optVal: "value",
-        optTxt: "title",
-        isFilter: true,
-        filterCol: "dataset",
-        cols: 4,
-      },
+      // ─── ROW 1: LABELS & INPUT TYPE (NAME SHOWN IN DIALOG TITLE) ───
       {
         name: "name",
         label: "Field Name",
         shortLabel: "Name",
         editable: false,
-        cols: 5,
       },
-
-      // ─── ROW 2: LABELS & INPUT TYPE ───
       { name: "label", label: "Label", cols: 4 },
       {
         name: "shortLabel",
@@ -259,20 +259,7 @@ const rawTableSetup = {
         shortLabel: "Type",
         type: "select",
         header: "start",
-        options: [
-          { value: "text", title: "Text" },
-          { value: "textarea", title: "Textarea" },
-          { value: "number", title: "Number" },
-          { value: "email", title: "Email" },
-          { value: "date", title: "Date" },
-          { value: "ymrange", title: "Year-Month Range" },
-          { value: "select", title: "Select (Single)" },
-          { value: "selectObj", title: "Select (Object)" },
-          { value: "mselect", title: "Multi-Select" },
-          { value: "boolean", title: "Boolean Switch" },
-          { value: "toggle", title: "Toggle Icon" },
-          { value: "array", title: "Array" },
-        ],
+        options: FIELD_TYPE_OPTIONS,
         optVal: "value",
         optTxt: "title",
         isFilter: true,
@@ -280,7 +267,16 @@ const rawTableSetup = {
         cols: 4,
       },
 
-      // ─── ROW 3: TABLE DISPLAY & TRUNCATION ───
+      // ─── ROW 2: COLUMN ORDER, ALIGNMENT & TRUNCATION ───
+      {
+        name: "tableOrder",
+        label: "Column #",
+        shortLabel: "#",
+        type: "number",
+        min: 1,
+        searchable: false,
+        cols: 4,
+      },
       {
         name: "header",
         label: "Header Alignment",
@@ -295,17 +291,19 @@ const rawTableSetup = {
         ],
         optVal: "value",
         optTxt: "title",
-        cols: 6,
+        cols: 4,
       },
       {
         name: "truncate",
         label: "Truncate",
         shortLabel: "Trunc",
+        type: "number",
+        min: 0,
         header: "center",
-        cols: 6,
+        cols: 4,
       },
 
-      // ─── ROW 4: BOOLEAN SWITCHES ───
+      // ─── ROW 3: BOOLEAN SWITCHES ───
       {
         name: "searchable",
         label: "Searchable",
@@ -321,7 +319,7 @@ const rawTableSetup = {
         cols: 6,
       },
 
-      // ─── ROW 5: FILTER & OPTION MAPPING ───
+      // ─── ROW 4: FILTER & OPTION MAPPING ───
       { name: "filterCol", label: "Filter Col", cols: 6 },
       { name: "groupBy", label: "Group By", cols: 6 },
       {
@@ -336,13 +334,29 @@ const rawTableSetup = {
         shortLabel: "Opt Txt",
         cols: 6,
       },
+
+      // ─── TABLE COLUMN & FILTER ONLY (SHOWN IN DIALOG TITLE) ───
+      {
+        name: "dataset",
+        label: "Dataset",
+        shortLabel: "Dataset",
+        type: "select",
+        header: "start",
+        editable: false,
+        visible: false,
+        options: "fromURL",
+        optVal: "value",
+        optTxt: "title",
+        isFilter: true,
+        filterCol: "dataset",
+      },
     ],
     required: [],
     static: [],
     bulkOptions: [],
     exportFields: [
       "dataset",
-      "order",
+      "tableOrder",
       "name",
       "label",
       "shortLabel",
@@ -356,7 +370,7 @@ const rawTableSetup = {
       "optTxt",
       "groupBy",
     ],
-    sortby: ["dataset", "order"],
+    sortby: ["dataset", "tableOrder"],
   },
 
   // ─── /consortia (Consortia • key: consortia) ───
@@ -1304,7 +1318,19 @@ const rawTableSetup = {
         get label() {
           return t("fields.group");
         },
+        cols: 8,
       },
+      {
+        name: "count",
+        get label() {
+          return t("fields.member_count");
+        },
+        type: "chip",
+        icon: "mdi-domain",
+        visible: ["Edit"],
+        cols: 3,
+      },
+
       {
         name: "institutions",
         get label() {
@@ -1314,24 +1340,8 @@ const rawTableSetup = {
         options: "fromURL",
         optVal: "id",
         optTxt: "name",
-      },
-      {
-        name: "member_ids",
-        get label() {
-          return t("fields.members");
-        },
-        type: "array",
-        editable: false,
-        visible: false,
-      },
-
-      {
-        name: "type_string",
-        get label() {
-          return t("fields.inst_type_restriction");
-        },
-        editable: false,
-        visible: false,
+        breakBefore: true,
+        cols: 12,
       },
       {
         name: "types",
@@ -1344,16 +1354,25 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "type_id",
-        cols: 8,
+        breakBefore: true,
+        cols: 12,
       },
       {
-        name: "count",
+        name: "member_ids",
         get label() {
-          return t("fields.member_count");
+          return t("fields.members");
+        },
+        type: "array",
+        editable: false,
+        visible: false,
+      },
+      {
+        name: "type_string",
+        get label() {
+          return t("fields.inst_type_restriction");
         },
         editable: false,
-        visible: ["Edit"],
-        cols: 4,
+        visible: false,
       },
       {
         name: "type_id",
@@ -2512,7 +2531,9 @@ const rawTableSetup = {
     sortby: "email",
   },
 };
-
+// ─────────────────────────────────────────────────────────────────────────
+// STEP 4: THE AUTOMATED LOOPER (Preserves live getters & wires required)
+// ─────────────────────────────────────────────────────────────────────────
 // ─────────────────────────────────────────────────────────────────────────
 // STEP 4: THE AUTOMATED LOOPER (Preserves live getters & wires required)
 // ─────────────────────────────────────────────────────────────────────────
@@ -2520,44 +2541,46 @@ export const tableSetup = Object.keys(rawTableSetup).reduce(
   (acc, datasetKey) => {
     const dataset = rawTableSetup[datasetKey];
     const requiredList = dataset.required || [];
-    const mergedFields = dataset.fields.map((field) => {
-      const effectiveType = field.type || FIELD_DEFAULTS.type;
-      const merged = {
-        ...FIELD_DEFAULTS,
-        ...(TYPE_DEFAULTS[effectiveType] || {}),
-      };
-      if (
-        !("header" in field) &&
-        (field.visible === false || field.isFilter === true)
-      ) {
-        merged.header = null;
-      }
-      if (
-        !("searchable" in field) &&
-        (field.visible === false || field.isFilter === true)
-      ) {
-        merged.searchable = false;
-      }
-      Object.defineProperties(merged, Object.getOwnPropertyDescriptors(field));
-      const fieldOverride = overrides?.[datasetKey]?.[field.name];
-      if (fieldOverride && typeof fieldOverride === "object") {
+    const mergedFields = dataset.fields
+      .map((field, idx) => {
+        const effectiveType = field.type || FIELD_DEFAULTS.type;
+        const merged = {
+          ...FIELD_DEFAULTS,
+          ...(TYPE_DEFAULTS[effectiveType] || {}),
+          order: idx + 1,
+          tableOrder: idx + 1,
+        };
+        if (
+          !("header" in field) &&
+          (field.visible === false || field.isFilter === true)
+        ) {
+          merged.header = null;
+        }
+        if (
+          !("searchable" in field) &&
+          (field.visible === false || field.isFilter === true)
+        ) {
+          merged.searchable = false;
+        }
         Object.defineProperties(
           merged,
-          Object.getOwnPropertyDescriptors(fieldOverride),
+          Object.getOwnPropertyDescriptors(field),
         );
-      }
 
-      if (typeof merged.required !== "boolean") {
-        merged.required = requiredList.includes(field.name);
-      }
-      const explicitKeys = new Set([
-        ...Object.keys(field),
-        ...(fieldOverride ? Object.keys(fieldOverride) : []),
-        ...(requiredList.includes(field.name) ? ["required"] : []),
-      ]);
-      merged._explicitKeys = explicitKeys;
-      return merged;
-    });
+        if (typeof merged.required !== "boolean") {
+          merged.required = requiredList.includes(field.name);
+        }
+        const explicitKeys = new Set([
+          ...Object.keys(field),
+          ...(requiredList.includes(field.name) ? ["required"] : []),
+        ]);
+        merged._explicitKeys = explicitKeys;
+        merged._origIdx = idx;
+        return merged;
+      })
+      .sort(
+        (a, b) => Number(a.order) - Number(b.order) || a._origIdx - b._origIdx,
+      );
 
     const derivedStatic =
       dataset.static ??
@@ -2577,7 +2600,7 @@ export const tableSetup = Object.keys(rawTableSetup).reduce(
   {},
 );
 
-export function buildTableConfigRows() {
+export function buildConfigRows(mode = "all") {
   const rows = [];
   let rowId = 1;
   const formatVal = (v) => {
@@ -2607,6 +2630,12 @@ export function buildTableConfigRows() {
   Object.entries(tableSetup).forEach(([dsKey, ds]) => {
     if (dsKey === "tableConfig" || dsKey === "formConfig") return;
     ds.fields.forEach((fld, idx) => {
+      const isFormField = fld.visible !== false || fld.editable !== false;
+      const isTableOrFilterField = fld.header !== null || fld.isFilter === true;
+
+      if (mode === "formConfig" && !isFormField) return;
+      if (mode === "tableConfig" && !isTableOrFilterField) return;
+
       const isDefault = (key) => !fld._explicitKeys?.has(key);
       const defaultKeys = [
         "type",
@@ -2638,7 +2667,8 @@ export function buildTableConfigRows() {
         can_edit: import.meta.env.DEV,
         _defaultKeys: defaultKeys,
         dataset: dsKey,
-        order: idx + 1,
+        order: fld.order ?? idx + 1,
+        tableOrder: fld.tableOrder ?? idx + 1,
         name: fld.name,
         label: fld.label || "",
         shortLabel: fld.shortLabel || "",

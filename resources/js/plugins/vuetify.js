@@ -29,7 +29,7 @@ const sharedInputDefaults = {
   variant: "outlined", // Gives fields a crisp border frame
   density: "comfortable", // Maximizes input height and breathing room
   persistentPlaceholder: true, // Keeps placeholder text always visible on empty fields
-  class: "mb-3", // Adds uniform vertical breathing room below every input
+  // class: "mb-3", // Adds uniform vertical breathing room below every input
 };
 
 // ─── SHARED LIGHT THEME TOKENS ───
@@ -73,17 +73,17 @@ export default createVuetify({
     adapter: createVueI18nAdapter({ i18n, useI18n }),
   },
   // ─── NATIVE FRAMEWORK GLOBAL OVERRIDES ───
+  
   defaults: {
     // ─── SHARED INPUT DEFAULTS SELECTION GROUP ───
-    // ─── SHARED INPUT DEFAULTS SELECTION GROUP ───
-    VAutocomplete: { ...sharedInputDefaults, class: "mb-3 flex-grow-0" },
+    VAutocomplete: { ...sharedInputDefaults, class: "flex-grow-0" },
     VCheckbox: { ...sharedInputDefaults, color: "primary" },
-    VCombobox: { ...sharedInputDefaults, class: "mb-3 flex-grow-0" },
+    VCombobox: { ...sharedInputDefaults, class: "flex-grow-0" },
     VFileInput: { ...sharedInputDefaults },
     VNumberInput: { ...sharedInputDefaults },
     VRadio: { color: "primary" },
     VRadioGroup: { ...sharedInputDefaults, color: "primary" },
-    VSelect: { ...sharedInputDefaults, class: "mb-3 flex-grow-0" },
+    VSelect: { ...sharedInputDefaults, class: "flex-grow-0" },
 
     VSwitch: {
       ...sharedInputDefaults,
@@ -100,10 +100,10 @@ export default createVuetify({
     // ─── FORM LAYOUT SPACING ───
     VForm: {
       VRow: {
-        class: "mt-0 mb-1", // Removes extra top margin while keeping bottom row spacing
+        class: "mt-0 mb-1",
       },
       VCol: {
-        class: "pt-1 pb-2", // Tightens top column padding across dialogs and panels
+        class: "py-1",
       },
     },
 

@@ -33,6 +33,8 @@ const props = defineProps({
 defineEmits(['update:selected']);
 
 const userCleared = ref(false);
+const showSelectedOnly = ref(false);
+const menuOpen = ref(false);
 const labelCache = new Map();
 
 const isPrimitiveItems = computed(
@@ -61,6 +63,25 @@ const {
   groupBy: toRef(props, 'groupBy'),
   unrestrictedLabel: toRef(props, 'unrestrictedLabel'),
   model,
+});
+
+watch(
+  () => model.value.length,
+  (len) => {
+    if (len === 0) showSelectedOnly.value = false;
+  }
+);
+
+const displayedItems = computed(() => {
+  if (!showSelectedOnly.value) return sortedItems.value;
+  const selectedSet = new Set(model.value.map(String));
+  return sortedItems.value.filter((item) => {
+    const val =
+      !isPrimitiveItems.value && item_value.value
+        ? item[item_value.value]
+        : item;
+    return selectedSet.has(String(val));
+  });
 });
 
 const allItemValues = computed(() => {
@@ -103,20 +124,24 @@ const selectionString = computed(() => {
   if (model.value.length === 0) return '';
   if (allSelected.value) return t('common.all_items', { label: data_label.value });
 
-  const firstVal = model.value[0];
-  let text = String(firstVal);
-  if (!isPrimitiveItems.value && item_value.value && item_title.value) {
-    const found = props.items.find((ii) => String(ii[item_value.value]) === String(firstVal));
-    if (found) text = found[item_title.value];
-    else if (labelCache.has(String(firstVal))) text = labelCache.get(String(firstVal));
+  if (model.value.length === 1) {
+    const firstVal = model.value[0];
+    let text = String(firstVal);
+    if (!isPrimitiveItems.value && item_value.value && item_title.value) {
+      const found = props.items.find((ii) => String(ii[item_value.value]) === String(firstVal));
+      if (found) text = found[item_title.value];
+      else if (labelCache.has(String(firstVal))) text = labelCache.get(String(firstVal));
+    }
+    return formatOptionLabel(text);
   }
 
-  text = formatOptionLabel(text);
-  if (model.value.length > 1) {
-    text += ` ${t('connections.more_selected', { count: model.value.length - 1 })}`;
-  }
-  return text;
+  return `${model.value.length} selected`;
 });
+
+function openSelectedOnly() {
+  showSelectedOnly.value = true;
+  menuOpen.value = true;
+}
 
 function toggleSelectAll() {
   if (allSelected.value) {
@@ -130,14 +155,16 @@ function toggleSelectAll() {
 
 function handleClear() {
   userCleared.value = true;
+  showSelectedOnly.value = false;
   model.value = [];
 }
 </script>
 
+
 <template>
   <v-autocomplete
     v-model="model"
-    :items="sortedItems"
+    :items="displayedItems"
     multiple
     clearable
     :return-object="false"
@@ -168,6 +195,23 @@ function handleClear() {
         <v-list-item-title class="font-weight-medium">
           {{ selectAllLabel }}
         </v-list-item-title>
+        <template v-if="model.length > 0 || showSelectedOnly" #append>
+          <v-tooltip :text="showSelectedOnly ? $t('tables.show_all') : $t('tables.show_selected_only')">
+            <template #activator="{ props: tooltipProps }">
+              <v-chip
+                v-bind="tooltipProps"
+                size="x-small"
+                color="primary"
+                :variant="showSelectedOnly ? 'flat' : 'tonal'"
+                :prepend-icon="showSelectedOnly ? 'mdi-filter-off' : 'mdi-filter'"
+                class="font-weight-bold ms-2 cursor-pointer"
+                @click.stop="showSelectedOnly = !showSelectedOnly"
+              >
+                {{ model.length }}
+              </v-chip>
+            </template>
+          </v-tooltip>
+        </template>
       </v-list-item>
       <v-divider class="mt-1" />
     </template>

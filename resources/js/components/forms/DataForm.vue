@@ -5,7 +5,7 @@ import { useAuthStore } from '@/stores/useAuthStore.js';
 import { useCCPlusStore } from '@/stores/useCCPlusStore.js';
 import ToggleIcon from '@/components/ui/ToggleIcon.vue';
 import MultiSelectCombobox from '@/components/ui/MultiSelectCombobox.vue';
-import { isFieldVisible, isFieldEditable } from '@/config/dataTableConfig.js';
+import { isFieldVisible, isFieldEditable } from '@/config/datasetConfig.js';
 import { useI18n } from 'vue-i18n';
 import StatusAlerts from '@/components/ui/StatusAlerts.vue';
 import NumberStepper from '@/components/ui/NumberStepper.vue';
@@ -373,35 +373,41 @@ onUnmounted(() => {
           <v-col v-if="field.breakBefore" cols="12" class="pa-0" />
 
           <!-- UNIFIED VISIBILITY & EDITABILITY -->
-          <v-col
-            v-if="
-              isFieldVisible(field, opType) &&
-              !(
-                (m_schema.dataset === 'formConfig' || m_schema.dataset === 'tableConfig') &&
-                field.name === 'name'
-              ) &&
-              !(
-                m_schema.dataset === 'formConfig' &&
-                ['required', 'editableBy', 'addValue'].includes(field.name) &&
-                (formValues.editable === false || formValues.editable === 'false' || !formValues.editable)
-              ) &&
-              !(
-                (!isFieldEditable(field, opType) || field.renderAsText) &&
-                field.hideIfEmpty &&
-                (formValues[field.name] === null ||
-                  formValues[field.name] === undefined ||
-                  formValues[field.name] === '' ||
-                  (Array.isArray(formValues[field.name]) && formValues[field.name].length === 0))
-              )
-            "
-            cols="12"
-            :sm="field.cols || 12"
-          >
+          <v-col v-if="
+            isFieldVisible(field, opType) &&
+            (!field.visibleIf ||
+              (formValues[field.visibleIf] !== null &&
+                formValues[field.visibleIf] !== undefined &&
+                formValues[field.visibleIf] !== '')) &&
+            !(
+              (m_schema.dataset === 'formConfig' || m_schema.dataset === 'tableConfig') &&
+              field.name === 'name'
+            ) &&
+            !(
+              m_schema.dataset === 'formConfig' &&
+              ['required', 'editableBy', 'addValue'].includes(field.name) &&
+              (formValues.editable === false || formValues.editable === 'false' || !formValues.editable)
+            ) &&
+            !(
+              (!isFieldEditable(field, opType) || field.renderAsText) &&
+              field.hideIfEmpty &&
+              (formValues[field.name] === null ||
+                formValues[field.name] === undefined ||
+                formValues[field.name] === '' ||
+                (Array.isArray(formValues[field.name]) && formValues[field.name].length === 0))
+            )
+          " cols="12" :sm="field.cols || 12">
 
+            <!-- Read-Only Chip -->
+            <div v-if="field.type === 'chip'" class="d-flex align-center h-100">
+              <v-chip size="small" color="primary" variant="tonal" :prepend-icon="field.icon || undefined">
+                {{ formValues[field.name] ?? 0 }} {{ field.label }}
+              </v-chip>
+            </div>
 
 
             <!-- Read-only text mode when field is not editable in current opType -->
-            <v-sheet v-if="!isFieldEditable(field, opType) || field.renderAsText" border rounded="lg"
+            <v-sheet v-else-if="!isFieldEditable(field, opType) || field.renderAsText" border rounded="lg"
               class="px-3 py-2 bg-grey-lighten-5 h-100 d-flex flex-column justify-center">
               <div class="text-caption text-medium-emphasis">
                 {{ field.label }}
@@ -497,34 +503,20 @@ onUnmounted(() => {
 
             <!-- Adaptive Default on Add (formConfig) -->
             <template v-else-if="m_schema.dataset === 'formConfig' && field.name === 'addValue'">
-              <v-switch
-                v-if="formValues.type === 'toggle' || formValues.type === 'boolean'"
+              <v-switch v-if="formValues.type === 'toggle' || formValues.type === 'boolean'"
                 :model-value="formValues.addValue === 'Active' || formValues.addValue === 'true' || formValues.addValue === true"
-                :label="`${field.label}: ${
-                  formValues.addValue === 'Active' || formValues.addValue === 'true' || formValues.addValue === true
+                :label="`${field.label}: ${formValues.addValue === 'Active' || formValues.addValue === 'true' || formValues.addValue === true
                     ? (formValues.type === 'toggle' ? 'Active' : 'true')
                     : (formValues.type === 'toggle' ? 'Inactive' : 'false')
-                }`"
-                color="primary"
-                hide-details
-                @update:modelValue="
+                  }`" color="primary" hide-details @update:modelValue="
                   formValues.addValue =
-                    formValues.type === 'toggle'
-                      ? ($event ? 'Active' : 'Inactive')
-                      : ($event ? 'true' : 'false')
-                "
-              />
-              <NumberStepper
-                v-else-if="formValues.type === 'number'"
-                v-model="formValues.addValue"
-                :label="field.label"
-              />
-              <v-text-field
-                v-else
-                v-model="formValues.addValue"
-                :label="field.label"
-                clearable
-              />
+                  formValues.type === 'toggle'
+                    ? ($event ? 'Active' : 'Inactive')
+                    : ($event ? 'true' : 'false')
+                  " />
+              <NumberStepper v-else-if="formValues.type === 'number'" v-model="formValues.addValue"
+                :label="field.label" />
+              <v-text-field v-else v-model="formValues.addValue" :label="field.label" clearable />
             </template>
 
             <!-- Number Stepper Input -->
@@ -540,17 +532,6 @@ onUnmounted(() => {
               ]" />
           </v-col>
 
-
-          <!-- Group Switch Configuration Block -->
-          <v-col v-if="
-            m_schema.dataset == 'groups' &&
-            field.name == 'count' &&
-            opType == 'Edit' &&
-            formValues['types'] != null
-          " cols="12">
-            <v-switch v-model="formValues['reset_type']" :label="$t('tables.clear_restriction')" color="primary"
-              hide-details />
-          </v-col>
         </template>
 
         <!-- Bottom Status Switch -->

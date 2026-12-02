@@ -95,7 +95,6 @@ export function buildHeaderEntry(fld) {
   return entry;
 }
 
-// resources/js/composablesdataset/useDataseSchema.js
 
 function resolvePresentOptionItems(rawOptions, fld, allItems) {
   if (!Array.isArray(rawOptions) || allItems.length === 0) return [];
@@ -119,6 +118,15 @@ function resolvePresentOptionItems(rawOptions, fld, allItems) {
           : opt;
       return presentValues.has(String(optValue).trim());
     });
+}
+
+function getTableHeaderFields(fields) {
+  return [...fields]
+    .filter((fld) => fld.header != null)
+    .sort(
+      (a, b) =>
+        Number(a.tableOrder ?? a.order ?? 0) - Number(b.tableOrder ?? b.order ?? 0),
+    );
 }
 
 export function useDatasetSchema({
@@ -163,16 +171,15 @@ export function useDatasetSchema({
     });
 
     headers.value = [{ title: "", key: "" }];
+    getTableHeaderFields(config.fields).forEach((fld) => {
+      headers.value.push(buildHeaderEntry(fld));
+    });
 
-config.fields.forEach((fld, idx) => {
+    config.fields.forEach((fld, idx) => {
       if (fld.name === "fiscalYr") {
         allOptions.fiscalYr = buildFiscalYearOptions();
         fld.optVal = "label";
         fld.optTxt = "label";
-      }
-
-      if (fld.header !== null) {
-        headers.value.push(buildHeaderEntry(fld));
       }
 
       if (fld.name === "conso" && !isConsoAdmin) return;
@@ -248,7 +255,6 @@ config.fields.forEach((fld, idx) => {
           groupBy: fld.groupBy ?? null,
           value: [],
         };
-
       } else if (
         fld.type === "toggle" &&
         fld.isFilter &&
@@ -320,6 +326,7 @@ config.fields.forEach((fld, idx) => {
         };
       }
     });
+
     const instFilter =
       filterOptions.institutions || filterOptions.institution || filterOptions.inst_id;
     const grpFilter =
