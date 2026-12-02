@@ -1,5 +1,5 @@
-// resources/js/composablesdataset/useDataseSchema.js
-
+// resources/js/composables/dataset/useDatasetSchema.js
+import { watch } from "vue";
 import { fyMonths } from "@/components/ui/YmInput.vue";
 
 const REFRESHABLE_DATASETS = new Set(["harvests", "jobs", "audit"]);
@@ -8,6 +8,7 @@ const ENTITY_FILTER_FIELDS = new Set([
   "institutions",
   "platforms",
 ]);
+
 const STATUS_SWITCH_DATASETS = new Set([
   "consortia",
   "institutions",
@@ -45,12 +46,27 @@ export function buildHeaderEntry(fld) {
   const isCompactCredCol = ["customer_id", "requestor_id", "api_key"].includes(
     fld.name,
   );
-  const isCompactCol = isCompactReportCol || isCompactCredCol;
+  const isCompactSchemaCol = [
+    "order",
+    "tableOrder",
+    "cols",
+    "truncate",
+    "breakBefore",
+    "visible",
+    "editable",
+    "required",
+    "searchable",
+    "isFilter",
+  ].includes(fld.name);
+
+  const isCompactCol = isCompactReportCol || isCompactCredCol || isCompactSchemaCol;
   const colWidth = isCompactReportCol
     ? "52px"
     : isCompactCredCol
       ? "68px"
-      : fld.width;
+      : isCompactSchemaCol
+        ? "58px"
+        : fld.width;
 
   let groupClass = "";
   if (isCompactReportCol) {
@@ -60,6 +76,8 @@ export function buildHeaderEntry(fld) {
   } else if (isCompactCredCol) {
     groupClass = "compact-col cred-group-col";
     if (fld.name === "api_key") groupClass += " group-border-end";
+  } else if (isCompactSchemaCol) {
+    groupClass = "compact-col";
   }
 
   const entry = {
@@ -69,11 +87,14 @@ export function buildHeaderEntry(fld) {
     align: isCompactCol ? undefined : fld.header,
     type: fld.type,
     truncate: fld.truncate,
+    ...(fld.options ? { options: fld.options } : {}),
     ...(colWidth ? { width: colWidth, maxWidth: colWidth } : {}),
     ...(isCompactCol
       ? {
           headerProps: {
-            class: `bg-info text-white ${groupClass}`,
+            class: isCompactSchemaCol
+              ? `${groupClass} ps-3`
+              : `bg-info text-white ${groupClass}`,
             title: fld.label,
           },
           cellProps: { class: groupClass },
@@ -125,7 +146,8 @@ function getTableHeaderFields(fields) {
     .filter((fld) => fld.header != null)
     .sort(
       (a, b) =>
-        Number(a.tableOrder ?? a.order ?? 0) - Number(b.tableOrder ?? b.order ?? 0),
+        Number(a.tableOrder ?? a.order ?? 0) -
+        Number(b.tableOrder ?? b.order ?? 0),
     );
 }
 
@@ -164,6 +186,19 @@ export function useDatasetSchema({
     bulkOptions.value = { dataset: activeKey, items: [...config.bulkOptions] };
     if (activeKey === "institutions" && Array.isArray(allOptions.groups)) {
       bulkOptions.value.groups = [...allOptions.groups];
+    }
+
+    const storageKey = `ccplus_schema_filters_${activeKey}`;
+    if (activeKey === "formConfig" || activeKey === "tableConfig") {
+      const currentVals = Object.fromEntries(
+        Object.entries(filterOptions).map(([k, v]) => [
+          k,
+          Array.isArray(v?.value) ? [...v.value] : v?.value,
+        ]),
+      );
+      if (Object.keys(currentVals).length > 0) {
+        sessionStorage.setItem(storageKey, JSON.stringify(currentVals));
+      }
     }
 
     Object.keys(filterOptions).forEach((key) => {
@@ -217,7 +252,9 @@ export function useDatasetSchema({
           urlOptions.length > 0 &&
           typeof urlOptions[0] !== "object";
         const effectiveType = isMultiTypeFilter
-          ? (isPrimitiveArray ? "mtext" : "mselect")
+          ? isPrimitiveArray
+            ? "mtext"
+            : "mselect"
           : fld.type;
 
         const isSinglePrimitive =
@@ -328,10 +365,17 @@ export function useDatasetSchema({
     });
 
     const instFilter =
-      filterOptions.institutions || filterOptions.institution || filterOptions.inst_id;
+      filterOptions.institutions ||
+      filterOptions.institution ||
+      filterOptions.inst_id;
     const grpFilter =
       filterOptions.groups || filterOptions.group || filterOptions.group_id;
-    if (instFilter && grpFilter && instFilter.items?.length > 0 && grpFilter.items?.length > 0) {
+    if (
+      instFilter &&
+      grpFilter &&
+      instFilter.items?.length > 0 &&
+      grpFilter.items?.length > 0
+    ) {
       instFilter.show = false;
       grpFilter.show = true;
       filterOptions.scope_mode = {
@@ -344,8 +388,6 @@ export function useDatasetSchema({
         value: true,
       };
     }
-
-
 
     if (STATUS_SWITCH_DATASETS.has(activeKey)) {
       if (filterOptions.statuses) {
@@ -380,7 +422,7 @@ export function useDatasetSchema({
         value: "All",
       };
     }
-        if (activeKey === "connections") {
+    if (activeKey === "connections") {
       filterOptions.connections_switch = {
         name: "connections_switch",
         label: "Connections",
@@ -391,7 +433,6 @@ export function useDatasetSchema({
         value: "Connected",
       };
     }
-
 
     if (activeKey === "audit") {
       filterOptions.is_conso = {
@@ -427,7 +468,6 @@ export function useDatasetSchema({
         }
       }
     }
-
     searchFields.value = config.fields
       .filter((fld) => fld.searchable)
       .map((f) => f.name);
@@ -435,25 +475,43 @@ export function useDatasetSchema({
       .filter((fld) => fld.editable)
       .map((f) => f.name);
     urlRoot.value = config.urlRoot;
-  }
 
+    if (activeKey === "formConfig" || activeKey === "tableConfig") {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(storageKey) || "{}");
+        Object.entries(saved).forEach(([k, val]) => {
+          if (filterOptions[k] && val !== undefined) {
+            filterOptions[k].value = val;
+          }
+        });
+      } catch (_) {}
+
+      watch(
+        () =>
+          Object.fromEntries(
+            Object.entries(filterOptions).map(([k, v]) => [k, v?.value]),
+          ),
+        (vals) => {
+          sessionStorage.setItem(storageKey, JSON.stringify(vals));
+        },
+        { deep: true },
+      );
+    }
+  }
 
   function syncLocaleLabels(activeKey = datasetKey()) {
     const config = datasetConfig[activeKey];
     if (!config) return;
 
     headers.value = [{ title: "", key: "" }];
-    config.fields.forEach((fld) => {
-      if (fld.header != null) {
-        headers.value.push(buildHeaderEntry(fld));
-      }
+    getTableHeaderFields(config.fields).forEach((fld) => {
+      headers.value.push(buildHeaderEntry(fld));
     });
 
     Object.keys(filterOptions).forEach((key) => {
       const fld = config.fields.find((f) => f.name === key);
       if (fld) filterOptions[key].label = fld.label;
     });
-
   }
 
   return {

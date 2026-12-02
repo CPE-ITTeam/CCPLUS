@@ -76,11 +76,29 @@ export function useDatasetForm({
     const activeKey = datasetKey();
     ccPlusStore.clearAlerts();
 
-    const formPayload = JSON.parse(JSON.stringify(updatedValues));
-    formPayload.fiscalYr = resolveFiscalYearNumber(formPayload.fiscalYr, fyMonths);
+    const rawPayload = JSON.parse(JSON.stringify(updatedValues));
+    rawPayload.fiscalYr = resolveFiscalYearNumber(rawPayload.fiscalYr, fyMonths);
 
     const isEdit = formDialogType.value === 'Edit';
     const targetId = isEdit ? editingItem.value?.id : undefined;
+
+    let formPayload = rawPayload;
+    if (isEdit && (activeKey === 'formConfig' || activeKey === 'tableConfig') && editingItem.value) {
+      const orig = editingItem.value;
+      const changed = {
+        dataset: orig.dataset,
+        name: orig.name,
+      };
+      Object.keys(rawPayload).forEach((k) => {
+        if (k === 'dataset' || k === 'name' || k === 'id' || k === '_defaultKeys') return;
+        const a = rawPayload[k] ?? '';
+        const b = orig[k] ?? '';
+        if (JSON.stringify(a) !== JSON.stringify(b)) {
+          changed[k] = rawPayload[k];
+        }
+      });
+      formPayload = changed;
+    }
 
     const result = await saveItem(formPayload, formDialogType.value, targetId);
 
@@ -95,7 +113,7 @@ export function useDatasetForm({
     if (isEdit) {
       const finalizedRecord = {
         ...editingItem.value,
-        ...formPayload,
+        ...rawPayload,
         ...(result.record || {}),
       };
       syncRecordInPools(targetId, finalizedRecord, allItems, filteredItems);

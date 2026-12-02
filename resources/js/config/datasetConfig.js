@@ -80,20 +80,32 @@ const rawTableSetup = {
     urlRoot: "/api/config",
     title: "Form Layout Config",
     fields: [
-      // ─── ROW 1: LABEL & INPUT TYPE (NAME SHOWN IN DIALOG TITLE) ───
+      // ─── TABLE COLUMNS (INLINE EDITABLE + DRAG REORDER) ───
       {
-        name: "name",
-        label: "Field Name",
-        shortLabel: "Name",
-        editable: false,
+        name: "order",
+        label: "Position",
+        shortLabel: "#",
+        type: "number",
+        header: "center",
+        tableOrder: 1,
+        min: 1,
+        searchable: false,
+        cols: 4,
+
       },
-      { name: "label", label: "Label", cols: 6 },
+      {
+        name: "label",
+        label: "Label",
+        tableOrder: 2,
+        cols: 6,
+      },
       {
         name: "type",
         label: "Type",
         shortLabel: "Type",
         type: "select",
         header: "start",
+        tableOrder: 3,
         options: FIELD_TYPE_OPTIONS,
         optVal: "value",
         optTxt: "title",
@@ -101,21 +113,12 @@ const rawTableSetup = {
         filterCol: "type",
         cols: 6,
       },
-      // ─── ROW 2: POSITION, COLS & START NEW ROW ───
-      {
-        name: "order",
-        label: "Position",
-        shortLabel: "#",
-        type: "number",
-        min: 1,
-        searchable: false,
-        cols: 4,
-      },
       {
         name: "cols",
         label: "Cols (1–12)",
         shortLabel: "Cols",
         type: "number",
+        tableOrder: 4,
         min: 1,
         max: 12,
         cols: 4,
@@ -125,16 +128,16 @@ const rawTableSetup = {
         label: "Start New Row",
         shortLabel: "Break",
         type: "boolean",
+        tableOrder: 5,
         cols: 4,
       },
-
-      // ─── ROW 3: VISIBILITY, EDITABILITY & REQUIRED ───
       {
         name: "visible",
         label: "Show in Form",
-        shortLabel: "Visible",
-        type: "boolean",
+        shortLabel: "Vis",
+        type: "text",
         header: "center",
+        tableOrder: 6,
         cols: 4,
       },
       {
@@ -142,6 +145,7 @@ const rawTableSetup = {
         label: "Editable",
         type: "boolean",
         header: "center",
+        tableOrder: 7,
         cols: 4,
       },
       {
@@ -149,10 +153,18 @@ const rawTableSetup = {
         label: "Required",
         shortLabel: "Req",
         type: "boolean",
+        tableOrder: 8,
         cols: 4,
       },
 
-      // ─── ROW 4: CONDITIONAL EDIT SETTINGS (SHOWN ONLY WHEN EDITABLE IS ON) ───
+      // ─── DIALOG / FILTER ONLY (HIDDEN FROM TABLE) ───
+      {
+        name: "name",
+        label: "Field Name",
+        shortLabel: "Name",
+        header: null,
+        editable: false,
+      },
       {
         name: "editableBy",
         label: "Editable By",
@@ -165,11 +177,16 @@ const rawTableSetup = {
         name: "addValue",
         label: "Default on Add",
         shortLabel: "Default",
+        header: null,
         cols: 6,
       },
-
-      // ─── ROW 5: ICON & HELPER TEXT ───
-      { name: "icon", label: "Icon", header: null, breakBefore: true, cols: 4 },
+      {
+        name: "icon",
+        label: "Icon",
+        header: null,
+        breakBefore: true,
+        cols: 4,
+      },
       {
         name: "helperText",
         label: "Helper Text",
@@ -177,11 +194,10 @@ const rawTableSetup = {
         header: null,
         cols: 8,
       },
-
-      // ─── ROW 6: OPTIONS SUMMARY (HIDDEN WHEN EMPTY) ───
       {
         name: "options",
         label: "Options",
+        header: null,
         editable: false,
         hideIfEmpty: true,
         cols: 4,
@@ -194,14 +210,12 @@ const rawTableSetup = {
         hideIfEmpty: true,
         cols: 8,
       },
-
-      // ─── TABLE COLUMN & FILTER ONLY (SHOWN IN DIALOG TITLE) ───
       {
         name: "dataset",
         label: "Dataset",
         shortLabel: "Dataset",
         type: "select",
-        header: "start",
+        header: null,
         editable: false,
         visible: false,
         options: "fromURL",
@@ -231,7 +245,7 @@ const rawTableSetup = {
       "helperText",
       "options",
     ],
-    sortby: ["dataset", "order"],
+    sortby: ["dataset"],
   },
 
   // ─── /config/tables (TableConfig • key: tableConfig) ───
@@ -239,18 +253,29 @@ const rawTableSetup = {
     urlRoot: "/api/config",
     title: "Table & Filter Config",
     fields: [
-      // ─── ROW 1: LABELS & INPUT TYPE (NAME SHOWN IN DIALOG TITLE) ───
+      // ─── TABLE COLUMNS (INLINE EDITABLE + DRAG REORDER) ───
       {
-        name: "name",
-        label: "Field Name",
-        shortLabel: "Name",
-        editable: false,
+        name: "tableOrder",
+        label: "Column #",
+        shortLabel: "#",
+        type: "number",
+        header: "center",
+        tableOrder: 1,
+        min: 1,
+        searchable: false,
+        cols: 4,
       },
-      { name: "label", label: "Label", cols: 4 },
+      {
+        name: "label",
+        label: "Label",
+        tableOrder: 2,
+        cols: 4,
+      },
       {
         name: "shortLabel",
         label: "Short Label",
         shortLabel: "Short",
+        tableOrder: 3,
         cols: 4,
       },
       {
@@ -259,22 +284,12 @@ const rawTableSetup = {
         shortLabel: "Type",
         type: "select",
         header: "start",
+        tableOrder: 4,
         options: FIELD_TYPE_OPTIONS,
         optVal: "value",
         optTxt: "title",
         isFilter: true,
         filterCol: "type",
-        cols: 4,
-      },
-
-      // ─── ROW 2: COLUMN ORDER, ALIGNMENT & TRUNCATION ───
-      {
-        name: "tableOrder",
-        label: "Column #",
-        shortLabel: "#",
-        type: "number",
-        min: 1,
-        searchable: false,
         cols: 4,
       },
       {
@@ -283,6 +298,7 @@ const rawTableSetup = {
         shortLabel: "Align",
         type: "select",
         header: "center",
+        tableOrder: 5,
         options: [
           { value: "start", title: "Start (Left)" },
           { value: "center", title: "Center" },
@@ -300,15 +316,15 @@ const rawTableSetup = {
         type: "number",
         min: 0,
         header: "center",
+        tableOrder: 6,
         cols: 4,
       },
-
-      // ─── ROW 3: BOOLEAN SWITCHES ───
       {
         name: "searchable",
         label: "Searchable",
         shortLabel: "Search",
         type: "boolean",
+        tableOrder: 7,
         cols: 6,
       },
       {
@@ -316,32 +332,50 @@ const rawTableSetup = {
         label: "Filter?",
         shortLabel: "Filter",
         type: "boolean",
+        tableOrder: 8,
         cols: 6,
       },
 
-      // ─── ROW 4: FILTER & OPTION MAPPING ───
-      { name: "filterCol", label: "Filter Col", cols: 6 },
-      { name: "groupBy", label: "Group By", cols: 6 },
+      // ─── DIALOG / FILTER ONLY (HIDDEN FROM TABLE) ───
+      {
+        name: "name",
+        label: "Field Name",
+        shortLabel: "Name",
+        header: null,
+        editable: false,
+      },
+      {
+        name: "filterCol",
+        label: "Filter Col",
+        header: null,
+        cols: 6,
+      },
+      {
+        name: "groupBy",
+        label: "Group By",
+        header: null,
+        cols: 6,
+      },
       {
         name: "optVal",
         label: "Option Value Key",
         shortLabel: "Opt Val",
+        header: null,
         cols: 6,
       },
       {
         name: "optTxt",
         label: "Option Text Key",
         shortLabel: "Opt Txt",
+        header: null,
         cols: 6,
       },
-
-      // ─── TABLE COLUMN & FILTER ONLY (SHOWN IN DIALOG TITLE) ───
       {
         name: "dataset",
         label: "Dataset",
         shortLabel: "Dataset",
         type: "select",
-        header: "start",
+        header: null,
         editable: false,
         visible: false,
         options: "fromURL",
@@ -370,7 +404,7 @@ const rawTableSetup = {
       "optTxt",
       "groupBy",
     ],
-    sortby: ["dataset", "tableOrder"],
+    sortby: ["dataset"],
   },
 
   // ─── /consortia (Consortia • key: consortia) ───
@@ -1297,6 +1331,7 @@ const rawTableSetup = {
     sortby: "created",
   },
 
+  // ─── /institutions/groups (InstitutionGroupsTable • key: groups) ───
   // ─── /institutions/groups (InstitutionGroupsTable • key: groups) ───
   groups: {
     urlRoot: "/api/groups",
@@ -2599,7 +2634,6 @@ export const tableSetup = Object.keys(rawTableSetup).reduce(
   },
   {},
 );
-
 export function buildConfigRows(mode = "all") {
   const rows = [];
   let rowId = 1;
@@ -2628,14 +2662,31 @@ export function buildConfigRows(mode = "all") {
   };
 
   Object.entries(tableSetup).forEach(([dsKey, ds]) => {
-    if (dsKey === "tableConfig" || dsKey === "formConfig") return;
-    ds.fields.forEach((fld, idx) => {
-      const isFormField = fld.visible !== false || fld.editable !== false;
-      const isTableOrFilterField = fld.header !== null || fld.isFilter === true;
+    const orderedFields = ds.fields
+      .map((fld, idx) => ({ fld, idx }))
+      .sort((a, b) => {
+        const aVis =
+          mode === "tableConfig"
+            ? a.fld.header !== null || a.fld.isFilter === true
+            : a.fld.visible !== false;
+        const bVis =
+          mode === "tableConfig"
+            ? b.fld.header !== null || b.fld.isFilter === true
+            : b.fld.visible !== false;
+        if (aVis !== bVis) return aVis ? -1 : 1;
 
-      if (mode === "formConfig" && !isFormField) return;
-      if (mode === "tableConfig" && !isTableOrFilterField) return;
+        const aPos =
+          mode === "tableConfig"
+            ? Number(a.fld.tableOrder ?? a.fld.order ?? a.idx + 1)
+            : Number(a.fld.order ?? a.idx + 1);
+        const bPos =
+          mode === "tableConfig"
+            ? Number(b.fld.tableOrder ?? b.fld.order ?? b.idx + 1)
+            : Number(b.fld.order ?? b.idx + 1);
+        return aPos - bPos || a.idx - b.idx;
+      });
 
+    orderedFields.forEach(({ fld, idx }) => {
       const isDefault = (key) => !fld._explicitKeys?.has(key);
       const defaultKeys = [
         "type",

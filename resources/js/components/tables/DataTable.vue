@@ -16,6 +16,8 @@ import { useHarvestDownload } from '@/composables/useHarvestDownload.js';
 import { useDataTableHelpers } from '@/composables/table/useDataTableHelpers.js';
 import { useTableHeaders } from '@/composables/table/useTableHeaders.js';
 import { useTableSelection } from '@/composables/table/useTableSelection.js';
+import { useSchemaConfigEditor } from '@/composables/table/useSchemaConfigEditor.js';
+
 
 // Components
 import CredentialTestDialog from '@/components/dialogs/CredentialTestDialog.vue';
@@ -84,6 +86,7 @@ const props = defineProps({
   truncated: { type: Boolean, required: true },
   selectableRows: { type: Boolean, required: true },
 });
+
 
 const currentPage = ref(1);
 const itemsPerPage = ref(10);
@@ -166,6 +169,52 @@ const {
 const booleanHeaders = computed(() =>
   props.headers.filter((h) => h.type === 'boolean')
 );
+
+const {
+  isSchemaConfig,
+  canDragReorder,
+  positionKey,
+  draggedId,
+  dragOverId,
+  editingCell,
+  editingDraft,
+  getFieldOptions,
+  saveInlinePatch,
+  toggleInlineBoolean,
+  startInlineEdit,
+  cancelInlineEdit,
+  commitInlineEdit,
+  onDragStart,
+  onDragOver,
+  onDragLeave,
+  onDrop,
+} = useSchemaConfigEditor({
+  dataset: toRef(props, 'dataset'),
+  items: filteredItems,
+  headers: computedHeaders,
+});
+
+function getConfigRowProps({ item }) {
+  if (!canDragReorder.value) return {};
+  return {
+    draggable: true,
+    class: [
+      'cursor-grab',
+      dragOverId.value === item.id ? 'bg-primary-lighten-4' : '',
+      draggedId.value === item.id ? 'opacity-50' : '',
+    ].filter(Boolean).join(' '),
+    onDragstart: (e) => onDragStart(item, e),
+    onDragover: (e) => {
+      e.preventDefault();
+      onDragOver(item);
+    },
+    onDragleave: () => onDragLeave(item),
+    onDrop: (e) => {
+      e.preventDefault();
+      onDrop(item, filteredItems.value);
+    },
+  };
+}
 
 
 function handleCredentialTest(item) {
@@ -272,14 +321,13 @@ function closeErrorDialog() {
     <v-data-table v-model:page="currentPage" v-model:items-per-page="itemsPerPage" v-model:sort-by="sortBy"
       :density="['tableConfig', 'formConfig'].includes(props.dataset) ? 'compact' : 'comfortable'"
       :headers="computedHeaders" :header-props="{ class: `bg-${props.loadingColor} text-white` }" :items="filteredItems"
-      item-key="id" item-value="id" :loading="props.isLoading ? props.loadingColor : false"
-      :custom-key-sort="customKeySort"
-      :class="[
+      :row-props="getConfigRowProps" item-key="id" item-value="id"
+      :loading="props.isLoading ? props.loadingColor : false" :custom-key-sort="customKeySort" :class="[
         'elevation-4 bg-surface rounded-lg overflow-hidden',
         ['tableConfig', 'formConfig'].includes(props.dataset) ? 'd-inline-block' : '',
-      ]"
-      :style="['tableConfig', 'formConfig'].includes(props.dataset) ? 'width: auto; max-width: 100%;' : ''"
+      ]" :style="['tableConfig', 'formConfig'].includes(props.dataset) ? 'width: auto; max-width: 100%;' : ''"
       @update:current-items="currentPageItems = $event.map((e) => e?.raw ?? e)">
+
 
       <template #loader="{ isActive }">
 
@@ -321,25 +369,15 @@ function closeErrorDialog() {
 
       <!-- 3. ACCESSIBILITY INPUT VALIDATOR LOOP -->
       <template v-for="field in ['customer_id', 'requestor_id', 'api_key']" :key="field" #[`item.${field}`]="{ item }">
-        <IconCell
-          v-if="item[field] === '-required-'"
-          icon="mdi-asterisk"
-          color-class="text-warning"
-          :label="$t('fields.required', 'Required')"
-        />
-        <IconCell
-          v-else-if="item[field] != null && String(item[field]).trim() !== ''"
+        <IconCell v-if="item[field] === '-required-'" icon="mdi-asterisk" color-class="text-warning"
+          :label="$t('fields.required', 'Required')" />
+        <IconCell v-else-if="item[field] != null && String(item[field]).trim() !== ''"
           :icon="copiedCell === `${item.id}-${field}` ? 'mdi-check' : 'mdi-key-chain'"
-          :color-class="copiedCell === `${item.id}-${field}` ? 'text-primary' : 'text-success'"
-          :size="24"
-          clickable
-          :label="
-            copiedCell === `${item.id}-${field}`
-              ? $t('common.copied', 'Copied!')
-              : `${$t(`fields.${field}`)}: ${item[field]} (${$t('common.click_to_copy', 'Click to copy')})`
-          "
-          @click="copyCellValue(`${item.id}-${field}`, item[field])"
-        />
+          :color-class="copiedCell === `${item.id}-${field}` ? 'text-primary' : 'text-success'" :size="24" clickable
+          :label="copiedCell === `${item.id}-${field}`
+            ? $t('common.copied', 'Copied!')
+            : `${$t(`fields.${field}`)}: ${item[field]} (${$t('common.click_to_copy', 'Click to copy')})`
+            " @click="copyCellValue(`${item.id}-${field}`, item[field])" />
         <span v-else class="text-medium-emphasis">&mdash;</span>
       </template>
 
@@ -367,34 +405,130 @@ function closeErrorDialog() {
         <span v-if="value" :title="formatDateTimeTooltip(value)">{{ formatDateDisplay(value) }}</span>
       </template>
 
-      <!-- Dynamic Boolean Interceptor Loop -->
-      <template v-for="header in booleanHeaders" :key="header.key" #[`item.${header.key}`]="{ item, value }">
-        <IconCell v-if="value === 'true' || value === true" icon="mdi-check-circle"
-          :color-class="isConfigDefault(item, header.key) ? 'text-disabled' : 'text-success'" label="true" />
-        <IconCell v-else-if="value === 'false' || value === false" icon="mdi-close-circle-outline"
-          :color-class="isConfigDefault(item, header.key) ? 'text-disabled' : 'text-medium-emphasis'" label="false" />
+      <!-- Drag-and-Drop Position Cell (formConfig & tableConfig) -->
+      <template v-for="posCol in ['order', 'tableOrder']" :key="posCol" #[`item.${posCol}`]="{ item, value }">
+        <div :draggable="canDragReorder" class="d-inline-flex align-center ga-1 px-1 rounded select-none" :class="{
+          'cursor-grab': canDragReorder,
+          'bg-primary-lighten-4': dragOverId === item.id,
+          'opacity-50': draggedId === item.id,
+        }" @dragstart="onDragStart(item, $event)" @dragover.prevent="onDragOver(item)" @dragleave="onDragLeave(item)"
+          @drop.prevent="onDrop(item, filteredItems)">
+          <v-icon v-if="canDragReorder" icon="mdi-drag-vertical" size="16" class="text-medium-emphasis" />
+          <span>{{ value }}</span>
+        </div>
       </template>
 
+      <!-- Inline Type Dropdown (formConfig & tableConfig) -->
+      <template #item.type="{ item, value }">
+        <template v-if="isSchemaConfig">
+          <v-select v-if="editingCell?.id === item.id && editingCell?.key === 'type'" :model-value="value"
+            :items="getFieldOptions('type')" item-title="title" item-value="value" density="compact" variant="plain"
+            hide-details autofocus menu style="min-width: 135px;"
+            @update:modelValue="(v) => { cancelInlineEdit(); if (v) saveInlinePatch(item, 'type', v); }"
+            @blur="cancelInlineEdit" />
+          <span v-else class="cursor-pointer" :class="{ 'text-disabled font-italic': isConfigDefault(item, 'type') }"
+            title="Click to change type" @click="startInlineEdit(item, 'type')">
+            {{ value }}
+          </span>
+        </template>
+        <span v-else>{{ value }}</span>
+      </template>
+
+      <!-- Inline Stacked-Caret Stepper for Cols (formConfig) -->
+      <template #item.cols="{ item, value }">
+        <div v-if="isSchemaConfig" class="d-inline-flex align-center ga-1">
+          <span class="font-weight-medium text-center" style="min-width: 20px;"
+            :class="{ 'text-disabled font-italic': isConfigDefault(item, 'cols') }">
+            {{ value || 12 }}
+          </span>
+          <div class="d-flex flex-column" style="line-height: 1;">
+            <v-btn icon="mdi-chevron-up" size="x-small" variant="text" density="compact"
+              :disabled="Number(value || 12) >= 12" style="height: 14px; width: 18px;" aria-label="Increase columns"
+              @click.stop="saveInlinePatch(item, 'cols', Math.min(12, Number(value || 12) + 1))" />
+            <v-btn icon="mdi-chevron-down" size="x-small" variant="text" density="compact"
+              :disabled="Number(value || 12) <= 1" style="height: 14px; width: 18px;" aria-label="Decrease columns"
+              @click.stop="saveInlinePatch(item, 'cols', Math.max(1, Number(value || 12) - 1))" />
+          </div>
+        </div>
+        <span v-else>{{ value }}</span>
+      </template>
+
+      <!-- Inline Stacked-Caret Stepper for Truncate (tableConfig) -->
+      <template #item.truncate="{ item, value }">
+        <div v-if="isSchemaConfig" class="d-inline-flex align-center ga-1">
+          <span class="font-weight-medium text-center" style="min-width: 24px;"
+            :class="{ 'text-disabled font-italic': isConfigDefault(item, 'truncate') }">
+            {{ Number(value || 0) > 0 ? value : '—' }}
+          </span>
+          <div class="d-flex flex-column" style="line-height: 1;">
+            <v-btn icon="mdi-chevron-up" size="x-small" variant="text" density="compact"
+              style="height: 14px; width: 18px;" aria-label="Increase truncate length"
+              @click.stop="saveInlinePatch(item, 'truncate', Math.max(0, Number(value || 0)) + 5)" />
+            <v-btn icon="mdi-chevron-down" size="x-small" variant="text" density="compact"
+              :disabled="Number(value || 0) <= 0" style="height: 14px; width: 18px;"
+              aria-label="Decrease truncate length"
+              @click.stop="saveInlinePatch(item, 'truncate', Math.max(0, Number(value || 0) - 5))" />
+          </div>
+        </div>
+        <span v-else>{{ value }}</span>
+      </template>
+
+
+      <!-- Inline Short Text (shortLabel) -->
+      <template #item.shortLabel="{ item, value }">
+        <template v-if="isSchemaConfig">
+          <v-text-field v-if="editingCell?.id === item.id && editingCell?.key === 'shortLabel'" v-model="editingDraft"
+            type="text" density="compact" variant="underlined" hide-details autofocus style="width: 110px;"
+            @keyup.enter="commitInlineEdit(item, 'shortLabel')" @keyup.esc="cancelInlineEdit"
+            @blur="commitInlineEdit(item, 'shortLabel')" />
+          <span v-else class="cursor-pointer d-inline-block px-1"
+            :class="{ 'text-disabled font-italic': isConfigDefault(item, 'shortLabel') }"
+            @click="startInlineEdit(item, 'shortLabel')">
+            {{ value !== '' && value !== null && value !== undefined ? value : '—' }}
+          </span>
+        </template>
+        <span v-else>{{ value }}</span>
+      </template>
+
+
+      <!-- Dynamic Boolean Interceptor Loop (Live Switch in Schema Config) -->
+      <template v-for="header in booleanHeaders" :key="header.key" #[`item.${header.key}`]="{ item, value }">
+        <div v-if="isSchemaConfig" class="d-inline-flex align-center justify-center">
+          <v-switch :model-value="value === 'true' || value === true || value === 'Add' || value === 'Edit'"
+            color="primary" density="compact" hide-details @update:modelValue="toggleInlineBoolean(item, header.key)" />
+        </div>
+        <template v-else>
+          <IconCell v-if="value === 'true' || value === true" icon="mdi-check-circle" color-class="text-success"
+            label="true" />
+          <IconCell v-else-if="value === 'false' || value === false" icon="mdi-close-circle-outline"
+            color-class="text-medium-emphasis" label="false" />
+        </template>
+      </template>
+
+      <!-- Inline Alignment Dropdown (tableConfig) -->
       <template #item.header="{ item, value }">
-        <IconCell v-if="props.dataset === 'tableConfig'" :icon="HEADER_ALIGN_ICONS[value] || 'mdi-eye-off-outline'"
-          :color-class="isConfigDefault(item, 'header') ? 'text-disabled' : 'text-primary'"
-          :label="value || 'hidden'" />
+        <template v-if="props.dataset === 'tableConfig'">
+          <v-select v-if="editingCell?.id === item.id && editingCell?.key === 'header'" :model-value="value || null"
+            :items="getFieldOptions('header')" item-title="title" item-value="value" density="compact" variant="plain"
+            hide-details autofocus menu style="min-width: 115px;"
+            @update:modelValue="(v) => { cancelInlineEdit(); saveInlinePatch(item, 'header', v ?? ''); }"
+            @blur="cancelInlineEdit" />
+          <span v-else class="cursor-pointer" @click="startInlineEdit(item, 'header')">
+            <IconCell :icon="HEADER_ALIGN_ICONS[value] || 'mdi-eye-off-outline'"
+              :color-class="isConfigDefault(item, 'header') ? 'text-disabled' : 'text-primary'"
+              :label="value || 'hidden'" />
+          </span>
+        </template>
         <span v-else>{{ value }}</span>
       </template>
 
       <!-- Dynamic Truncated Interceptor Loop -->
-      <template v-for="header in truncatedHeaders" :key="header.key" #[`item.${header.key}`]="{ item, value }">
+      <template v-for="header in truncatedHeaders.filter(
+        (h) => !['cols', 'type', 'header', 'truncate', 'shortLabel', 'order', 'tableOrder', 'breakBefore', 'visible', 'editable', 'required', 'searchable', 'isFilter'].includes(h.key)
+      )" :key="header.key" #[`item.${header.key}`]="{ item, value }">
         <IconCell v-if="value === '-required-'" icon="mdi-asterisk" color-class="text-warning"
           :label="$t('fields.required', 'Required')" />
-        <IconCell
-          v-else-if="['tableConfig', 'formConfig'].includes(props.dataset) && (value === 'true' || value === true)"
-          icon="mdi-check-circle" :color-class="isConfigDefault(item, header.key) ? 'text-disabled' : 'text-success'"
-          label="true" />
-        <IconCell
-          v-else-if="['tableConfig', 'formConfig'].includes(props.dataset) && (value === 'false' || value === false)"
-          icon="mdi-close-circle-outline"
-          :color-class="isConfigDefault(item, header.key) ? 'text-disabled' : 'text-medium-emphasis'" label="false" />
-        <span v-else :title="value"
+        <span v-else :title="String(value ?? '').length > Number(header.truncate) ? value : undefined"
           :class="{ 'text-disabled font-italic': isInactiveCell(item, header.key) || isConfigDefault(item, header.key) }">
           {{ formatTruncatedDisplay(value, header.truncate) }}
         </span>
