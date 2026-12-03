@@ -90,6 +90,7 @@ const mainFields = computed(() =>
   m_schema.fields.filter((f) => f.name !== 'status')
 );
 
+
 const statusField = computed(() =>
   m_schema.fields.find((f) => f.name === 'status') || null
 );
@@ -534,25 +535,6 @@ onUnmounted(() => {
 
         </template>
 
-        <!-- Bottom Status Switch -->
-        <v-col v-if="showBottomStatus" cols="12" class="pt-2">
-          <v-switch
-            v-if="canEditStatus"
-            :model-value="isStatusActive"
-            :label="`${statusField.label}: ${isStatusActive ? $t('status.active', 'Active') : $t('status.inactive', 'Inactive')}`"
-            color="success"
-            class="px-0"
-            style="transform-origin: left center;"
-            hide-details
-            @update:modelValue="toggleBottomStatus"
-          />
-          <div v-else class="text-body-2">
-            <strong>{{ statusField.label }}:</strong>
-            <span class="ms-1 text-medium-emphasis">{{ formValues.status }}</span>
-          </div>
-        </v-col>
-
-
         <!-- Form Status Alerts -->
         <v-col v-if="
           dialog_success ||
@@ -569,14 +551,28 @@ onUnmounted(() => {
         </v-col>
       </v-row>
 
+
       <!-- Footer Actions Teleported into BaseDialogLayout -->
       <Teleport v-if="dialogFooterTarget" :to="dialogFooterTarget">
-        <v-btn color="primary" variant="flat" @click="submitForm">
-          {{ $t('common.save') }}
-        </v-btn>
-        <v-btn variant="text" @click="emit('cancel')">
-          {{ $t('common.cancel') }}
-        </v-btn>
+        <div v-if="showBottomStatus" class="d-flex align-center">
+          <v-switch v-if="canEditStatus" :model-value="isStatusActive"
+            :label="`${statusField.label}: ${isStatusActive ? $t('status.active', 'Active') : $t('status.inactive', 'Inactive')}`"
+            color="success" class="px-0" style="transform-origin: left center;" hide-details
+            @update:modelValue="toggleBottomStatus" />
+          <div v-else class="text-body-2">
+            <strong>{{ statusField.label }}:</strong>
+            <span class="ms-1 text-medium-emphasis">{{ formValues.status }}</span>
+          </div>
+        </div>
+
+        <div class="d-flex align-center ga-2 ms-auto">
+          <v-btn color="primary" variant="flat" @click="submitForm">
+            {{ $t('common.save') }}
+          </v-btn>
+          <v-btn variant="text" @click="emit('cancel')">
+            {{ $t('common.cancel') }}
+          </v-btn>
+        </div>
       </Teleport>
 
       <!-- Fallback inline actions if mounted outside BaseDialogLayout -->

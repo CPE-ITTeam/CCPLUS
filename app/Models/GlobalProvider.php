@@ -198,16 +198,18 @@ class GlobalProvider extends Model
                          ->orderBy('harvestlogs.created_at', 'DESC')->limit(1)->first();
     }
 
-    // Return an array of connected institution IDs
+    // Return an array of directly connected institution IDs (excluding group connections)
     public function connectedInstitutions()
     {
-        $all_ids = array();
-        foreach ($this->connections as $cnx) {
-            $cnx_inst_ids = $cnx->institutionIds();
-            $all_ids = array_unique(array_merge($all_ids, $cnx_inst_ids));
-        }
-        return $all_ids;
+        return $this->connections
+            ->whereNull('group_id')
+            ->whereNotNull('inst_id')
+            ->pluck('inst_id')
+            ->unique()
+            ->values()
+            ->toArray();
     }
+
 
     // Return an array of connected group IDs
     public function connectedGroups()
@@ -243,40 +245,44 @@ class GlobalProvider extends Model
         $limitGroups = ($consoAdmin) ? [] : auth()->user()->adminGroups();
         foreach ($this->global_masters as $mr) {
             $rec = array('conso' => false, 'insts' => [], 'groups' => [], 'requested' => false);
-            $rec['available'] = in_array($mr->id,$available);
+            $rec['available'] = in_array($mr->id, $available);
             // If report not available or not connected, update $reports and get next report type
-            if ( !$rec['available'] || $this->connections->count() == 0) {
+            if (!$rec['available'] || $this->connections->count() == 0) {
                 $reports[$mr->name] = $rec;
                 continue;
             }
-            // Set conso flag if the report is enabled conso-wide
-            $consoWide = $this->connections->where('inst_id',1)->first();
+            // Set conso flag only if the report is enabled conso-wide (inst_id = 1 AND group_id IS NULL)
+            $consoWide = $this->connections->where('inst_id', 1)->whereNull('group_id')->first();
             if ($consoWide) {
-                $rec['conso'] = !is_null($consoWide->reports->where('id',$mr->id)->first());
+                $rec['conso'] = !is_null($consoWide->reports->where('id', $mr->id)->first());
             }
-            // Build role-sensitive, scoped report assignments from all connection that are either
-            // not conso-wide or for a specific $inst (used for credentials)
-            $connections = (is_null($inst)) ? $this->connections->where('inst_id','<>',1)
-                                            : $this->connections->where('inst_id',$inst);
+            // Build role-sensitive, scoped report assignments from group connections or institution connections
+            $connections = (is_null($inst))
+                ? $this->connections->filter(fn ($c) => !is_null($c->group_id) || $c->inst_id != 1)
+                : $this->connections->where('inst_id', $inst)->whereNull('group_id');
+
             foreach ($connections as $cnx) {
-                $rpt = $cnx->reports->where('id',$mr->id)->first();
+                $rpt = $cnx->reports->where('id', $mr->id)->first();
                 if ($rpt && !$rec['conso']) {
-                    if (!is_null($cnx->inst_id) && ($consoAdmin || in_array($cnx->inst_id,$limitInsts))) {
-                        if ( !in_array($cnx->inst_id,$rec['insts']) ) {
-                            $rec['insts'][] = $cnx->inst_id;
+                    if (!is_null($cnx->group_id)) {
+                        if ($consoAdmin || in_array($cnx->group_id, $limitGroups)) {
+                            if (!in_array($cnx->group_id, $rec['groups'])) {
+                                $rec['groups'][] = $cnx->group_id;
+                            }
                         }
-                    } else if (!is_null($cnx->group_id) && ($consoAdmin || in_array($cnx->group_id,$limitGroups))) {
-                        if ( !in_array($cnx->group_id,$rec['groups']) ) {
-                            $rec['groups'][] = $cnx->group_id;
+                    } elseif (!is_null($cnx->inst_id) && ($consoAdmin || in_array($cnx->inst_id, $limitInsts))) {
+                        if (!in_array($cnx->inst_id, $rec['insts'])) {
+                            $rec['insts'][] = $cnx->inst_id;
                         }
                     }
                 }
             }
-            $rec['requested'] = (count($rec['insts'])>0);   // set it, was initialized false
+            $rec['requested'] = (count($rec['insts']) + count($rec['groups'])) > 0;
             $reports[$mr->name] = $rec;
         }
         return $reports;
     }
+
 
     /* Update connection report assignments 
      *  @param  Array   conso_ids : report ID's

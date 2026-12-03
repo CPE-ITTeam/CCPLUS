@@ -23,31 +23,36 @@ const isTeleportReady = ref(false);
 
 const formRef = ref(null);
 const consoEnabled = ref(false);
-const useInstGroups = ref(false);
+const useInstGroups = ref(true);
 const selectedInstIds = ref([]);
 const selectedGroupIds = ref([]);
 const reportOptions = ref([]);
 const selectedPlatform = ref(null);
-const selectedReport = ref('');
+const selectedReports = ref([]);
 const mutableItem = { ...props.item, flags: { ...props.item.flags } };
 
 const instOptions = computed(() =>
   (props.options.institutions || []).filter((inst) => inst.id > 1)
 );
 const groupOptions = computed(() => props.options.groups || []);
-const requiredRule = (v) => !!v || t('validation.field_required');
+const hasGroups = computed(() => groupOptions.value.length > 0);
+
+const requiredRule = (v) =>
+  (Array.isArray(v) ? v.length > 0 : !!v) || t('validation.field_required');
 
 const isReportDisabled = computed(
   () => !selectedPlatform.value || reportOptions.value.length === 0
 );
 const isScopeDisabled = computed(
-  () => props.item.type === 'Add' && !selectedReport.value
+  () => props.item.type === 'Add' && selectedReports.value.length === 0
 );
 
 function onConsoSwitchChange(enabled) {
   if (enabled) {
     selectedInstIds.value = [];
     selectedGroupIds.value = [];
+  } else {
+    useInstGroups.value = hasGroups.value;
   }
 }
 
@@ -62,10 +67,10 @@ function onScopeModeChange(isGroups) {
 function resetForm() {
   if (props.item.type === 'Add') {
     consoEnabled.value = false;
-    useInstGroups.value = false;
+    useInstGroups.value = hasGroups.value;
     selectedInstIds.value = [];
     selectedGroupIds.value = [];
-    selectedReport.value = '';
+    selectedReports.value = [];
     selectedPlatform.value = null;
     reportOptions.value = [];
     return;
@@ -73,19 +78,26 @@ function resetForm() {
 
   consoEnabled.value = Boolean(props.item.flags?.conso);
   if (consoEnabled.value) {
-    useInstGroups.value = false;
+    useInstGroups.value = hasGroups.value;
     selectedInstIds.value = [];
     selectedGroupIds.value = [];
   } else {
     selectedInstIds.value = [...(props.item.flags?.insts || [])];
     selectedGroupIds.value = [...(props.item.flags?.groups || [])];
-    useInstGroups.value = selectedGroupIds.value.length > 0 && selectedInstIds.value.length === 0;
+    if (selectedGroupIds.value.length > 0) {
+      useInstGroups.value = true;
+    } else if (selectedInstIds.value.length > 0) {
+      useInstGroups.value = false;
+    } else {
+      useInstGroups.value = hasGroups.value;
+    }
   }
 }
 
 function updatePlatform(plat) {
-  selectedReport.value = '';
+  selectedReports.value = [];
   mutableItem.rept = '';
+  mutableItem.repts = [];
   if (!plat) {
     reportOptions.value = [];
     return;
@@ -98,15 +110,19 @@ function updatePlatform(plat) {
     : [];
 }
 
-function updateReport(name) {
-  if (!name || !selectedPlatform.value) return;
-  mutableItem.rept = name;
+function updateReports(names) {
+  const list = Array.isArray(names) ? names : names ? [names] : [];
+  mutableItem.repts = list;
+  mutableItem.rept = list[0] || '';
 
+  if (list.length !== 1 || !selectedPlatform.value) return;
+
+  const name = list[0];
   const instKey = `${name.toLowerCase()}_insts`;
   const platInsts = selectedPlatform.value[instKey] || [];
   if (platInsts.includes(1)) {
     consoEnabled.value = true;
-    useInstGroups.value = false;
+    useInstGroups.value = hasGroups.value;
     selectedInstIds.value = [];
     selectedGroupIds.value = [];
     return;
@@ -123,7 +139,13 @@ function updateReport(name) {
     .filter((grp) => platGroups.includes(grp.id))
     .map((grp) => grp.id);
 
-  useInstGroups.value = selectedGroupIds.value.length > 0 && selectedInstIds.value.length === 0;
+  if (selectedGroupIds.value.length > 0) {
+    useInstGroups.value = true;
+  } else if (selectedInstIds.value.length > 0) {
+    useInstGroups.value = false;
+  } else {
+    useInstGroups.value = hasGroups.value;
+  }
 }
 
 async function submitForm() {
@@ -158,6 +180,8 @@ onBeforeUnmount(() => {
         v-model="consoEnabled"
         :label="$t('connections.enable_for_consortium')"
         color="primary"
+        class="px-0"
+        hide-details
         @update:model-value="onConsoSwitchChange"
       />
 
@@ -175,12 +199,15 @@ onBeforeUnmount(() => {
 
       <v-select
         v-if="props.item.type === 'Add'"
-        v-model="selectedReport"
+        v-model="selectedReports"
         :items="reportOptions"
         :label="$t('connections.report_to_connect')"
         :disabled="isReportDisabled"
         :rules="[requiredRule]"
-        @update:model-value="updateReport"
+        multiple
+        chips
+        closable-chips
+        @update:model-value="updateReports"
       />
 
       <template v-if="!consoEnabled">
@@ -188,7 +215,7 @@ onBeforeUnmount(() => {
           v-if="instOptions.length > 0 && groupOptions.length > 0"
           v-model="useInstGroups"
           :disabled="isScopeDisabled"
-          class="mb-n2"
+          class="px-0 mb-n2"
           @update:model-value="onScopeModeChange"
         />
 
@@ -208,6 +235,7 @@ onBeforeUnmount(() => {
           :items="groupOptions"
           :label="$t('connections.enable_groups')"
           :disabled="isScopeDisabled"
+          group-by="type_name"
           item-title="name"
           item-value="id"
         />

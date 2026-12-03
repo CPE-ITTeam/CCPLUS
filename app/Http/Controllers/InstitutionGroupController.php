@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Institution;
 use App\Models\InstitutionGroup;
 use App\Models\InstitutionType;
+use App\Services\CredentialStubber;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 
@@ -47,7 +48,7 @@ class InstitutionGroupController extends BaseController
             }
         }
 
-        $all_institutions = Institution::when(count($limit_insts) > 0, fn ($qry) => $qry->whereIn('id', $limit_insts))
+        $all_institutions = Institution::when(count($limit_insts) > 0, fn($qry) => $qry->whereIn('id', $limit_insts))
             ->orderBy('name', 'ASC')
             ->get(['id', 'name', 'type_id']);
 
@@ -89,7 +90,7 @@ class InstitutionGroupController extends BaseController
         ]);
         $input = $request->all();
 
-        $type_id = $input['type'] ?? null;
+        $type_id = $input['types'] ?? $input['type'] ?? null;
         $user_id = $thisUser->isConsoAdmin() ? null : $thisUser->id;
 
         if (InstitutionGroup::where('user_id', $user_id)->where('name', $input['name'])->exists()) {
@@ -104,16 +105,16 @@ class InstitutionGroupController extends BaseController
         $group->load('typeRestriction');
 
         $all_insts = Institution::orderBy('name', 'ASC')
-            ->when(!is_null($type_id), fn ($q) => $q->where('type_id', $type_id))
+            ->when(!is_null($type_id), fn($q) => $q->where('type_id', $type_id))
             ->get(['id', 'name', 'type_id']);
-
         $new_members = [];
         if (isset($input['institutions'])) {
             foreach ($input['institutions'] as $inst) {
-                $institution = $all_insts->where('id', $inst['id'])->first();
+                $instId = is_array($inst) ? ($inst['id'] ?? null) : $inst;
+                $institution = $all_insts->where('id', $instId)->first();
                 if ($institution && $institution->canManage()) {
-                    $group->institutions()->attach($inst['id']);
-                    $new_members[] = $inst['id'];
+                    $group->institutions()->attach($institution->id);
+                    $new_members[] = $institution->id;
                 }
             }
             $group->load('institutions');
@@ -124,6 +125,7 @@ class InstitutionGroupController extends BaseController
         $group->count = count($new_members);
 
         if ($group->count > 0) {
+            CredentialStubber::syncForGroup($group);
             $newMembers = $all_insts->whereIn('id', $new_members);
             $newMembers->load('institutionGroups');
 
@@ -180,11 +182,13 @@ class InstitutionGroupController extends BaseController
                 return $this->respondError($ex->getMessage());
             }
         }
-
         $type_skip = 0;
-        if (isset($request->institutions) && count($request->institutions) > 0) {
+        if (isset($request->institutions) && is_array($request->institutions)) {
             $existing_inst_ids = $group->institutions()->pluck('institutions.id')->toArray();
-            $input_ids = array_column($request->institutions, 'id');
+            $input_ids = array_values(array_filter(array_map(
+                fn ($inst) => is_array($inst) ? ($inst['id'] ?? null) : $inst,
+                $request->institutions
+            )));
             $detach_ids = array_diff($existing_inst_ids, $input_ids);
             $attach_ids = array_diff($input_ids, $existing_inst_ids);
 
@@ -192,16 +196,20 @@ class InstitutionGroupController extends BaseController
                 $group->institutions()->detach($ii);
             }
 
-            foreach ($request->institutions as $inst) {
-                if (in_array($inst['id'], $attach_ids)) {
-                    if (!is_null($group->type_id) && $group->type_id != $inst['type_id']) {
-                        $type_skip++;
-                        continue;
-                    }
-                    $group->institutions()->attach($inst['id']);
+            $attachInsts = Institution::whereIn('id', $attach_ids)->get(['id', 'type_id']);
+            foreach ($attachInsts as $inst) {
+                if (!is_null($group->type_id) && $group->type_id != $inst->type_id) {
+                    $type_skip++;
+                    continue;
                 }
+                $group->institutions()->attach($inst->id);
+            }
+
+            if (!empty($attach_ids)) {
+                CredentialStubber::syncForGroup($group);
             }
         }
+
 
         $group->load('institutions:id,name,type_id', 'typeRestriction');
         $group->count = $group->institutions->count();
@@ -215,6 +223,7 @@ class InstitutionGroupController extends BaseController
 
         return $this->respondSuccess($msg, $group);
     }
+
 
     /**
      * Enforce authorization before BaseController deletes the group.
@@ -273,7 +282,7 @@ class InstitutionGroupController extends BaseController
                 : null;
 
             $byId = $_gid !== null ? $groups->where('id', $_gid)->first() : null;
-            $byName = $groups->first(fn ($g) => strcasecmp($g->name, $_name) === 0);
+            $byName = $groups->first(fn($g) => strcasecmp($g->name, $_name) === 0);
 
             if ($type === 'Additions & Updates' && !$byId && $byName) {
                 $num_skipped++;
@@ -337,6 +346,4 @@ class InstitutionGroupController extends BaseController
 
         return $this->respondSuccess($msg);
     }
-
-
 }

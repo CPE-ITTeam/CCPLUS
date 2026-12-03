@@ -7,11 +7,15 @@ use App\Models\GlobalProvider;
 use App\Models\Institution;
 use App\Models\InstitutionGroup;
 use App\Models\Report;
+use App\Services\CredentialStubber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 
 class ConnectionController extends BaseController
 {
+    /**
+     * Return provider connection data as JSON response.
+     */
     /**
      * Return provider connection data as JSON response.
      */
@@ -73,15 +77,26 @@ class ConnectionController extends BaseController
                 }
             }
 
+            $hasConso = false;
+            $hasGroup = false;
+            $hasInst  = false;
+
             $enabledReports = $global->enabledReports();
             foreach ($enabledReports as $name => $rpt) {
                 $prefix = strtolower($name);
                 if ($rpt['conso'] || in_array(1, $rpt['insts'])) {
                     $rec[$prefix . '_insts'] = array(1);
                     $rec[$prefix . '_groups'] = [];
+                    $hasConso = true;
                 } else {
                     $rec[$prefix . '_insts'] = $rpt['insts'];
                     $rec[$prefix . '_groups'] = $rpt['groups'];
+                    if (!empty($rpt['groups'])) {
+                        $hasGroup = true;
+                    }
+                    if (!empty($rpt['insts'])) {
+                        $hasInst = true;
+                    }
                 }
 
                 $rec[$name] = $rpt;
@@ -97,6 +112,12 @@ class ConnectionController extends BaseController
                 }
             }
 
+            $scopes = [];
+            if ($hasConso) $scopes[] = 'Conso';
+            if ($hasGroup) $scopes[] = 'Group';
+            if ($hasInst)  $scopes[] = 'Inst';
+            $rec['conso'] = implode(', ', $scopes);
+
             $connections[] = $rec;
         }
 
@@ -109,17 +130,31 @@ class ConnectionController extends BaseController
             $options['results'][] = ['result' => 'No Harvests'];
         }
 
+        $mapGroup = fn ($g) => [
+            'id'        => $g->id,
+            'name'      => $g->name,
+            'type_name' => $g->typeRestriction ? $g->typeRestriction->name : null,
+        ];
+
         if ($consoAdmin) {
-            $options['institutions'] = Institution::where('is_active', 1)->get(['id', 'name']);
-            $options['groups'] = InstitutionGroup::get(['id', 'name']);
+            $options['institutions'] = Institution::where('is_active', 1)->orderBy('name', 'ASC')->get(['id', 'name']);
+            $options['groups'] = InstitutionGroup::with('typeRestriction')->orderBy('name', 'ASC')->get()->map($mapGroup)->values();
         } else {
             $inst_ids = $thisUser->adminInsts();
-            $options['institutions'] = Institution::where('is_active', 1)->whereIn('id', $inst_ids)->get(['id', 'name']);
-            $options['groups'] = InstitutionGroup::whereIn('id', $groupIds)->get(['id', 'name']);
+            $options['institutions'] = Institution::where('is_active', 1)->whereIn('id', $inst_ids)->orderBy('name', 'ASC')->get(['id', 'name']);
+            $options['groups'] = InstitutionGroup::with('typeRestriction')->whereIn('id', $groupIds)->orderBy('name', 'ASC')->get()->map($mapGroup)->values();
         }
         $options['reports'] = Report::where('parent_id', 0)->orderBy('dorder', 'ASC')->get(['id', 'name']);
 
         return response()->json(['records' => $connections, 'options' => $options, 'result' => true], 200);
+    }
+
+    /**
+     * Store newly added report connections (delegates to access).
+     */
+    public function store(Request $request)
+    {
+        return $this->access($request);
     }
 
     /**
@@ -130,7 +165,7 @@ class ConnectionController extends BaseController
         $thisUser = auth()->user();
         $consoAdmin = $thisUser->isConsoAdmin();
 
-        $this->validate($request, ['id' => 'required', 'rept' => 'required', 'flags' => 'required']);
+        $this->validate($request, ['id' => 'required', 'flags' => 'required']);
         $input = $request->all();
 
         $flags = $input['flags'];
@@ -138,8 +173,18 @@ class ConnectionController extends BaseController
             return $this->respondError(__('connections.invalid_access_values'));
         }
 
-        $report = Report::where('name', $input['rept'])->first(['id', 'name']);
-        if (!$report) {
+        $reportNames = [];
+        if (!empty($input['repts']) && is_array($input['repts'])) {
+            $reportNames = $input['repts'];
+        } elseif (!empty($input['rept'])) {
+            $reportNames = is_array($input['rept']) ? $input['rept'] : [$input['rept']];
+        }
+        if (empty($reportNames)) {
+            return $this->respondError(__('connections.unknown_report'));
+        }
+
+        $reports = Report::whereIn('name', $reportNames)->get(['id', 'name']);
+        if ($reports->isEmpty()) {
             return $this->respondError(__('connections.unknown_report'));
         }
 
@@ -148,84 +193,99 @@ class ConnectionController extends BaseController
             return $this->respondError(__('connections.platform_ref_error'));
         }
 
-        $newCnx = ['global_id' => $gp->id, 'is_active' => $gp->is_active, 'inst_id' => null, 'group_id' => null];
-        $consoCnx = $gp->connections->where('inst_id', 1)->first();
+        $newCnx = ['global_id' => $gp->id, 'is_active' => $gp->is_active, 'inst_id' => 1, 'group_id' => null];
+        $consoCnx = $gp->connections->where('inst_id', 1)->whereNull('group_id')->first();
         $conso_ids = $consoCnx ? $consoCnx->reports->pluck('id')->toArray() : [];
         $adminInsts = $thisUser->adminInsts();
         $adminGroups = $thisUser->adminGroups();
 
-        if ($consoAdmin && $flags['conso']) {
-            if (!$consoCnx) {
-                $newCnx['inst_id'] = 1;
-                $consoCnx = Connection::create($newCnx);
-            }
-            if (!in_array($report->id, $conso_ids)) {
-                $consoCnx->reports()->attach($report->id);
-                $conso_ids = $consoCnx->reports->pluck('id')->toArray();
-            }
-            $gp->updateReports($conso_ids, 'detach');
+        foreach ($reports as $report) {
+            if ($consoAdmin && $flags['conso']) {
+                if (!$consoCnx) {
+                    $newCnx['inst_id'] = 1;
+                    $newCnx['group_id'] = null;
+                    $consoCnx = Connection::create($newCnx);
+                    $gp->connections->push($consoCnx);
+                }
+                if (!in_array($report->id, $conso_ids)) {
+                    $consoCnx->reports()->attach($report->id);
+                    $conso_ids[] = $report->id;
+                }
+                $gp->updateReports($conso_ids, 'detach');
 
-            $flags['insts'] = array(1);
-            $flags['groups'] = [];
-        } else {
-            foreach ($flags['insts'] as $inst) {
-                if ($consoAdmin || in_array($inst, $adminInsts)) {
-                    $cnx = $gp->connections->where('inst_id', $inst)->first();
-                    if (!$cnx) {
-                        $newCnx['inst_id'] = $inst;
-                        $cnx = Connection::create($newCnx);
+                $flags['insts'] = [1];
+                $flags['groups'] = [];
+            } else {
+                foreach ($flags['insts'] as $inst) {
+                    if ($consoAdmin || in_array($inst, $adminInsts)) {
+                        $cnx = $gp->connections->where('inst_id', $inst)->whereNull('group_id')->first();
+                        if (!$cnx) {
+                            $newCnx['inst_id'] = $inst;
+                            $newCnx['group_id'] = null;
+                            $cnx = Connection::create($newCnx);
+                            $gp->connections->push($cnx);
+                        }
+                        if (!in_array($report->id, $cnx->reports->pluck('id')->toArray())) {
+                            $cnx->reports()->attach($report->id);
+                        }
                     }
-                    if (!in_array($report->id, $cnx->reports->pluck('id')->toArray())) {
-                        $cnx->reports()->attach($report->id);
+                }
+
+                $newCnx['inst_id'] = 1;
+                foreach ($flags['groups'] as $group) {
+                    if ($consoAdmin || in_array($group, $adminGroups)) {
+                        $cnx = $gp->connections->where('group_id', $group)->first();
+                        if (!$cnx) {
+                            $newCnx['group_id'] = $group;
+                            $cnx = Connection::create($newCnx);
+                            $gp->connections->push($cnx);
+                        }
+                        if (!in_array($report->id, $cnx->reports->pluck('id')->toArray())) {
+                            $cnx->reports()->attach($report->id);
+                        }
                     }
                 }
             }
 
-            $newCnx['inst_id'] = null;
-            foreach ($flags['groups'] as $group) {
-                if ($consoAdmin || in_array($group, $adminGroups)) {
-                    $cnx = $gp->connections->where('group_id', $group)->first();
-                    if (!$cnx) {
-                        $newCnx['group_id'] = $group;
-                        $cnx = Connection::create($newCnx);
+            $current_insts = $gp->connectedInstitutions();
+            $current_groups = $gp->connectedGroups();
+            $del_insts = $consoAdmin ? array_diff($current_insts, $flags['insts']) : array_diff($adminInsts, $flags['insts']);
+            $del_groups = $consoAdmin ? array_diff($current_groups, $flags['groups']) : array_diff($adminGroups, $flags['groups']);
+
+            foreach ($gp->connections as $cnx) {
+                if (!$cnx->canManage()) {
+                    continue;
+                }
+                if (!is_null($cnx->group_id)) {
+                    if (in_array($cnx->group_id, $del_groups)) {
+                        $cnx->reports()->detach($report->id);
                     }
-                    if (!in_array($report->id, $cnx->reports->pluck('id')->toArray())) {
-                        $cnx->reports()->attach($report->id);
+                } elseif (!is_null($cnx->inst_id)) {
+                    if (in_array($cnx->inst_id, $del_insts)) {
+                        if ($cnx->inst_id == 1) {
+                            $gp->updateReports([$report->id], 'attach');
+                        }
+                        $cnx->reports()->detach($report->id);
                     }
+                }
+                if ($cnx->reports()->count() === 0) {
+                    $cnx->delete();
                 }
             }
         }
 
         $flags['requested'] = (!$flags['conso'] && (count($flags['insts']) + count($flags['groups'])) > 0);
 
-        $current_insts = $gp->connectedInstitutions();
-        $current_groups = $gp->connectedGroups();
-        $del_insts = $consoAdmin ? array_diff($current_insts, $flags['insts']) : array_diff($adminInsts, $flags['insts']);
-        $del_groups = $consoAdmin ? array_diff($current_groups, $flags['groups']) : array_diff($adminGroups, $flags['groups']);
-
-        foreach ($gp->connections as $cnx) {
-            if (!$cnx->canManage()) {
-                continue;
-            }
-            if (!is_null($cnx->inst_id)) {
-                if (in_array($cnx->inst_id, $del_insts)) {
-                    if ($cnx->inst_id == 1) {
-                        $gp->updateReports([$report->id], 'attach');
-                    }
-                    $cnx->reports()->detach($report->id);
-                }
-            } elseif (!is_null($cnx->group_id)) {
-                if (in_array($cnx->group_id, $del_groups)) {
-                    $cnx->reports()->detach($report->id);
-                }
-            }
-            if ($cnx->reports()->count() === 0) {
-                $cnx->delete();
-            }
-        }
+        CredentialStubber::syncForProvider(
+            $gp,
+            (bool) ($consoAdmin && $flags['conso']),
+            $flags['insts'] ?? [],
+            $flags['groups'] ?? []
+        );
 
         return $this->respondSuccess(__('connections.access_updated'), $flags);
     }
+
 
     /**
      * Remove connections to a given platform.
@@ -244,16 +304,18 @@ class ConnectionController extends BaseController
                 $num_deleted++;
             }
         }
-
         if ($num_deleted === 0) {
             return $this->respondError(__('connections.none_deleted'));
         }
+
+        CredentialStubber::cleanupIncompleteForProvider($platform);
 
         $msg = ($num_deleted === 1)
             ? __('connections.deleted_single')
             : __('connections.deleted_multiple', ['count' => $num_deleted]);
 
         return $this->respondSuccess($msg);
+
     }
 
     /**

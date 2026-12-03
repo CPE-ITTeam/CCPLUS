@@ -46,7 +46,7 @@ const meta = computed(() => {
     return { ...entry, clickable: props.toggleable ?? false };
   }
 
-  const { conso, available, requested } = props.modelValue;
+  const { conso, available, requested, groups } = props.modelValue;
 
   if (!available) {
     return { icon: 'mdi-minus', color: 'secondary', clickable: false };
@@ -57,6 +57,14 @@ const meta = computed(() => {
       icon: 'mdi-star-circle',
       color: authStore.is_conso_admin ? 'primary' : 'secondary',
       clickable: authStore.is_conso_admin,
+    };
+  }
+
+  if (Array.isArray(groups) && groups.length > 0) {
+    return {
+      icon: 'mdi-home-group',
+      color: can_admin.value ? 'primary' : 'secondary',
+      clickable: can_admin.value,
     };
   }
 
@@ -81,9 +89,12 @@ const tooltip = computed(() => {
     return entry?.labelKey ? t(entry.labelKey) : String(props.modelValue);
   }
 
-  const { conso, available, requested } = props.modelValue;
+  const { conso, available, requested, groups } = props.modelValue;
   if (!available) return t('status.unavailable');
   if (conso) return t('status.connected_consortium');
+  if (Array.isArray(groups) && groups.length > 0) {
+    return t('status.connected_groups', 'Connected for 1+ institution groups');
+  }
   if (requested) return t('status.connected_institutions');
   return t('status.click_to_request');
 });

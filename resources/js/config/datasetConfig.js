@@ -1471,17 +1471,6 @@ const rawTableSetup = {
         editableBy: ["ConsoAdmin", "ServerAdmin"],
         cols: 6,
       },
-      {
-        name: "creds",
-        get label() {
-          return t("fields.add_cred_placeholders");
-        },
-        type: "toggle",
-        options: ["Inactive", "Active"],
-        addValue: "Active",
-        visible: ["Add"],
-        cols: 6,
-      },
 
       // Row 2: Name & Local ID
       {
@@ -1577,7 +1566,7 @@ const rawTableSetup = {
       },
     ],
 
-    required: ["status", "name", "local_id", "type", "creds"],
+    required: ["status", "name", "local_id", "type"],
     bulkOptions: [
       "Set Active",
       "Set Inactive",
@@ -1750,11 +1739,9 @@ const rawTableSetup = {
       {
         name: "conso",
         get label() {
-          return t("fields.entire_consortium");
+          return t("fields.scope");
         },
-        type: "toggle",
-        options: ["Inactive", "Active"],
-        addValue: "Inactive",
+        editable: false,
       },
 
       // ─── TOOLBAR FILTERS ───
@@ -1795,6 +1782,7 @@ const rawTableSetup = {
     required: ["id"],
     static: [
       "id",
+      "conso",
       "results",
       "institutions",
       "groups",

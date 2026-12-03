@@ -7,6 +7,7 @@ use App\Models\Credential;
 use App\Models\Institution;
 use App\Models\InstitutionGroup;
 use App\Models\InstitutionType;
+use App\Services\CredentialStubber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -133,23 +134,7 @@ class InstitutionController extends BaseController
             $this->syncRelationIds($new_inst->institutionGroups(), $input['groups']);
         }
 
-        $stub = isset($input['creds']) && ($input['creds'] === 'Active' || $input['creds'] == 1 || $input['creds'] === true);
-        if ($stub) {
-            $connections = Connection::with('globalProv')->where('inst_id', 1)->where('is_active', 1)->get();
-            foreach ($connections as $cnx) {
-                if (!$cnx->globalProv || $cnx->globalProv->is_active == 0) {
-                    continue;
-                }
-                $credential = new Credential();
-                $credential->inst_id = $new_id;
-                $credential->prov_id = $cnx->prov_id;
-                foreach ($cnx->globalProv->connectionFields() as $fld) {
-                    $credential->{$fld['name']} = $fld['required'] ? '-required-' : null;
-                }
-                $credential->status = 'Incomplete';
-                $credential->save();
-            }
-        }
+        CredentialStubber::syncForInstitution($new_inst);
 
         $new_inst->load('institutionGroups:id,name', 'credentials', 'institutionType');
         $data = [
@@ -171,6 +156,7 @@ class InstitutionController extends BaseController
 
         return $this->respondSuccess(__('institutions.created'), $data);
     }
+
 
     /**
      * Update the specified resource in storage.
@@ -230,13 +216,14 @@ class InstitutionController extends BaseController
                     $update_fields['type_id'] = (int) $rawType;
                 }
             }
-
             $institution->update($update_fields);
             $institution->refresh();
 
             if (isset($input['groups'])) {
                 $this->syncRelationIds($institution->institutionGroups(), $input['groups']);
+                CredentialStubber::syncForInstitution($institution);
             }
+
             $institution->unsetRelation('institutionGroups');
 
             if ($was_active != $institution->is_active) {
@@ -610,7 +597,7 @@ class InstitutionController extends BaseController
         }
         return $inst_data;
     }
-    
+
     /**
      * Update credentials when an institution is_active setting is changed.
      */

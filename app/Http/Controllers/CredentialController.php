@@ -30,7 +30,7 @@ class CredentialController extends BaseController
 
         $consoAdmin = $thisUser->isConsoAdmin();
         $limit_to_insts = array_map('intval', (array) $thisUser->adminInsts());
-        if ($limit_to_insts === [1]) {
+        if ($limit_to_insts === array(1)) {
             $limit_to_insts = [];
         }
 
@@ -51,6 +51,7 @@ class CredentialController extends BaseController
         $platformsFilterList = [];
         $platformBaseReports = [];
         $platformInstReports = [];
+        $platformGroupReports = [];
 
         foreach ($globals as $plat) {
             $globalsById[$plat->id] = $plat;
@@ -67,7 +68,10 @@ class CredentialController extends BaseController
             ];
 
             $available = $plat->master_reports() ?? [];
-            $consoWide = $plat->connections->firstWhere('inst_id', 1);
+            $consoWide = $plat->connections
+                ->where('inst_id', 1)
+                ->whereNull('group_id')
+                ->first();
             $isConsoPlat = (bool) $consoWide;
             $platformIsConso[$plat->id] = $isConsoPlat;
             $consoReportIds = $consoWide ? $consoWide->reports->pluck('id')->all() : [];
@@ -96,7 +100,14 @@ class CredentialController extends BaseController
             $platformBaseReports[$plat->id] = $base;
 
             $instMap = [];
+            $groupMap = [];
             foreach ($plat->connections as $cnx) {
+                if (!is_null($cnx->group_id)) {
+                    foreach ($cnx->reports as $rpt) {
+                        $groupMap[$rpt->name][] = (int) $cnx->group_id;
+                    }
+                    continue;
+                }
                 if (!$cnx->inst_id || $cnx->inst_id == 1) {
                     continue;
                 }
@@ -108,6 +119,7 @@ class CredentialController extends BaseController
                 }
             }
             $platformInstReports[$plat->id] = $instMap;
+            $platformGroupReports[$plat->id] = $groupMap;
         }
 
         $filter_options = [
@@ -149,15 +161,17 @@ class CredentialController extends BaseController
                 continue;
             }
 
+            $instGroupIds = $cred->institution
+                ? $cred->institution->institutionGroups->pluck('id')->map(fn($id) => (int) $id)->values()->toArray()
+                : [];
+
             $meta = $platformMeta[$cred->prov_id];
             $rec = [
                 'id'             => $cred->id,
                 'status'         => $cred->status,
                 'is_conso'       => $platformIsConso[$cred->prov_id] ?? false,
                 'inst_id'        => $cred->inst_id,
-                'group_ids'      => $cred->institution
-                    ? $cred->institution->institutionGroups->pluck('id')->map(fn($id) => (int) $id)->values()->toArray()
-                    : [],
+                'group_ids'      => $instGroupIds,
                 'prov_id'        => $cred->prov_id,
                 'legacy_prov_id' => $global->legacy_id,
                 'customer_id'    => $cred->customer_id,
@@ -186,14 +200,22 @@ class CredentialController extends BaseController
             }
             $this->attachLastHarvestResult($rec, $lastHarvest);
 
-
             $recReports = $platformBaseReports[$cred->prov_id];
             $instEnabled = $platformInstReports[$cred->prov_id][$cred->inst_id] ?? [];
+            $groupEnabledMap = $platformGroupReports[$cred->prov_id] ?? [];
             foreach ($recReports as $rName => $rData) {
-                if ($rData['available'] && !$rData['conso'] && isset($instEnabled[$rName])) {
-                    $rData['insts'] = [$cred->inst_id];
-                    $rData['requested'] = true;
-                    $rData['sortval'] = 3;
+                if ($rData['available'] && !$rData['conso']) {
+                    $matchedGroups = array_values(array_intersect($instGroupIds, $groupEnabledMap[$rName] ?? []));
+                    if (!empty($matchedGroups)) {
+                        $rData['groups'] = $matchedGroups;
+                        $rData['requested'] = true;
+                        $rData['sortval'] = 3;
+                    }
+                    if (isset($instEnabled[$rName])) {
+                        $rData['insts'] = [$cred->inst_id];
+                        $rData['requested'] = true;
+                        $rData['sortval'] = 3;
+                    }
                 }
                 $rec[$rName] = $rData;
             }
@@ -212,6 +234,7 @@ class CredentialController extends BaseController
 
         return response()->json(['records' => $credentials, 'options' => $filter_options, 'result' => true], 200);
     }
+
     /**
      * Store a newly created resource in storage.
      */

@@ -75,7 +75,7 @@ const emit = defineEmits([
 const props = defineProps({
   headers: { type: Array, required: true },
   items: { type: Array, required: true },
-  search: { type: String, required: true },
+  search: { type: [String, null], default: '' },
   dataset: { type: String, required: true },
   showSelectedOnly: { type: Boolean, required: true },
   searchFields: { type: Array, required: true },

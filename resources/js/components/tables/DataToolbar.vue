@@ -18,7 +18,7 @@ import ToolbarFilterSection from '@/components/tables/toolbar/ToolbarFilterSecti
 const filter_options = defineModel({ type: Array, required: true });
 
 const props = defineProps({
-  search: { type: String, required: true },
+  search: { type: [String, null], default: '' },
   showSelectedOnly: { type: Boolean, required: true },
   dataset: { type: String, required: true },
   selectedRows: { type: Array, required: true },

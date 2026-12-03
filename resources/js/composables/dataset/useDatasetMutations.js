@@ -38,7 +38,25 @@ async function handleToggleUpdate(id, field, value) {
       ccPlusStore.notifySuccess(result.msg);
       if (datasetKey() === 'connections') {
         const idx = allItems.findIndex((ii) => ii.id == id);
-        if (idx >= 0) allItems[idx].can_delete = false;
+        if (idx >= 0) {
+          const row = { ...allItems[idx], can_delete: false, conso: '' };
+          for (const key of ['PR', 'DR', 'TR', 'IR']) {
+            const prefix = key.toLowerCase();
+            row[`${prefix}_insts`] = [];
+            row[`${prefix}_groups`] = [];
+            if (row[key] && typeof row[key] === 'object') {
+              row[key] = {
+                ...row[key],
+                conso: false,
+                insts: [],
+                groups: [],
+                requested: false,
+                sortval: row[key].available ? 2 : 4,
+              };
+            }
+          }
+          allItems.splice(idx, 1, row);
+        }
       } else {
         const aIdx = allItems.findIndex((ii) => ii.id == id);
         if (aIdx >= 0) allItems.splice(aIdx, 1);
@@ -49,6 +67,7 @@ async function handleToggleUpdate(id, field, value) {
       ccPlusStore.notifyError(result.msg);
     }
   }
+
 
   async function handleBulk(data) {
     dtLoading.value = true;

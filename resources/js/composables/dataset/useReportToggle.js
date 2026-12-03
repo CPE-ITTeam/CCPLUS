@@ -1,4 +1,3 @@
-// resources/js/composablesdataset/useReportToggle.js
 // resources/js/composables/dataset/useReportToggle.js
 import { ref } from 'vue';
 import api from '@/services/api.js';
@@ -11,6 +10,30 @@ const EMPTY_FLAGS = {
   requested: false,
   sortval: 1,
 };
+
+function computeRowScope(row) {
+  const reportKeys = ['PR', 'DR', 'TR', 'IR'];
+  let hasConso = false;
+  let hasGroup = false;
+  let hasInst = false;
+
+  for (const key of reportKeys) {
+    const rpt = row[key];
+    if (!rpt || typeof rpt !== 'object') continue;
+    if (rpt.conso || (Array.isArray(rpt.insts) && rpt.insts.includes(1))) {
+      hasConso = true;
+    } else {
+      if (Array.isArray(rpt.groups) && rpt.groups.length > 0) hasGroup = true;
+      if (Array.isArray(rpt.insts) && rpt.insts.length > 0) hasInst = true;
+    }
+  }
+
+  const scopes = [];
+  if (hasConso) scopes.push('Conso');
+  if (hasGroup) scopes.push('Group');
+  if (hasInst) scopes.push('Inst');
+  return scopes.join(', ');
+}
 
 export function useReportToggle({
   datasetKey,
@@ -29,6 +52,7 @@ export function useReportToggle({
       type: 'Add',
       id: null,
       rept: '',
+      repts: [],
       flags: { ...EMPTY_FLAGS },
       connections: [...allItems],
     };
@@ -39,15 +63,31 @@ export function useReportToggle({
     const a_idx = allItems.findIndex((ii) => ii.id == data.id);
     if (a_idx >= 0) {
       const _item = { ...allItems[a_idx] };
+      const targetReports =
+        Array.isArray(data.repts) && data.repts.length > 0
+          ? data.repts
+          : data.rept
+            ? [data.rept]
+            : [];
+
       try {
         const response = await api.post('/api/connections/access', {
           id: data.id,
           rept: data.rept,
+          repts: targetReports,
           flags: data.flags,
         });
         const resData = response.data || response;
         if (resData.result) {
-          _item[data.rept] = { ...resData.record };
+          for (const rptName of targetReports) {
+            const prefix = rptName.toLowerCase();
+            _item[rptName] = { ...resData.record };
+            _item[`${prefix}_insts`] = resData.record.conso ? [1] : [...(resData.record.insts || [])];
+            _item[`${prefix}_groups`] = resData.record.conso ? [] : [...(resData.record.groups || [])];
+          }
+          _item.conso = computeRowScope(_item);
+          _item.can_delete = _item.conso !== '';
+
           reptItem.value.flags = { ...data.flags };
           allItems.splice(a_idx, 1, _item);
           const f_idx = filteredItems.findIndex((fi) => fi.id == data.id);

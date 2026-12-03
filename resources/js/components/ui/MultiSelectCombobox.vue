@@ -35,6 +35,7 @@ defineEmits(['update:selected']);
 const userCleared = ref(false);
 const showSelectedOnly = ref(false);
 const menuOpen = ref(false);
+const searchText = ref('');
 const labelCache = new Map();
 
 const isPrimitiveItems = computed(
@@ -91,7 +92,31 @@ const allItemValues = computed(() => {
   return [...sortedItems.value];
 });
 
-const allSelected = computed(
+const visibleItemValues = computed(() => {
+  const q = searchText.value.trim().toLowerCase();
+  const list = q
+    ? displayedItems.value.filter((item) => {
+        const title =
+          !isPrimitiveItems.value && item_title.value
+            ? String(item[item_title.value] ?? '')
+            : String(item ?? '');
+        return title.toLowerCase().includes(q);
+      })
+    : displayedItems.value;
+
+  if (!isPrimitiveItems.value && item_value.value && list?.[0]?.[item_value.value] !== undefined) {
+    return list.map((item) => item[item_value.value]);
+  }
+  return [...list];
+});
+
+const allSelected = computed(() => {
+  if (visibleItemValues.value.length === 0) return false;
+  const selectedSet = new Set(model.value.map(String));
+  return visibleItemValues.value.every((val) => selectedSet.has(String(val)));
+});
+
+const isTotalAllSelected = computed(
   () => sortedItems.value.length > 0 && model.value.length === sortedItems.value.length
 );
 
@@ -122,7 +147,7 @@ function formatOptionLabel(text) {
 
 const selectionString = computed(() => {
   if (model.value.length === 0) return '';
-  if (allSelected.value) return t('common.all_items', { label: data_label.value });
+  if (isTotalAllSelected.value) return t('common.all_items', { label: data_label.value });
 
   if (model.value.length === 1) {
     const firstVal = model.value[0];
@@ -144,18 +169,22 @@ function openSelectedOnly() {
 }
 
 function toggleSelectAll() {
+  const visibleSet = new Set(visibleItemValues.value.map(String));
   if (allSelected.value) {
     userCleared.value = true;
-    model.value = [];
+    model.value = model.value.filter((v) => !visibleSet.has(String(v)));
   } else {
     userCleared.value = false;
-    model.value = [...allItemValues.value];
+    const existingSet = new Set(model.value.map(String));
+    const toAdd = visibleItemValues.value.filter((v) => !existingSet.has(String(v)));
+    model.value = [...model.value, ...toAdd];
   }
 }
 
 function handleClear() {
   userCleared.value = true;
   showSelectedOnly.value = false;
+  searchText.value = '';
   model.value = [];
 }
 </script>
@@ -164,6 +193,8 @@ function handleClear() {
 <template>
   <v-autocomplete
     v-model="model"
+    v-model:search="searchText"
+    v-model:menu="menuOpen"
     :items="displayedItems"
     multiple
     clearable
@@ -171,11 +202,11 @@ function handleClear() {
     :item-title="item_title"
     :item-value="item_value"
     :color="model.length > 0 ? 'primary' : undefined"
-    :menu-props="{ maxWidth: 380 }"
-    bg-color="surface"
+    :menu-props="{ maxWidth: 380, maxHeight: 280, location: 'bottom', scrollStrategy: 'reposition' }"    bg-color="surface"
     class="w-100 multi-select-box"
     @click:clear="handleClear"
   >
+
     <template #label>
       {{ data_label }}
     </template>
