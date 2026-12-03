@@ -10,5 +10,6 @@ app/Console/Kernel.php
 .phpunit.result.cache
 composer.lock
 package-lock.json
+0_update_CCplusV3.sh
 .DS_Store
 notes.txt
