@@ -1,6 +1,14 @@
 node_modules
 node_modules/
-public/build/
+public/index.php
+public/assets/
+public/hot
 vendor/
+app/Console/Kernel.php
 .env
+.env.backup
+.phpunit.result.cache
+composer.lock
+package-lock.json
+.DS_Store
 notes.txt
