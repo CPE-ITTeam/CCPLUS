@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/useAuthStore.js';
 
 const NON_TEXT_TRUNCATE_KEYS = new Set([
+  'actions',
   'customer_id',
   'requestor_id',
   'api_key',

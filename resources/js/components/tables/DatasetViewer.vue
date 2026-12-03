@@ -4,7 +4,8 @@
 // PART 1: MODULES, REUSABLE COMPOSABLES & UI DIALOG IMPORTS
 // ============================================================================
 // 1. Core Frameworks & External Packages
-import { computed, onBeforeMount, reactive, ref, watch } from 'vue';
+import { computed, onBeforeMount, nextTick, reactive, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 
 // 2. Stores, Configs & Services
@@ -43,6 +44,8 @@ const authStore = useAuthStore();
 const ccPlusStore = useCCPlusStore();
 const is_admin = authStore.is_admin;
 const is_conso_admin = authStore.is_conso_admin;
+const route = useRoute();
+const router = useRouter();
 const { setConso } = authStore;
 const { t, locale } = useI18n();
 
@@ -339,7 +342,6 @@ const exportable = computed(() => {
   return config.exportFields.length > 0;
 });
 
-
 // ============================================================================
 // PART 5: CORE COMPONENT DATA LIFECYCLES & EVENT BRIDGES
 // ============================================================================
@@ -370,6 +372,13 @@ watch(
   }
 );
 
+function handleFormCancel() {
+  resetFormDialog();
+  resetReportDialog();
+  typeDialog.value = false;
+  ccPlusStore.clearAlerts();
+}
+
 async function handleChangeConso(conso) {
   consoKey.value = conso.ccp_key;
   await setConso(conso.id, conso.ccp_key);
@@ -391,25 +400,71 @@ async function handleImported(data) {
     dtKey.value++;
   }
 }
-
-function handleFormCancel() {
-  resetFormDialog();
-  resetReportDialog();
-  typeDialog.value = false;
-  ccPlusStore.clearAlerts();
-}
-
 // ============================================================================
 // PART 6: LIFECYCLE WATCHERS & TRIGGERS
 // ============================================================================
-onBeforeMount(() => {
-  loadDataset(props.datasetKey);
+async function applyPendingCredentialFocus(activeKey) {
+  if (activeKey !== 'credentials' || allItems.length === 0) return;
+  const raw = sessionStorage.getItem('ccplus_focus_credential');
+  if (!raw) return;
+
+  let payload;
+  try {
+    payload = JSON.parse(raw);
+  } catch (_) {
+    sessionStorage.removeItem('ccplus_focus_credential');
+    return;
+  }
+
+  const { inst_id, prov_id, credentials_id } = payload || {};
+  if (!inst_id && !prov_id && !credentials_id) {
+    sessionStorage.removeItem('ccplus_focus_credential');
+    return;
+  }
+
+  await nextTick();
+
+  let changed = false;
+  if (inst_id && filterOptions.institutions) {
+    filterOptions.institutions.value = [Number(inst_id)];
+    changed = true;
+  }
+  if (prov_id && filterOptions.platforms) {
+    filterOptions.platforms.value = [Number(prov_id)];
+    changed = true;
+  }
+  if (changed) {
+    updateItems();
+  }
+
+  const target =
+    allItems.find((r) => credentials_id && String(r.id) === String(credentials_id)) ||
+    (filteredItems.length === 1 ? filteredItems[0] : null);
+
+  if (target) {
+    handleEdit(target);
+  }
+
+  sessionStorage.removeItem('ccplus_focus_credential');
+}
+
+onBeforeMount(async () => {
+  await loadDataset(props.datasetKey);
+  await applyPendingCredentialFocus(props.datasetKey);
 });
 
 watch(
   () => props.datasetKey,
-  (newKey) => {
-    loadDataset(newKey);
+  async (newKey) => {
+    await loadDataset(newKey);
+    await applyPendingCredentialFocus(newKey);
+  }
+);
+
+watch(
+  () => allItems.length,
+  () => {
+    applyPendingCredentialFocus(props.datasetKey);
   }
 );
 
@@ -418,6 +473,7 @@ watch(locale, () => {
   dtKey.value++;
 });
 </script>
+
 
 <template>
   <div class="ma-2">

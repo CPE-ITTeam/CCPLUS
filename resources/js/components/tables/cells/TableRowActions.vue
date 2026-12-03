@@ -6,6 +6,16 @@
     class="d-flex align-center ga-1"
     :class="dataset === 'badCredentials' ? 'justify-center' : 'justify-end'"
   >
+
+      <v-btn
+      v-if="dataset === 'badCredentials'"
+      icon="mdi-key-variant"
+      color="primary"
+      :title="$t('credentials.open_credential', 'Open Credential')"
+      :aria-label="$t('credentials.open_credential', 'Open Credential')"
+      @click="openCredentialRecord"
+    />
+
     <v-btn
       v-if="isCredentialDataset"
       icon="mdi-connection"
@@ -65,6 +75,9 @@
 
 <script setup>
 import { computed } from 'vue';
+import { useRouter } from 'vue-router';
+
+const router = useRouter();
 
 const props = defineProps({
   item: { type: Object, required: true },
@@ -88,4 +101,17 @@ const isTestingRow = computed(() => {
   const rowCredId = props.dataset === 'credentials' ? props.item.id : props.item.credentials_id;
   return props.isTesting && props.testingRowId === rowCredId;
 });
+
+function openCredentialRecord() {
+  sessionStorage.setItem(
+    'ccplus_focus_credential',
+    JSON.stringify({
+      inst_id: props.item.inst_id ?? null,
+      prov_id: props.item.prov_id ?? null,
+      credentials_id: props.item.credentials_id ?? null,
+    })
+  );
+  router.push('/credentials/credentials');
+}
+
 </script>
