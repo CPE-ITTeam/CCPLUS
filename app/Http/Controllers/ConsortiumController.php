@@ -96,9 +96,9 @@ class ConsortiumController extends BaseController
 
             try {
                 $adminUser = DB::table("{$tenantDb}.users as UU")
-                    ->join("{$tenantDb}.role_user as RU", 'UU.id', '=', 'RU.user_id')
+                    ->join("{$tenantDb}.user_roles as UR", 'UU.id', '=', 'UR.user_id')
                     ->where('UU.inst_id', 1)
-                    ->where('RU.role_id', 99)
+                    ->where('UR.role_id', 9)
                     ->orderBy('UU.id', 'asc')
                     ->select('UU.name', 'UU.email')
                     ->first();
