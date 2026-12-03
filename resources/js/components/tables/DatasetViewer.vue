@@ -86,6 +86,11 @@ const capDataset = computed(() =>
   props.datasetKey ? props.datasetKey.charAt(0).toUpperCase() + props.datasetKey.slice(1) : ''
 );
 
+const nextTentativeId = computed(() => {
+  const maxId = allItems.reduce((max, r) => Math.max(max, Number(r?.id) || 0), 0);
+  return maxId > 0 ? maxId + 1 : 'New';
+});
+
 const AUDIT_INST_COLS = new Set(['inst_name', 'inst_valid', 'json_inst']);
 const AUDIT_PLAT_COLS = new Set(['plat_name', 'plat_valid', 'json_item', 'json_host']);
 
@@ -521,7 +526,6 @@ watch(locale, () => {
         @update:report="handleReportToggle" @update:selectedRows="selectedRows = $event"
         @update:toggle="handleToggleUpdate" @update:toggleSelectedOnly="handleToggle" />
 
-
       <!-- 4. Dialog One: Core Item Forms -->
       <v-dialog
         v-if="editingItem && isEditable"
@@ -530,7 +534,7 @@ watch(locale, () => {
       >
 
         <BaseDialogLayout
-          :id-badge="editingItem.id ?? null"
+          :id-badge="editingItem.id ?? nextTentativeId"
           :id-label="$t('fields.id')"
           @close="handleFormCancel"
         >

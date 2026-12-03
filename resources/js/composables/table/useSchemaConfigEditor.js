@@ -5,8 +5,8 @@ import { useCCPlusStore } from '@/stores/useCCPlusStore.js';
 
 export function useSchemaConfigEditor({ dataset, items, headers }) {
   const ccPlusStore = useCCPlusStore();
-  const isSchemaConfig = computed(() =>
-    ['formConfig', 'tableConfig'].includes(dataset.value)
+  const isSchemaConfig = computed(
+    () => import.meta.env.DEV && ['formConfig', 'tableConfig'].includes(dataset.value)
   );
 
   // Drag-and-drop row reordering turns on automatically when filtered to a single dataset
@@ -70,7 +70,20 @@ export function useSchemaConfigEditor({ dataset, items, headers }) {
   function toggleInlineBoolean(item, key) {
     if (!isSchemaConfig.value) return;
     const isCurrentlyTrue = item[key] === 'true' || item[key] === true;
-    saveInlinePatch(item, key, isCurrentlyTrue ? 'false' : 'true');
+    const nextBool = !isCurrentlyTrue;
+
+    if (key === 'showOnAdd' || key === 'showOnEdit') {
+      item[key] = nextBool ? 'true' : 'false';
+      const addOn = item.showOnAdd === 'true' || item.showOnAdd === true;
+      const editOn = item.showOnEdit === 'true' || item.showOnEdit === true;
+      const nextVisible =
+        addOn && editOn ? true : !addOn && !editOn ? false : addOn ? ['Add'] : ['Edit'];
+      item.visible = Array.isArray(nextVisible) ? nextVisible.join(', ') : String(nextVisible);
+      saveInlinePatch(item, 'visible', nextVisible);
+      return;
+    }
+
+    saveInlinePatch(item, key, nextBool ? 'true' : 'false');
   }
 
   function startInlineEdit(item, key) {

@@ -91,7 +91,6 @@ const rawTableSetup = {
         min: 1,
         searchable: false,
         cols: 4,
-
       },
       {
         name: "label",
@@ -132,14 +131,30 @@ const rawTableSetup = {
         cols: 4,
       },
       {
-        name: "visible",
-        label: "Show in Form",
-        shortLabel: "Vis",
-        type: "text",
+        name: "showOnAdd",
+        label: "Show on Add",
+        shortLabel: "Add",
+        type: "boolean",
         header: "center",
         tableOrder: 6,
-        cols: 4,
+        cols: 3,
       },
+      {
+        name: "showOnEdit",
+        label: "Show on Edit",
+        shortLabel: "Edit",
+        type: "boolean",
+        header: "center",
+        tableOrder: 7,
+        cols: 3,
+      },
+      {
+        name: "visible",
+        label: "Show in Form",
+        header: null,
+        visible: false,
+      },
+
       {
         name: "editable",
         label: "Editable",
@@ -2675,6 +2690,12 @@ export function buildConfigRows(mode = "all") {
             : b.fld.visible !== false;
         if (aVis !== bVis) return aVis ? -1 : 1;
 
+        if (mode === "formConfig" && aVis && bVis) {
+          const aPinned = a.fld.name === "status" || a.fld.name === "is_active";
+          const bPinned = b.fld.name === "status" || b.fld.name === "is_active";
+          if (aPinned !== bPinned) return aPinned ? 1 : -1;
+        }
+
         const aPos =
           mode === "tableConfig"
             ? Number(a.fld.tableOrder ?? a.fld.order ?? a.idx + 1)
@@ -2687,6 +2708,10 @@ export function buildConfigRows(mode = "all") {
       });
 
     orderedFields.forEach(({ fld, idx }) => {
+      const visArr = Array.isArray(fld.visible) ? fld.visible : null;
+      const visAdd = visArr ? visArr.includes("Add") : fld.visible !== false;
+      const visEdit = visArr ? visArr.includes("Edit") : fld.visible !== false;
+
       const isDefault = (key) => !fld._explicitKeys?.has(key);
       const defaultKeys = [
         "type",
@@ -2728,6 +2753,8 @@ export function buildConfigRows(mode = "all") {
         editable: formatVal(fld.editable),
         editableBy: formatVal(fld.editableBy),
         visible: formatVal(fld.visible),
+        showOnAdd: visAdd ? "true" : "false",
+        showOnEdit: visEdit ? "true" : "false",
         searchable: formatVal(fld.searchable),
         isFilter: fld.isFilter ? "true" : "false",
         filterCol: formatVal(fld.filterCol),

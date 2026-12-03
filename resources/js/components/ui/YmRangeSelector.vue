@@ -1,6 +1,6 @@
 <!-- components/ui/YmRangeSelector.vue -->
 <template>
-  <v-row v-if="inline" dense align="center" class="w-100">
+  <v-row v-if="inline" density="compact" align="center" class="w-100">
     <v-col cols="12" sm="6">
       <v-select
         v-model="preset"
@@ -13,7 +13,7 @@
       />
     </v-col>
     <v-col cols="12" sm="6">
-      <v-row dense>
+      <v-row density="compact">
         <v-col cols="6">
           <YmInput
             :model-value="modelValue.fromYM"

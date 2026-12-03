@@ -321,11 +321,10 @@ function closeErrorDialog() {
     <v-data-table v-model:page="currentPage" v-model:items-per-page="itemsPerPage" v-model:sort-by="sortBy"
       :density="['tableConfig', 'formConfig'].includes(props.dataset) ? 'compact' : 'comfortable'"
       :headers="computedHeaders" :header-props="{ class: `bg-${props.loadingColor} text-white` }" :items="filteredItems"
-      :row-props="getConfigRowProps" item-key="id" item-value="id"
-      :loading="props.isLoading ? props.loadingColor : false" :custom-key-sort="customKeySort" :class="[
-        'elevation-4 bg-surface rounded-lg overflow-hidden',
-        ['tableConfig', 'formConfig'].includes(props.dataset) ? 'd-inline-block' : '',
-      ]" :style="['tableConfig', 'formConfig'].includes(props.dataset) ? 'width: auto; max-width: 100%;' : ''"
+      :row-props="getConfigRowProps"
+      item-key="id" item-value="id" :loading="props.isLoading ? props.loadingColor : false"
+      :custom-key-sort="customKeySort"
+      class="elevation-4 bg-surface rounded-lg overflow-hidden w-100"
       @update:current-items="currentPageItems = $event.map((e) => e?.raw ?? e)">
 
 

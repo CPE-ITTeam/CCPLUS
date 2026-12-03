@@ -96,7 +96,7 @@ function selectMonth(monthNum) {
 
         <v-divider class="mb-2" />
 
-        <v-row dense>
+      <v-row density="compact">
           <v-col v-for="m in localizedMonths" :key="m.num" cols="4">
             <v-btn block size="small" class="text-none" :color="isMonthSelected(m.num) ? 'primary' : undefined"
               :variant="isMonthSelected(m.num) ? 'flat' : 'text'" :disabled="isMonthDisabled(m.num)"

@@ -52,12 +52,15 @@ export function buildHeaderEntry(fld) {
     "cols",
     "truncate",
     "breakBefore",
+    "showOnAdd",
+    "showOnEdit",
     "visible",
     "editable",
     "required",
     "searchable",
     "isFilter",
   ].includes(fld.name);
+
 
   const isCompactCol = isCompactReportCol || isCompactCredCol || isCompactSchemaCol;
   const colWidth = isCompactReportCol

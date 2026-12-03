@@ -263,7 +263,7 @@ onMounted(() => {
 
       <!-- 3. Dynamic Platform Connector Fields -->
       <template v-if="Number(formValues.prov_id) > 0">
-        <v-row v-if="visibleConnectors.length > 0" dense>
+        <v-row v-if="visibleConnectors.length > 0" density="compact">
           <v-col
             v-for="cnx in visibleConnectors"
             :key="cnx.id || cnx.name"

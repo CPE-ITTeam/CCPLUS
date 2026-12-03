@@ -1,10 +1,11 @@
 <!-- components/tables/toolbar/ExportAndImport.vue -->
 <script setup>
 const props = defineProps({
-  showRefresh: { type: Boolean, required: true },
-  exportOnly: { type: Boolean, required: true },
-  hideExport: { type: Boolean, required: true },
+  showRefresh: { type: Boolean, default: false },
+  exportOnly: { type: Boolean, default: false },
+  hideExport: { type: Boolean, default: false },
 });
+
 
 defineEmits(['export', 'import', 'add', 'refresh']);
 </script>

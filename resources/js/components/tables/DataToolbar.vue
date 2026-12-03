@@ -120,7 +120,7 @@ function handleImported(data) {
 
 <template>
   <v-card class="pa-4 mb-4" border>
-    <v-row v-if="showSearch" dense class="mb-2">
+    <v-row v-if="showSearch" density="compact" class="mb-2">
       <v-col cols="12" sm="6" lg="3">
         <div class="text-caption text-uppercase font-weight-bold tracking-wider text-medium-emphasis mb-1">
           {{ $t('tables.search') }}
@@ -130,8 +130,8 @@ function handleImported(data) {
     </v-row>
 
     <ToolbarFilterSection :filter-options="filter_options" :is-harvest-dataset="isHarvestDataset"
-      :any-filter-set="anyFilterSet" :show-refresh-button="needsRefreshButton && consoKey !== ''"
-      @setFilter="handleFilter" @clearAll="clearAllFilters" @refreshRecords="$emit('refreshRecords')" />
+      :any-filter-set="anyFilterSet" :show-refresh-button="false" @setFilter="handleFilter" @clearAll="clearAllFilters"
+      @refreshRecords="$emit('refreshRecords')" />
     <v-expand-transition>
       <div v-if="hasTier2Content">
         <v-divider class="my-3" />

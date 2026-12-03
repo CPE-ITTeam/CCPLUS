@@ -366,7 +366,7 @@ onUnmounted(() => {
 <template>
   <div>
     <v-form v-if="m_schema.fields.length" ref="formRef" @submit.prevent="submitForm">
-      <v-row dense>
+      <v-row density="compact">
         <!-- Dynamic Form Fields Loop (excluding status, rendered at bottom) -->
         <template v-for="field in mainFields" :key="field.name">
           <!-- FORCE LINE BREAK -->
@@ -506,14 +506,14 @@ onUnmounted(() => {
               <v-switch v-if="formValues.type === 'toggle' || formValues.type === 'boolean'"
                 :model-value="formValues.addValue === 'Active' || formValues.addValue === 'true' || formValues.addValue === true"
                 :label="`${field.label}: ${formValues.addValue === 'Active' || formValues.addValue === 'true' || formValues.addValue === true
-                    ? (formValues.type === 'toggle' ? 'Active' : 'true')
-                    : (formValues.type === 'toggle' ? 'Inactive' : 'false')
+                  ? (formValues.type === 'toggle' ? 'Active' : 'true')
+                  : (formValues.type === 'toggle' ? 'Inactive' : 'false')
                   }`" color="primary" hide-details @update:modelValue="
-                  formValues.addValue =
-                  formValues.type === 'toggle'
-                    ? ($event ? 'Active' : 'Inactive')
-                    : ($event ? 'true' : 'false')
-                  " />
+                    formValues.addValue =
+                    formValues.type === 'toggle'
+                      ? ($event ? 'Active' : 'Inactive')
+                      : ($event ? 'true' : 'false')
+                    " />
               <NumberStepper v-else-if="formValues.type === 'number'" v-model="formValues.addValue"
                 :label="field.label" />
               <v-text-field v-else v-model="formValues.addValue" :label="field.label" clearable />
@@ -536,14 +536,22 @@ onUnmounted(() => {
 
         <!-- Bottom Status Switch -->
         <v-col v-if="showBottomStatus" cols="12" class="pt-2">
-          <v-switch v-if="canEditStatus" :model-value="isStatusActive"
-            :label="`${statusField.label}: ${isStatusActive ? $t('statuses.active', 'Active') : $t('statuses.inactive', 'Inactive')}`"
-            color="success" hide-details @update:modelValue="toggleBottomStatus" />
+          <v-switch
+            v-if="canEditStatus"
+            :model-value="isStatusActive"
+            :label="`${statusField.label}: ${isStatusActive ? $t('status.active', 'Active') : $t('status.inactive', 'Inactive')}`"
+            color="success"
+            class="px-0"
+            style="transform-origin: left center;"
+            hide-details
+            @update:modelValue="toggleBottomStatus"
+          />
           <div v-else class="text-body-2">
             <strong>{{ statusField.label }}:</strong>
             <span class="ms-1 text-medium-emphasis">{{ formValues.status }}</span>
           </div>
         </v-col>
+
 
         <!-- Form Status Alerts -->
         <v-col v-if="
