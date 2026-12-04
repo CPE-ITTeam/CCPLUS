@@ -15,7 +15,7 @@ const props = defineProps({
   options: { type: Object, required: true },
 });
 
-const emit = defineEmits(['submit', 'cancel']);
+const emit = defineEmits(['submit', 'delete', 'cancel']);
 
 const dialogFooterTarget = inject('dialogFooterTarget', null);
 const setHasTeleportedActions = inject('setHasTeleportedActions', null);
@@ -159,6 +159,22 @@ async function submitForm() {
   emit('submit', mutableItem);
 }
 
+const hasActiveConnection = computed(() =>
+  Boolean(
+    consoEnabled.value ||
+      selectedInstIds.value.length > 0 ||
+      selectedGroupIds.value.length > 0 ||
+      props.item.flags?.conso ||
+      (props.item.flags?.insts || []).length > 0 ||
+      (props.item.flags?.groups || []).length > 0
+  )
+);
+
+function deleteConnection() {
+  emit('delete', mutableItem);
+}
+
+
 onMounted(() => {
   resetForm();
   if (dialogFooterTarget?.value) {
@@ -243,6 +259,15 @@ onBeforeUnmount(() => {
     </div>
 
     <Teleport v-if="isTeleportReady && dialogFooterTarget" :to="dialogFooterTarget">
+      <v-btn
+        v-if="props.item.type === 'Edit' && hasActiveConnection"
+        variant="tonal"
+        color="error"
+        prepend-icon="mdi-delete-outline"
+        @click="deleteConnection"
+      >
+        {{ $t('common.delete', 'Delete') }}
+      </v-btn>
       <v-spacer />
       <v-btn variant="tonal" color="secondary" @click="emit('cancel')">
         {{ $t('common.cancel', 'Cancel') }}
@@ -252,7 +277,17 @@ onBeforeUnmount(() => {
       </v-btn>
     </Teleport>
 
-    <div v-else class="d-flex justify-end ga-2 mt-6">
+    <div v-else class="d-flex align-center ga-2 mt-6">
+      <v-btn
+        v-if="props.item.type === 'Edit' && hasActiveConnection"
+        variant="tonal"
+        color="error"
+        prepend-icon="mdi-delete-outline"
+        @click="deleteConnection"
+      >
+        {{ $t('common.delete', 'Delete') }}
+      </v-btn>
+      <v-spacer />
       <v-btn variant="tonal" color="secondary" @click="emit('cancel')">
         {{ $t('common.cancel', 'Cancel') }}
       </v-btn>
@@ -260,5 +295,6 @@ onBeforeUnmount(() => {
         {{ $t('common.save', 'Save') }}
       </v-btn>
     </div>
+
   </v-form>
 </template>

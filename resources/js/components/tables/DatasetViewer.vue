@@ -93,8 +93,10 @@ const nextTentativeId = computed(() => {
 
 const AUDIT_INST_COLS = new Set(['inst_name', 'inst_valid', 'json_inst']);
 const AUDIT_PLAT_COLS = new Set(['plat_name', 'plat_valid', 'json_item', 'json_host']);
-
 const visibleHeaders = computed(() => {
+  if (props.datasetKey === 'connections') {
+    return headers.value.filter((h) => h.key !== 'actions');
+  }
   if (props.datasetKey !== 'audit') return headers.value;
   const vt = filterOptions.valid_types?.value;
   const isNotValOnly = Array.isArray(vt)
@@ -225,17 +227,21 @@ const {
   reptItem,
   reptDialogSubtitle,
   addConnection,
+  openBulkReportDialog,
   reportToggleSubmit,
+  reportToggleDelete,
   handleReportToggle,
   resetReportDialog,
 } = useReportToggle({
   datasetKey: () => props.datasetKey,
   allItems,
   filteredItems,
+  updateItems,
   dtKey,
   ccPlusStore,
   t,
 });
+
 
 const {
   formDialogOpen,
@@ -278,10 +284,12 @@ const {
   toggleStatusField,
   deleteItem,
   executeBulkAction,
+  openBulkReportDialog,
   updateItems,
   ccPlusStore,
   t,
 });
+
 
 // ============================================================================
 // PART 4: COMPONENT VIEW LAYOUT COMPUTED EXPRESSIONS ONLY
@@ -564,8 +572,13 @@ watch(locale, () => {
             <strong>{{ reptDialogSubtitle }}</strong>
           </template>
 
-          <ManageConnectionsDialog :item="reptItem" :options="allOptions" @submit="reportToggleSubmit"
-            @cancel="handleFormCancel" />
+          <ManageConnectionsDialog
+            :item="reptItem"
+            :options="allOptions"
+            @submit="reportToggleSubmit"
+            @delete="reportToggleDelete"
+            @cancel="handleFormCancel"
+          />
         </BaseDialogLayout>
       </v-dialog>
 

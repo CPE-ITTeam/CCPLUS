@@ -500,4 +500,167 @@ class ConnectionController extends BaseController
 
         return $this->respondSuccess($msg);
     }
+
+    /**
+     * Format a GlobalProvider record for the connections table.
+     */
+    private function formatConnectionRow(GlobalProvider $global, bool $consoAdmin): array
+    {
+        $rec = [
+            'id'         => $global->id,
+            'platform'   => $global->name,
+            'can_edit'   => false,
+            'can_delete' => false,
+            'reports'    => $global->master_reports(),
+            'result'     => null,
+        ];
+
+        $lastHarvest = $global->lastHarvest();
+        if ($lastHarvest) {
+            $rec['result'] = ($lastHarvest->status === 'Success' || $lastHarvest->error_id == 0)
+                ? 'Success'
+                : $lastHarvest->error_id;
+        } else {
+            $rec['result'] = 'No Harvests';
+        }
+
+        if ($global->connections->count() > 0) {
+            if ($consoAdmin) {
+                $rec['can_delete'] = true;
+            } else {
+                foreach ($global->connections as $cnx) {
+                    if ($cnx->canManage()) {
+                        $rec['can_delete'] = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        $hasConso = false;
+        $hasGroup = false;
+        $hasInst  = false;
+
+        $enabledReports = $global->enabledReports();
+        foreach ($enabledReports as $name => $rpt) {
+            $prefix = strtolower($name);
+            if ($rpt['conso'] || in_array(1, $rpt['insts'])) {
+                $rec[$prefix . '_insts'] = [1];
+                $rec[$prefix . '_groups'] = [];
+                $hasConso = true;
+            } else {
+                $rec[$prefix . '_insts'] = $rpt['insts'];
+                $rec[$prefix . '_groups'] = $rpt['groups'];
+                if (!empty($rpt['groups'])) {
+                    $hasGroup = true;
+                }
+                if (!empty($rpt['insts'])) {
+                    $hasInst = true;
+                }
+            }
+
+            $rec[$name] = $rpt;
+            $cnxCount = count($rpt['insts']) + count($rpt['groups']);
+            $rec[$name]['requested'] = ($cnxCount > 0);
+
+            if (!$rec[$name]['available']) {
+                $rec[$name]['sortval'] = 4;
+            } elseif ($rec[$name]['conso']) {
+                $rec[$name]['sortval'] = 1;
+            } else {
+                $rec[$name]['sortval'] = $rec[$name]['requested'] ? 3 : 2;
+            }
+        }
+
+        $scopes = [];
+        if ($hasConso) $scopes[] = 'Conso';
+        if ($hasGroup) $scopes[] = 'Group';
+        if ($hasInst)  $scopes[] = 'Inst';
+        $rec['conso'] = implode(', ', $scopes);
+
+        return $rec;
+    }
+
+    /**
+     * Bulk connect a report or disconnect selected platforms.
+     */
+    public function bulk(Request $request)
+    {
+        $thisUser = auth()->user();
+        if (!$thisUser->isAdmin()) {
+            return $this->respondError(__('connections.forbidden_request'));
+        }
+        $consoAdmin = $thisUser->isConsoAdmin();
+
+        $this->validate($request, [
+            'action' => 'required|string',
+            'ids'    => 'required|array|min:1',
+        ]);
+
+        $action = $request->input('action');
+        $ids = $request->input('ids');
+
+        if ($action === 'Disconnect All') {
+            $platforms = GlobalProvider::with('connections', 'connections.reports')->whereIn('id', $ids)->get();
+            $affected = [];
+            foreach ($platforms as $platform) {
+                $deleted = false;
+                foreach ($platform->connections as $cnx) {
+                    if ($cnx->canManage()) {
+                        $cnx->delete();
+                        $deleted = true;
+                    }
+                }
+                if ($deleted) {
+                    CredentialStubber::cleanupIncompleteForProvider($platform);
+                    $fresh = GlobalProvider::with('connections', 'connections.reports')->find($platform->id);
+                    if ($fresh) {
+                        $affected[] = $this->formatConnectionRow($fresh, $consoAdmin);
+                    }
+                }
+            }
+            return $this->respondSuccess(__('connections.bulk_disconnected', ['count' => count($affected)]), [
+                'affectedItems' => $affected,
+            ]);
+        }
+
+        if (str_starts_with($action, 'Connect ')) {
+            $reptName = trim(substr($action, 8));
+            $flags = $request->input('flags', []);
+            $affected = [];
+
+            foreach ($ids as $id) {
+                $gp = GlobalProvider::with('connections', 'connections.reports')->find($id);
+                if (!$gp) {
+                    continue;
+                }
+                $enabled = $gp->enabledReports();
+                if (empty($enabled[$reptName]['available'])) {
+                    continue;
+                }
+
+                $subRequest = new Request([
+                    'id'    => $id,
+                    'rept'  => $reptName,
+                    'repts' => [$reptName],
+                    'flags' => $flags,
+                ]);
+                $res = $this->access($subRequest)->getData(true);
+                if (!empty($res['result'])) {
+                    $fresh = GlobalProvider::with('connections', 'connections.reports')->find($id);
+                    if ($fresh) {
+                        $affected[] = $this->formatConnectionRow($fresh, $consoAdmin);
+                    }
+                }
+            }
+
+            return $this->respondSuccess(__('connections.bulk_connected', ['count' => count($affected), 'report' => $reptName]), [
+                'affectedItems' => $affected,
+            ]);
+        }
+
+        return $this->respondError(__('messages.invalid_bulk_action'));
+    }
+
+
 }

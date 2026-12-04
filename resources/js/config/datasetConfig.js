@@ -1791,7 +1791,13 @@ const rawTableSetup = {
       "ir_insts",
       "ir_groups",
     ],
-    bulkOptions: [],
+    bulkOptions: [
+      "Connect PR",
+      "Connect DR",
+      "Connect TR",
+      "Connect IR",
+      "Disconnect All",
+    ],
     exportFields: [
       "id",
       "platform",

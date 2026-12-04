@@ -1,6 +1,6 @@
 // resources/js/composables/dataset/useReportToggle.js
-import { ref } from 'vue';
-import api from '@/services/api.js';
+import { ref } from "vue";
+import api from "@/services/api.js";
 
 const EMPTY_FLAGS = {
   available: true,
@@ -12,14 +12,14 @@ const EMPTY_FLAGS = {
 };
 
 function computeRowScope(row) {
-  const reportKeys = ['PR', 'DR', 'TR', 'IR'];
+  const reportKeys = ["PR", "DR", "TR", "IR"];
   let hasConso = false;
   let hasGroup = false;
   let hasInst = false;
 
   for (const key of reportKeys) {
     const rpt = row[key];
-    if (!rpt || typeof rpt !== 'object') continue;
+    if (!rpt || typeof rpt !== "object") continue;
     if (rpt.conso || (Array.isArray(rpt.insts) && rpt.insts.includes(1))) {
       hasConso = true;
     } else {
@@ -29,29 +29,31 @@ function computeRowScope(row) {
   }
 
   const scopes = [];
-  if (hasConso) scopes.push('Conso');
-  if (hasGroup) scopes.push('Group');
-  if (hasInst) scopes.push('Inst');
-  return scopes.join(', ');
+  if (hasConso) scopes.push("Conso");
+  if (hasGroup) scopes.push("Group");
+  if (hasInst) scopes.push("Inst");
+  return scopes.join(", ");
 }
 
 export function useReportToggle({
   datasetKey,
   allItems,
   filteredItems,
+  updateItems,
   dtKey,
   ccPlusStore,
   t,
 }) {
+
   const reptDialog = ref(false);
   const reptItem = ref({});
-  const reptDialogSubtitle = ref('Item');
+  const reptDialogSubtitle = ref("Item");
 
   function addConnection() {
     reptItem.value = {
-      type: 'Add',
+      type: "Add",
       id: null,
-      rept: '',
+      rept: "",
       repts: [],
       flags: { ...EMPTY_FLAGS },
       connections: [...allItems],
@@ -59,7 +61,52 @@ export function useReportToggle({
     reptDialog.value = true;
   }
 
+  function openBulkReportDialog(rept, ids) {
+    reptItem.value = {
+      type: 'Bulk',
+      id: null,
+      ids,
+      rept,
+      repts: [rept],
+      flags: { ...EMPTY_FLAGS },
+    };
+    reptDialogSubtitle.value = t('dialogs.updating_count', { count: ids.length });
+    reptDialog.value = true;
+  }
+
   async function reportToggleSubmit(data) {
+    if (data.type === 'Bulk' && Array.isArray(data.ids)) {
+      try {
+        const response = await api.post('/api/connections/bulk', {
+          action: `Connect ${data.rept}`,
+          ids: data.ids,
+          rept: data.rept,
+          flags: data.flags,
+        });
+        const resData = response?.data !== undefined ? response.data : response;
+        if (resData?.result) {
+          const affected = resData.affectedItems || resData.data?.affectedItems || [];
+          affected.forEach((updatedRow) => {
+            const a_idx = allItems.findIndex((ii) => ii.id == updatedRow.id);
+            if (a_idx >= 0) allItems.splice(a_idx, 1, updatedRow);
+            const f_idx = filteredItems.findIndex((fi) => fi.id == updatedRow.id);
+            if (f_idx >= 0) filteredItems.splice(f_idx, 1, updatedRow);
+          });
+          if (typeof updateItems === 'function') updateItems();
+          dtKey.value++;
+          ccPlusStore.notifySuccess(resData.msg);
+        } else {
+          ccPlusStore.notifyError(resData?.msg || t('messages.bulk_action_failed'));
+        }
+      } catch (error) {
+        console.error('Error applying bulk report toggle', error);
+        ccPlusStore.notifyError(t('messages.unexpected_server_error'));
+      }
+      reptDialog.value = false;
+      return;
+    }
+
+
     const a_idx = allItems.findIndex((ii) => ii.id == data.id);
     if (a_idx >= 0) {
       const _item = { ...allItems[a_idx] };
@@ -104,6 +151,18 @@ export function useReportToggle({
     reptDialog.value = false;
   }
 
+  async function reportToggleDelete(data) {
+    await reportToggleSubmit({
+      ...data,
+      flags: {
+        ...data.flags,
+        conso: false,
+        insts: [],
+        groups: [],
+      },
+    });
+  }
+
   async function handleReportToggle(id, rept) {
     const activeKey = datasetKey();
     const _idx = allItems.findIndex((ii) => ii.id == id);
@@ -111,14 +170,15 @@ export function useReportToggle({
 
     const theItem = { ...allItems[_idx] };
 
-    if (activeKey == 'connections') {
-      reptItem.value = { type: 'Edit', id, rept, flags: { ...theItem[rept] } };
-      reptDialogSubtitle.value = typeof theItem.platform !== 'undefined' ? theItem.platform : '';
+    if (activeKey == "connections") {
+      reptItem.value = { type: "Edit", id, rept, flags: { ...theItem[rept] } };
+      reptDialogSubtitle.value =
+        typeof theItem.platform !== "undefined" ? theItem.platform : "";
       reptDialog.value = true;
       return;
     }
 
-    if (activeKey == 'credentials') {
+    if (activeKey == "credentials") {
       const currentFlag = theItem[rept];
       if (!currentFlag || !currentFlag.available || currentFlag.conso) return;
 
@@ -142,13 +202,15 @@ export function useReportToggle({
         } else {
           allItems.splice(_idx, 1, theItem);
           if (f_idx >= 0) filteredItems.splice(f_idx, 1, theItem);
-          ccPlusStore.notifyError(resData?.msg || t('messages.server_rejected'));
+          ccPlusStore.notifyError(
+            resData?.msg || t("messages.server_rejected"),
+          );
         }
       } catch (error) {
         allItems.splice(_idx, 1, theItem);
         if (f_idx >= 0) filteredItems.splice(f_idx, 1, theItem);
-        console.error('Error toggling credential report:', error);
-        ccPlusStore.notifyError(t('messages.unexpected_server_error'));
+        console.error("Error toggling credential report:", error);
+        ccPlusStore.notifyError(t("messages.unexpected_server_error"));
       }
     }
   }
@@ -162,7 +224,9 @@ export function useReportToggle({
     reptItem,
     reptDialogSubtitle,
     addConnection,
+    openBulkReportDialog,
     reportToggleSubmit,
+    reportToggleDelete,
     handleReportToggle,
     resetReportDialog,
   };

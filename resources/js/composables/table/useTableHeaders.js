@@ -32,11 +32,12 @@ function resultSortRank(item) {
   return Number.isFinite(num) ? num : Number.MAX_SAFE_INTEGER - 1;
 }
 
-export function useTableHeaders(headers, items, selectableRows, loadingColor) {
+export function useTableHeaders(headers, items, selectableRows, loadingColor, dataset = null) {
   const { t } = useI18n();
   const authStore = useAuthStore();
 
   const showActions = computed(() => {
+    if (dataset?.value === 'connections') return false;
     if (items.value.length > 0) {
       return items.value.some(
         (itm) => typeof itm.can_edit !== 'undefined' || typeof itm.can_delete !== 'undefined'
@@ -44,6 +45,7 @@ export function useTableHeaders(headers, items, selectableRows, loadingColor) {
     }
     return false;
   });
+
 
   const hasSingleInstitution = computed(() => {
     if (authStore.inst_count === 1) return true;

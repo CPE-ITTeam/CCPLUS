@@ -30,6 +30,15 @@ export function useDatasetBulk({
       return { handledByUi: true };
     }
 
+    if (data.action.startsWith("Connect ")) {
+      const rept = data.action.replace("Connect ", "").trim();
+      const ids = (unref(selectedRows) || [])
+        .map((ii) => ii.id)
+        .filter(Boolean);
+      return { handledByUi: true, openBulkReport: { rept, ids } };
+    }
+
+
     const root = unref(urlRoot);
     const itemsList = unref(allItems) || [];
     const filteredList = unref(filteredItems) || [];
@@ -216,10 +225,21 @@ export function useDatasetBulk({
                 itm.valid_state.push("Not Fully Validated");
               }
             });
+        } else if (data.action === "Disconnect All") {
+          if (resData.affectedItems?.length > 0) {
+            resData.affectedItems.forEach((updatedRow) => {
+              const aIdx = itemsList.findIndex((ii) => ii.id == updatedRow.id);
+              if (aIdx >= 0) itemsList.splice(aIdx, 1, updatedRow);
+              const fIdx = filteredList.findIndex((ii) => ii.id == updatedRow.id);
+              if (fIdx >= 0) filteredList.splice(fIdx, 1, updatedRow);
+            });
+            dtKey.value++;
+          }
         }
 
-
         return { success: true, msg: resData.msg };
+
+
       } else {
         return {
           success: false,

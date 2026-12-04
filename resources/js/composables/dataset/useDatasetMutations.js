@@ -14,10 +14,12 @@ export function useDatasetMutations({
   toggleStatusField,
   deleteItem,
   executeBulkAction,
+  openBulkReportDialog,
   updateItems,
   ccPlusStore,
   t,
 }) {
+
 async function handleToggleUpdate(id, field, value) {
     const currentItem = allItems.find((item) => item.id === id);
     if (!currentItem) return;
@@ -132,6 +134,8 @@ async function handleToggleUpdate(id, field, value) {
       updateItems();
       dtKey.value++;
       ccPlusStore.notifySuccess(result.msg || t('messages.bulk_assign_success'));
+    } else if (result && result.openBulkReport && typeof openBulkReportDialog === 'function') {
+      openBulkReportDialog(result.openBulkReport.rept, result.openBulkReport.ids);
     } else if (result && !result.handledByUi) {
       ccPlusStore.notifyError(result.msg || t('messages.bulk_assign_failed'));
     }

@@ -163,7 +163,8 @@ const {
   toRef(props, 'headers'),
   toRef(props, 'items'),
   toRef(props, 'selectableRows'),
-  toRef(props, 'loadingColor')
+  toRef(props, 'loadingColor'),
+  toRef(props, 'dataset')
 );
 
 const booleanHeaders = computed(() =>

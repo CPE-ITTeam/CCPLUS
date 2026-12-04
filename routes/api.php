@@ -25,15 +25,16 @@ Route::middleware('ccplusAuth')->group(function () {
         Route::post('/getItems', 'App\Http\Controllers\CredentialController@auditItems')->name('audit.items');
         Route::patch('/update/{credential}', 'App\Http\Controllers\CredentialController@setvalidated')->name('audit.update');
     });
-
     Route::prefix('connections')->group(function () {
         Route::post('/access', 'App\Http\Controllers\ConnectionController@access')->name('connections.reportAccess');
+        Route::post('/bulk', 'App\Http\Controllers\ConnectionController@bulk')->name('connections.bulk');
         Route::delete('/delete/{connection}', 'App\Http\Controllers\ConnectionController@destroy')->name('connections.destroy');
         Route::get('/get', 'App\Http\Controllers\ConnectionController@index')->name('connections.index');
         Route::post('/import', 'App\Http\Controllers\ConnectionController@import')->name('connections.import');
         Route::post('/store', 'App\Http\Controllers\ConnectionController@store')->name('connections.store');
         Route::patch('/update/{connection}', 'App\Http\Controllers\ConnectionController@update')->name('connections.update');
     });
+
 
     Route::prefix('consortia')->group(function () {
         Route::get('/current', 'App\Http\Controllers\ConsortiumController@current')->name('consortia.current');
