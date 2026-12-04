@@ -33,7 +33,7 @@ class ConsortiumController extends BaseController
     public static function themeOptions(): array
     {
         return collect(self::THEMES)
-            ->map(fn ($name, $id) => ['id' => $id, 'name' => $name])
+            ->map(fn($name, $id) => ['id' => $id, 'name' => $name])
             ->values()
             ->all();
     }
@@ -81,6 +81,69 @@ class ConsortiumController extends BaseController
         return $consortium;
     }
 
+    private function dropTenantDatabase(string $consoDb): void
+    {
+        try {
+            DB::statement("DROP DATABASE IF EXISTS `{$consoDb}`");
+        } catch (\Exception $e) {
+            Log::warning("Could not drop tenant database [{$consoDb}]: " . $e->getMessage());
+        }
+    }
+
+    private function cloneTemplateSchema(string $consoDb): ?array
+    {
+        $tableNames = [];
+        foreach (glob(base_path('database/migrations/con_template/*.*')) as $file) {
+            $nameBeg = strpos($file, '_create_') + 8;
+            if ($nameBeg > 8) {
+                $nameEnd = strpos($file, '_table.') - 1;
+                $tableNames[] = substr($file, $nameBeg, $nameEnd - $nameBeg + 1);
+            }
+        }
+
+        $emptyTables = [
+            'institutiongroups',
+            'sushisettings',
+            'harvestlogs',
+            'savedreports',
+            'failedharvests',
+            'alerts',
+        ];
+
+        DB::connection('consodb')->statement('SET FOREIGN_KEY_CHECKS=0');
+
+        try {
+            foreach ($tableNames as $table) {
+                $result = DB::select("SHOW CREATE TABLE ccplus_con_template.{$table}");
+                $rawCommand = $result[0]->{'Create Table'} ?? '';
+                if (strpos($rawCommand, '`') === false) {
+                    return ['msg' => __('users.conso_clone_failed', ['table' => $table]), 'status' => 422];
+                }
+
+                $command = preg_replace('/ AUTO_INCREMENT=(\d+)/', '', $rawCommand);
+                $dataQuery = "INSERT INTO {$table} SELECT * FROM ccplus_con_template.{$table}";
+
+                if ($table === 'users' || $table === 'institutions') {
+                    $dataQuery .= ' WHERE id=1';
+                } elseif (in_array($table, $emptyTables, true)) {
+                    $dataQuery .= ' WHERE 1=0';
+                }
+
+                DB::connection('consodb')->statement($command);
+                DB::connection('consodb')->statement($dataQuery);
+            }
+        } catch (\Exception $e) {
+            return [
+                'msg'    => __('users.conso_schema_failed', ['table' => $table ?? 'unknown', 'error' => $e->getMessage()]),
+                'status' => 422,
+            ];
+        } finally {
+            DB::connection('consodb')->statement('SET FOREIGN_KEY_CHECKS=1');
+        }
+
+        return null;
+    }
+
     public function index(Request $request)
     {
         $isServerAdmin = auth()->check() && auth()->user()->isServerAdmin();
@@ -119,7 +182,7 @@ class ConsortiumController extends BaseController
             return ['id' => $name, 'name' => $name];
         })->values()->all();
 
-        $languages = collect(['en', 'de', 'es', 'fi', 'fr', 'hu'])->map(fn ($code) => [
+        $languages = collect(['en', 'de', 'es', 'fi', 'fr', 'hu'])->map(fn($code) => [
             'id'   => $code,
             'name' => strtoupper($code),
         ])->values()->all();
@@ -151,88 +214,53 @@ class ConsortiumController extends BaseController
         ]);
 
         $input = $request->all();
+        $consoDb = 'ccplus_' . $input['ccp_key'];
 
-        $conso_db = 'ccplus_' . $input['ccp_key'];
-        $count = DB::table('information_schema.tables')->where('TABLE_SCHEMA', '=', $conso_db)->count();
+        $count = DB::table('information_schema.tables')->where('TABLE_SCHEMA', '=', $consoDb)->count();
         if ($count > 0) {
             return response()->json([
                 'errors' => ['ccp_key' => [__('validation.duplicate_ccp_key', ['value' => $input['ccp_key']])]],
             ], 422);
         }
 
-        $server_admin = config('ccplus.server_admin');
-        $server_admin_pass = config('ccplus.server_admin_pass');
-        if (strlen((string) $server_admin) === 0 || strlen((string) $server_admin_pass) === 0) {
+        $serverAdmin = (string) config('ccplus.server_admin');
+        $serverAdminPass = (string) config('ccplus.server_admin_pass');
+        if ($serverAdmin === '' || $serverAdminPass === '') {
             return $this->respondError(__('users.conso_admin_undefined'));
         }
 
-        $_host         = config('database.connections.con_template.host');
-        $db_admin_user = config('database.connections.globaldb.username');
-        $db_conso_user = config('database.connections.consodb.username');
+        $_host = config('database.connections.con_template.host');
+        $dbAdminUser = config('database.connections.globaldb.username');
+        $dbConsoUser = config('database.connections.consodb.username');
 
         try {
-            DB::statement("CREATE DATABASE `{$conso_db}`");
+            DB::statement("CREATE DATABASE `{$consoDb}`");
         } catch (\Exception $dbError) {
             return $this->respondError(__('users.conso_db_create_failed', ['error' => $dbError->getMessage()]), 500);
         }
 
         DB::purge('consodb');
-        config(['database.connections.consodb.database' => $conso_db]);
+        config(['database.connections.consodb.database' => $consoDb]);
         session(['ccp_key' => $input['ccp_key']]);
         DB::reconnect('consodb');
 
-        $migration_path = base_path() . '/database/migrations/con_template/*.*';
-        $table_names = [];
-        foreach (glob($migration_path) as $file) {
-            $name_beg = strpos($file, '_create_') + 8;
-            if ($name_beg > 8) {
-                $name_end = strpos($file, '_table.') - 1;
-                $table_names[] = substr($file, $name_beg, $name_end - $name_beg + 1);
-            }
-        }
-
-        $_qry1 = 'SHOW CREATE TABLE ccplus_con_template.ZZZZ';
-        $_qry2 = 'INSERT INTO ZZZZ SELECT * FROM ccplus_con_template.ZZZZ';
-        $ctField = 'Create Table';
-
-        foreach ($table_names as $table) {
-            $show_query = str_replace('ZZZZ', $table, $_qry1);
-            $result = DB::select($show_query);
-            $raw_command = $result[0]->$ctField;
-            if (strpos($raw_command, '`') === false) {
-                return $this->respondError(__('users.conso_clone_failed', ['table' => $table]));
-            }
-
-            $command = preg_replace('/ AUTO_INCREMENT=(\d+)/', '', $raw_command);
-            $data_query = str_replace('ZZZZ', $table, $_qry2);
-
-            if ($table === 'users' || $table === 'institutions') {
-                $data_query .= ' WHERE id=1';
-            } elseif (in_array($table, ['institution_groups', 'sushi_settings', 'harvest_logs', 'saved_reports', 'failed_harvests', 'alerts'], true)) {
-                $data_query .= ' WHERE 1=0';
-            }
-
-            try {
-                DB::connection('consodb')->statement($command);
-                DB::connection('consodb')->statement($data_query);
-            } catch (\Exception $e) {
-                return $this->respondError(__('users.conso_schema_failed', [
-                    'table' => $table,
-                    'error' => $e->getMessage(),
-                ]), 422);
-            }
+        if ($schemaError = $this->cloneTemplateSchema($consoDb)) {
+            $this->dropTenantDatabase($consoDb);
+            return $this->respondError($schemaError['msg'], $schemaError['status']);
         }
 
         $exitCode = Artisan::call('db:seed');
         if ($exitCode !== 0) {
+            $this->dropTenantDatabase($consoDb);
             return $this->respondError(__('users.conso_seed_failed', ['code' => $exitCode]));
         }
         try {
-            DB::statement("GRANT ALL PRIVILEGES ON `{$conso_db}`.* TO '{$db_admin_user}'@'{$_host}'");
-            DB::statement("GRANT SELECT ON `{$conso_db}`.* TO '{$db_conso_user}'@'{$_host}'");
-            DB::statement("GRANT UPDATE ON `{$conso_db}`.users TO '{$db_conso_user}'@'{$_host}'");
+            DB::statement("GRANT ALL PRIVILEGES ON `{$consoDb}`.* TO '{$dbAdminUser}'@'{$_host}'");
+            DB::statement("GRANT SELECT ON `{$consoDb}`.* TO '{$dbConsoUser}'@'{$_host}'");
+            DB::statement("GRANT UPDATE ON `{$consoDb}`.users TO '{$dbConsoUser}'@'{$_host}'");
             DB::statement('FLUSH PRIVILEGES');
         } catch (\Exception $grantError) {
+            $this->dropTenantDatabase($consoDb);
             return $this->respondError(__('users.conso_grant_failed', ['error' => $grantError->getMessage()]), 500);
         }
 
@@ -247,7 +275,7 @@ class ConsortiumController extends BaseController
 
         $adminDisplayName = trim((string) ($input['admin_name'] ?? '')) ?: 'CC-Plus Administrator';
 
-        DB::table($conso_db . '.users')->insert([
+        DB::table("{$consoDb}.users")->insert([
             [
                 'id'        => 2,
                 'name'      => $adminDisplayName,
@@ -258,12 +286,13 @@ class ConsortiumController extends BaseController
             ],
         ]);
 
-        DB::table($conso_db . '.role_user')->insert(['role_id' => 99, 'user_id' => 2]);
+        DB::table("{$consoDb}.user_roles")->insert(['role_id' => 9, 'user_id' => 2]);
 
         $this->hydrateConsortium($consortium, true, $adminDisplayName, trim((string) $input['email']));
 
         return response()->json([
             'result'     => true,
+            'record'     => $consortium,
             'consortium' => $consortium,
             'msg'        => __('users.conso_created', ['name' => $consortium->name]),
         ]);
@@ -359,7 +388,6 @@ class ConsortiumController extends BaseController
             'msg'    => __('users.conso_updated', ['name' => $consortium->name]),
         ]);
     }
-
 
     public function current(Request $request)
     {
@@ -463,7 +491,6 @@ class ConsortiumController extends BaseController
                 'msg'         => count($ids) . ' consortium(s) set to Active.',
             ]);
         }
-
         if ($action === 'Set Inactive') {
             $remainingActive = Consortium::whereNotIn('id', $ids)
                 ->where('is_active', 1)
@@ -498,5 +525,4 @@ class ConsortiumController extends BaseController
 
         return $this->respondError('Unsupported bulk action.', 422);
     }
-
 }
