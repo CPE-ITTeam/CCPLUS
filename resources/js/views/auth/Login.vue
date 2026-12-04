@@ -58,7 +58,7 @@ onMounted(async () => {
       })"
     >
       <!-- Consortium Selection Block -->
-      <div class="mb-4">
+      <div v-if="preset_conso || activeConsortia.length > 0" class="mb-4">
         <h5 v-if="preset_conso" class="text-center text-wrap">
           {{ $t('auth.logging_into', { consortium: preset_conso }) }}
         </h5>
@@ -71,6 +71,7 @@ onMounted(async () => {
           :label="$t('datasets.consortia.title')"
         />
       </div>
+
 
       <!-- Email Field Input -->
       <v-text-field

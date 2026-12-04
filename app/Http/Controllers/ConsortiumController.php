@@ -291,10 +291,20 @@ class ConsortiumController extends BaseController
 
         $consortium = Consortium::findOrFail($id);
 
-        if ($request->has('status')) {
-            $consortium->is_active = ($request->input('status') === 'Active') ? 1 : 0;
-        } elseif ($request->has('is_active')) {
-            $consortium->is_active = $request->boolean('is_active') ? 1 : 0;
+        if ($request->has('status') || $request->has('is_active')) {
+            $nextActive = $request->has('status')
+                ? ($request->input('status') === 'Active' ? 1 : 0)
+                : ($request->boolean('is_active') ? 1 : 0);
+
+            if ($nextActive === 0 && (int) $consortium->is_active === 1) {
+                $otherActiveCount = Consortium::where('id', '<>', $consortium->id)
+                    ->where('is_active', 1)
+                    ->count();
+                if ($otherActiveCount === 0) {
+                    return $this->respondError('At least one consortium must remain active.', 422);
+                }
+            }
+            $consortium->is_active = $nextActive;
         }
 
         if ($request->filled('name')) {
@@ -349,6 +359,7 @@ class ConsortiumController extends BaseController
             'msg'    => __('users.conso_updated', ['name' => $consortium->name]),
         ]);
     }
+
 
     public function current(Request $request)
     {

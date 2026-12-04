@@ -28,57 +28,87 @@ class LoginController extends BaseController
     public function login(Request $request)
     {
         $key = trim((string) $request->consortium);
-        if ($key === '' || $key === 'con_template') {
+        if ($key === 'con_template') {
             return response()->json(['success' => false, 'message' => __('auth.failed')], 200);
         }
 
-        $conso = Consortium::where('ccp_key', $key)->where('is_active', true)->first();
-        if (!$conso) {
+        $candidates = collect();
+
+        if ($key !== '') {
+            $conso = Consortium::where('ccp_key', $key)->first();
+            if (!$conso) {
+                return response()->json(['success' => false, 'message' => __('auth.failed')], 200);
+            }
+            $candidates->push($conso);
+        } else {
+            // No consortium supplied (e.g. zero active consortia in dropdown): allow ServerAdmin fallback
+            $candidates = Consortium::where('ccp_key', '<>', 'con_template')
+                ->orderBy('id', 'asc')
+                ->get();
+        }
+
+        $authenticatedConso = null;
+        $user = null;
+
+        foreach ($candidates as $candidate) {
+            config(['database.connections.consodb.database' => 'ccplus_' . $candidate->ccp_key]);
+            DB::purge('consodb');
+            DB::reconnect('consodb');
+
+            if (Auth::attempt(['email' => $request->email, 'password' => $request->password])) {
+                $attemptUser = Auth::user();
+                // Allow inactive consortium or empty-dropdown login ONLY for ServerAdmin
+                if ($candidate->is_active || $attemptUser->isServerAdmin()) {
+                    $authenticatedConso = $candidate;
+                    $user = $attemptUser;
+                    break;
+                }
+                Auth::logout();
+            }
+        }
+
+        if (!$authenticatedConso || !$user) {
             return response()->json(['success' => false, 'message' => __('auth.failed')], 200);
         }
 
-        config(['database.connections.consodb.database' => 'ccplus_' . $key]);
-        DB::purge('consodb');
-        DB::reconnect('consodb');
+        $activeKey = $authenticatedConso->ccp_key;
 
-        // Check credentials
-        if (Auth::attempt(['email' => $request->email, 'password' => $request->password])) {
-            // Regenerate the session and store database key in it
-            $request->session()->regenerate();
-            $user = Auth::user();
-            $request->session()->put(['ccp_key' => $key, 'conso_id' => $conso->id, 'user_id' => $user->id]);
+        // Regenerate the session and store database key in it
+        $request->session()->regenerate();
+        $request->session()->put([
+            'ccp_key'  => $activeKey,
+            'conso_id' => $authenticatedConso->id,
+            'user_id'  => $user->id,
+        ]);
 
-            // Purge any existing login (web) tokens to keep them from piling up
-            $token_name = 'Web_User_' . $user->id;
-            $user->tokens()->where('name', $token_name)->delete();
-            $user->last_login = now();
-            $user->save();
+        // Purge any existing login (web) tokens to keep them from piling up
+        $token_name = 'Web_User_' . $user->id;
+        $user->tokens()->where('name', $token_name)->delete();
+        $user->last_login = now();
+        $user->save();
 
-            // Inject value to bypass serialization hook errors
-            $userPayload = $user->toArray();
-            $userPayload['user_FYmm'] = $user->getFY();
+        // Inject value to bypass serialization hook errors
+        $userPayload = $user->toArray();
+        $userPayload['user_FYmm'] = $user->getFY();
 
-            $globalTimeout = (int) (GlobalSetting::where('name', 'session_timeout')->value('value') ?: config('session.lifetime', 120));
-            $effectiveTimeout = (int) ($user->session_timeout ?: ($conso->session_timeout ?: $globalTimeout));
-            $effectiveTheme = $user->theme ?: ($conso->theme ?: 'light');
-            $defaultLang = config('ccplus.language', config('app.locale', 'en'));
-            $effectiveLang = $user->language ?: ($conso->language ?: $defaultLang);
+        $globalTimeout = (int) (GlobalSetting::where('name', 'session_timeout')->value('value') ?: config('session.lifetime', 120));
+        $effectiveTimeout = (int) ($user->session_timeout ?: ($authenticatedConso->session_timeout ?: $globalTimeout));
+        $effectiveTheme = $user->theme ?: ($authenticatedConso->theme ?: 'light');
+        $defaultLang = config('ccplus.language', config('app.locale', 'en'));
+        $effectiveLang = $user->language ?: ($authenticatedConso->language ?: $defaultLang);
 
-            // Setup return data including the access token, user info, roles, and admin institutions/groups
-            $success['token'] = $user->createToken($token_name)->plainTextToken;
-            $success['user'] = $userPayload;
-            $success['roles'] = $user->allRoles();
-            $success['adminInsts'] = $user->adminInsts();
-            $success['adminGroups'] = $user->adminGroups();
-            $success['consoKey'] = $key;
-            $success['theme'] = $effectiveTheme;
-            $success['language'] = $effectiveLang;
-            $success['sessionTimeout'] = $effectiveTimeout;
+        // Setup return data including the access token, user info, roles, and admin institutions/groups
+        $success['token'] = $user->createToken($token_name)->plainTextToken;
+        $success['user'] = $userPayload;
+        $success['roles'] = $user->allRoles();
+        $success['adminInsts'] = $user->adminInsts();
+        $success['adminGroups'] = $user->adminGroups();
+        $success['consoKey'] = $activeKey;
+        $success['theme'] = $effectiveTheme;
+        $success['language'] = $effectiveLang;
+        $success['sessionTimeout'] = $effectiveTimeout;
 
-            return $this->sendResponse($success, __('auth.authenticated'));
-        }
-
-        return response()->json(['success' => false, 'message' => __('auth.failed')], 200);
+        return $this->sendResponse($success, __('auth.authenticated'));
     }
 
     public function logout(Request $request)
