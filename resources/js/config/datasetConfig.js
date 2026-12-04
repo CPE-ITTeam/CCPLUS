@@ -477,10 +477,7 @@ const rawTableSetup = {
           return t("fields.fiscal_year_start");
         },
         type: "select",
-        options: fyMonths.map((m) => {
-          const val = typeof m === "object" ? m.value : m;
-          return { id: val, name: val };
-        }),
+        options: "fromURL",
         optVal: "id",
         optTxt: "name",
         cols: 4,
@@ -516,7 +513,6 @@ const rawTableSetup = {
         addValue: "light",
         cols: 4,
       },
-
       {
         name: "admin_pass",
         get label() {
@@ -536,7 +532,7 @@ const rawTableSetup = {
         cols: 6,
       },
     ],
-    static: [],
+    static: ["status_switch"],
     bulkOptions: ["Set Active", "Set Inactive", "Delete"],
     sortby: "name",
   },

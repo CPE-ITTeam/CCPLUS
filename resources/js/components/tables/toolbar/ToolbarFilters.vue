@@ -350,7 +350,32 @@ function cycleConnectionsSwitch() {
 
 <!-- components/tables/toolbar/ToolbarFilters.vue -->
 <template>
-  <v-row v-if="filterColumns.length > 0" align="start" class="w-100 pt-2 mt-0">
+  <v-row v-if="filterColumns.length > 0 || hasCol2Switches" align="start" class="w-100 pt-2 mt-0">
+    <!-- Standalone Switches when no filter columns exist (e.g., Consortia) -->
+    <v-col v-if="filterColumns.length === 0 && hasCol2Switches" cols="12" md="4" class="d-flex flex-column ga-3 pt-1">
+      <div class="d-flex flex-column align-start ga-2 w-100 col-switch-stack">
+        <div v-if="(props.filters.status_switch && !isCredentialsStatus) || props.filters.releases || props.filters.connections_switch"
+          class="d-flex flex-column align-start ga-1 w-100">
+          <div class="d-flex flex-wrap align-center ga-x-4 ga-y-1">
+            <v-switch v-if="props.filters.status_switch && !isCredentialsStatus" :model-value="statusSwitchState.modelValue"
+              :indeterminate="statusSwitchState.indeterminate" :color="statusSwitchState.color"
+              :base-color="statusSwitchState.color" :label="statusSwitchState.label" hide-details
+              @click.prevent="cycleStatusSwitch" />
+
+            <v-switch v-if="props.filters.releases" :model-value="releaseSwitchState.modelValue"
+              :indeterminate="releaseSwitchState.indeterminate" :color="releaseSwitchState.color"
+              :base-color="releaseSwitchState.color" :label="releaseSwitchState.label" hide-details
+              @click.prevent="cycleReleaseSwitch" />
+
+            <v-switch v-if="props.filters.connections_switch" :model-value="connectionsSwitchState.modelValue"
+              :indeterminate="connectionsSwitchState.indeterminate" :color="connectionsSwitchState.color"
+              :base-color="connectionsSwitchState.color" :label="connectionsSwitchState.label" hide-details
+              @click.prevent="cycleConnectionsSwitch" />
+          </div>
+        </div>
+      </div>
+    </v-col>
+
     <v-col v-for="col in filterColumns" :key="col.key" cols="12" md="4" class="d-flex flex-column ga-3 pt-1">
       <!-- Column 2 Switches (Status / Releases / Connections) -->
       <div v-if="hasCol2Switches && (col.key === 'period' || filterColumns.length === 1)"
