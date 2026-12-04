@@ -441,4 +441,62 @@ class ConsortiumController extends BaseController
             'msg'        => __('users.conso_updated', ['name' => $consortium->name]),
         ], 200);
     }
+
+    public function bulk(Request $request)
+    {
+        $thisUser = auth()->user();
+        if (!$thisUser || !$thisUser->isServerAdmin()) {
+            return $this->respondError(__('connections.forbidden_request'), 403);
+        }
+
+        $action = trim((string) $request->input('action', ''));
+        $ids = array_values(array_unique(array_map('intval', (array) $request->input('ids', []))));
+        if (empty($ids)) {
+            return $this->respondError('No consortia selected.', 422);
+        }
+
+        if ($action === 'Set Active') {
+            Consortium::whereIn('id', $ids)->update(['is_active' => 1]);
+            return response()->json([
+                'result'      => true,
+                'affectedIds' => $ids,
+                'msg'         => count($ids) . ' consortium(s) set to Active.',
+            ]);
+        }
+
+        if ($action === 'Set Inactive') {
+            $remainingActive = Consortium::whereNotIn('id', $ids)
+                ->where('is_active', 1)
+                ->count();
+            if ($remainingActive === 0) {
+                return $this->respondError('At least one consortium must remain active.', 422);
+            }
+
+            Consortium::whereIn('id', $ids)->update(['is_active' => 0]);
+            return response()->json([
+                'result'      => true,
+                'affectedIds' => $ids,
+                'msg'         => count($ids) . ' consortium(s) set to Inactive.',
+            ]);
+        }
+
+        if ($action === 'Delete') {
+            $remainingActive = Consortium::whereNotIn('id', $ids)
+                ->where('is_active', 1)
+                ->count();
+            if ($remainingActive === 0) {
+                return $this->respondError('At least one active consortium must remain.', 422);
+            }
+
+            Consortium::whereIn('id', $ids)->delete();
+            return response()->json([
+                'result'      => true,
+                'affectedIds' => $ids,
+                'msg'         => count($ids) . ' consortium(s) deleted.',
+            ]);
+        }
+
+        return $this->respondError('Unsupported bulk action.', 422);
+    }
+
 }

@@ -2,7 +2,7 @@
 <template>
   <div v-if="filterOptions && filterOptions.length > 0" class="w-100">
     <!-- Row 1: FILTER Heading + Clear All / Refresh Actions -->
-    <div class="d-flex flex-wrap align-center ga-3 mb-1">
+    <div class="d-flex flex-wrap align-center ga-3 mb-1" style="min-height: 28px;">
       <span class="text-caption text-uppercase font-weight-bold tracking-wider text-medium-emphasis">
         {{ $t('tables.filter', visibleFilterCount) }}
       </span>

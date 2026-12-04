@@ -156,222 +156,150 @@ const filterColumns = computed(() => {
   }
   return cols;
 });
+// ─── DRY Three-Way Switch Factory ───
+function createThreeWaySwitch(filterKey, states, defaultVal = 'All', onCycle = null) {
+  const state = computed(() => {
+    const val = props.filters?.[filterKey]?.value || defaultVal;
+    const cfg = states[val] || states[defaultVal];
+    return {
+      modelValue: cfg.modelValue,
+      indeterminate: cfg.indeterminate,
+      color: cfg.color,
+      label: cfg.label(),
+    };
+  });
 
-// ─── Status Switch State & Cycle ───
-const statusSwitchState = computed(() => {
-  const val = props.filters?.status_switch?.value || 'All';
-  if (val === 'Enabled') {
-    return {
-      modelValue: true,
-      indeterminate: false,
-      color: 'success',
-      label: t('fields.enabled_credentials_only', 'Enabled credentials only'),
-    };
+  const order = Object.keys(states);
+  function cycle() {
+    const current = props.filters?.[filterKey]?.value || defaultVal;
+    const next = order[(order.indexOf(current) + 1) % order.length];
+    handleFilter(filterKey, next);
+    if (onCycle) onCycle(next);
   }
-  if (val === 'Incomplete') {
-    return {
-      modelValue: false,
-      indeterminate: false,
-      color: 'warning',
-      label: t('fields.incomplete_credentials_only', 'Incomplete credentials only'),
-    };
-  }
-  if (val === 'Active') {
-    return {
-      modelValue: true,
-      indeterminate: false,
-      color: 'success',
-      label: t('fields.active_only', 'Active Only'),
-    };
-  }
-  return {
-    modelValue: false,
-    indeterminate: isCredentialsStatus.value,
-    color: 'secondary',
-    label: t('fields.all_statuses', 'All Credentials Statuses'),
-  };
-});
 
-function cycleStatusSwitch() {
-  const current = props.filters?.status_switch?.value || 'All';
-  let next;
-  if (isCredentialsStatus.value) {
-    next = current === 'Enabled' ? 'Incomplete' : current === 'Incomplete' ? 'All' : 'Enabled';
+  return { state, cycle };
+}
+
+const credStatusSwitch = createThreeWaySwitch(
+  'status_switch',
+  {
+    Enabled:    { modelValue: true,  indeterminate: false, color: 'success',   label: () => t('fields.enabled_credentials_only', 'Enabled credentials only') },
+    Incomplete: { modelValue: false, indeterminate: false, color: 'warning',   label: () => t('fields.incomplete_credentials_only', 'Incomplete credentials only') },
+    All:        { modelValue: false, indeterminate: true,  color: 'secondary', label: () => t('fields.all_statuses', 'All Credentials Statuses') },
+  },
+  'All',
+  (next) => {
     if (next !== 'All' && props.filters?.statuses?.value?.length > 0) {
       handleFilter('statuses', []);
     }
-  } else {
-    next = current === 'Active' ? 'All' : 'Active';
   }
-  handleFilter('status_switch', next);
-}
+);
 
-// ─── Valid Status Switch State & Cycle ───
-const validStatusSwitchState = computed(() => {
-  const val = props.filters?.valid_types?.value || 'All';
-  if (val === 'Validated') {
-    return {
-      modelValue: true,
-      indeterminate: false,
-      color: 'success',
-      label: t('fields.credentials_validated', 'Credentials Validated'),
-    };
-  }
-  if (val === 'Not Validated') {
-    return {
-      modelValue: false,
-      indeterminate: false,
-      color: 'warning',
-      label: t('fields.credentials_not_validated', 'Credentials Not Validated'),
-    };
-  }
-  return {
-    modelValue: false,
-    indeterminate: true,
-    color: 'secondary',
-    label: t('fields.all_credentials', 'All Credentials'),
-  };
-});
+const stdStatusSwitch = createThreeWaySwitch(
+  'status_switch',
+  {
+    Active:   { modelValue: true,  indeterminate: false, color: 'success',   label: () => t('fields.active_only', 'Active Only') },
+    Inactive: { modelValue: false, indeterminate: false, color: 'error',     label: () => t('fields.inactive_only', 'Inactive Only') },
+    All:      { modelValue: false, indeterminate: true,  color: 'secondary', label: () => t('fields.all', 'All') },
+  },
+  'All'
+);
 
-function cycleValidStatusSwitch() {
-  const current = props.filters?.valid_types?.value || 'All';
-  const next = current === 'All' ? 'Validated' : current === 'Validated' ? 'Not Validated' : 'All';
-  handleFilter('valid_types', next);
-  if (next !== 'Not Validated' && props.filters?.valid_target) {
-    handleFilter('valid_target', 'All');
-  }
-}
 
-// ─── Valid Target Switch State & Cycle ───
-const validTargetSwitchState = computed(() => {
-  const val = props.filters?.valid_target?.value || 'All';
-  if (val === 'Platform') {
-    return {
-      modelValue: true,
-      indeterminate: false,
-      color: 'secondary',
-      label: t('fields.platform_not_validated', 'Platform Not Validated'),
-    };
-  }
-  if (val === 'Institution') {
-    return {
-      modelValue: false,
-      indeterminate: false,
-      color: 'secondary',
-      label: t('fields.institution_not_validated', 'Institution Not Validated'),
-    };
-  }
-  return {
-    modelValue: false,
-    indeterminate: true,
-    color: 'secondary',
-    label: t('fields.all_unvalidated', 'All Unvalidated'),
-  };
-});
+const statusSwitchState = computed(() =>
+  isCredentialsStatus.value ? credStatusSwitch.state.value : stdStatusSwitch.state.value
+);
+const cycleStatusSwitch = () =>
+  isCredentialsStatus.value ? credStatusSwitch.cycle() : stdStatusSwitch.cycle();
 
-function cycleValidTargetSwitch() {
-  const current = props.filters?.valid_target?.value || 'All';
-  const next = current === 'All' ? 'Platform' : current === 'Platform' ? 'Institution' : 'All';
-  handleFilter('valid_target', next);
-}
-
-// ─── Release Switch State & Cycle ───
-const releaseSwitchState = computed(() => {
-  const val = props.filters?.releases?.value || 'All';
-  if (val === '5.1') {
-    return {
-      modelValue: true,
-      indeterminate: false,
-      color: 'primary',
-      label: t('fields.release_5_1', '5.1'),
-    };
+const { state: validStatusSwitchState, cycle: cycleValidStatusSwitch } = createThreeWaySwitch(
+  'valid_types',
+  {
+    All:             { modelValue: false, indeterminate: true,  color: 'secondary', label: () => t('fields.all_credentials', 'All Credentials') },
+    Validated:       { modelValue: true,  indeterminate: false, color: 'success',   label: () => t('fields.credentials_validated', 'Credentials Validated') },
+    'Not Validated': { modelValue: false, indeterminate: false, color: 'warning',   label: () => t('fields.credentials_not_validated', 'Credentials Not Validated') },
+  },
+  'All',
+  (next) => {
+    if (next !== 'Not Validated' && props.filters?.valid_target) {
+      handleFilter('valid_target', 'All');
+    }
   }
-  if (val === '5') {
-    return {
-      modelValue: false,
-      indeterminate: false,
-      color: 'info',
-      label: t('fields.release_5', '5'),
-    };
-  }
-  return {
-    modelValue: false,
-    indeterminate: true,
-    color: 'success',
-    label: t('fields.all_releases', 'All Releases'),
-  };
-});
+);
 
-function cycleReleaseSwitch() {
-  const current = props.filters?.releases?.value || 'All';
-  const next = current === 'All' ? '5.1' : current === '5.1' ? '5' : 'All';
-  handleFilter('releases', next);
-}
+const { state: validTargetSwitchState, cycle: cycleValidTargetSwitch } = createThreeWaySwitch(
+  'valid_target',
+  {
+    All:         { modelValue: false, indeterminate: true,  color: 'secondary', label: () => t('fields.all_unvalidated', 'All Unvalidated') },
+    Platform:    { modelValue: true,  indeterminate: false, color: 'secondary', label: () => t('fields.platform_not_validated', 'Platform Not Validated') },
+    Institution: { modelValue: false, indeterminate: false, color: 'secondary', label: () => t('fields.institution_not_validated', 'Institution Not Validated') },
+  },
+  'All'
+);
 
-// ─── Connections Switch State & Cycle ───
-const connectionsSwitchState = computed(() => {
-  const val = props.filters?.connections_switch?.value || 'Connected';
-  if (val === 'Connected') {
-    return {
-      modelValue: true,
-      indeterminate: false,
-      color: 'success',
-      label: t('fields.connected_only', 'Connected Only'),
-    };
-  }
-  if (val === 'Unconnected') {
-    return {
-      modelValue: false,
-      indeterminate: false,
-      color: 'warning',
-      label: t('fields.not_connected', 'Not Connected'),
-    };
-  }
-  return {
-    modelValue: false,
-    indeterminate: true,
-    color: 'secondary',
-    label: t('fields.all_connections', 'All Connections'),
-  };
-});
+const { state: releaseSwitchState, cycle: cycleReleaseSwitch } = createThreeWaySwitch(
+  'releases',
+  {
+    All:   { modelValue: false, indeterminate: true,  color: 'success', label: () => t('fields.all_releases', 'All Releases') },
+    '5.1': { modelValue: true,  indeterminate: false, color: 'primary', label: () => t('fields.release_5_1', '5.1') },
+    '5':   { modelValue: false, indeterminate: false, color: 'info',    label: () => t('fields.release_5', '5') },
+  },
+  'All'
+);
 
-function cycleConnectionsSwitch() {
-  const current = props.filters?.connections_switch?.value || 'Connected';
-  const next =
-    current === 'Connected'
-      ? 'Unconnected'
-      : current === 'Unconnected'
-        ? 'All'
-        : 'Connected';
-  handleFilter('connections_switch', next);
-}
+const { state: connectionsSwitchState, cycle: cycleConnectionsSwitch } = createThreeWaySwitch(
+  'connections_switch',
+  {
+    Connected:   { modelValue: true,  indeterminate: false, color: 'success',   label: () => t('fields.connected_only', 'Connected Only') },
+    Unconnected: { modelValue: false, indeterminate: false, color: 'warning',   label: () => t('fields.not_connected', 'Not Connected') },
+    All:         { modelValue: false, indeterminate: true,  color: 'secondary', label: () => t('fields.all_connections', 'All Connections') },
+  },
+  'Connected'
+);
 
 </script>
 
-<!-- components/tables/toolbar/ToolbarFilters.vue -->
 <template>
   <v-row v-if="filterColumns.length > 0 || hasCol2Switches" align="start" class="w-100 pt-2 mt-0">
     <!-- Standalone Switches when no filter columns exist (e.g., Consortia) -->
     <v-col v-if="filterColumns.length === 0 && hasCol2Switches" cols="12" md="4" class="d-flex flex-column ga-3 pt-1">
       <div class="d-flex flex-column align-start ga-2 w-100 col-switch-stack">
-        <div v-if="(props.filters.status_switch && !isCredentialsStatus) || props.filters.releases || props.filters.connections_switch"
-          class="d-flex flex-column align-start ga-1 w-100">
-          <div class="d-flex flex-wrap align-center ga-x-4 ga-y-1">
-            <v-switch v-if="props.filters.status_switch && !isCredentialsStatus" :model-value="statusSwitchState.modelValue"
-              :indeterminate="statusSwitchState.indeterminate" :color="statusSwitchState.color"
-              :base-color="statusSwitchState.color" :label="statusSwitchState.label" hide-details
-              @click.prevent="cycleStatusSwitch" />
+        <div class="d-flex flex-wrap align-center ga-x-4 ga-y-1">
+          <v-switch
+            v-if="props.filters.status_switch && !isCredentialsStatus"
+            :key="props.filters.status_switch?.value"
+            :model-value="statusSwitchState.modelValue"
+            :indeterminate="statusSwitchState.indeterminate"
+            :color="statusSwitchState.color"
+            :base-color="statusSwitchState.color"
+            :label="statusSwitchState.label"
+            hide-details
+            @click.prevent="cycleStatusSwitch"
+          />
 
-            <v-switch v-if="props.filters.releases" :model-value="releaseSwitchState.modelValue"
-              :indeterminate="releaseSwitchState.indeterminate" :color="releaseSwitchState.color"
-              :base-color="releaseSwitchState.color" :label="releaseSwitchState.label" hide-details
-              @click.prevent="cycleReleaseSwitch" />
+          <v-switch
+            v-if="props.filters.releases"
+            :key="props.filters.releases?.value"
+            :model-value="releaseSwitchState.modelValue"
+            :indeterminate="releaseSwitchState.indeterminate"
+            :color="releaseSwitchState.color"
+            :base-color="releaseSwitchState.color"
+            :label="releaseSwitchState.label"
+            hide-details
+            @click.prevent="cycleReleaseSwitch"
+          />
 
-            <v-switch v-if="props.filters.connections_switch" :model-value="connectionsSwitchState.modelValue"
-              :indeterminate="connectionsSwitchState.indeterminate" :color="connectionsSwitchState.color"
-              :base-color="connectionsSwitchState.color" :label="connectionsSwitchState.label" hide-details
-              @click.prevent="cycleConnectionsSwitch" />
-          </div>
+          <v-switch
+            v-if="props.filters.connections_switch"
+            :key="props.filters.connections_switch?.value"
+            :model-value="connectionsSwitchState.modelValue"
+            :indeterminate="connectionsSwitchState.indeterminate"
+            :color="connectionsSwitchState.color"
+            :base-color="connectionsSwitchState.color"
+            :label="connectionsSwitchState.label"
+            hide-details
+            @click.prevent="cycleConnectionsSwitch"
+          />
         </div>
       </div>
     </v-col>
@@ -384,20 +312,41 @@ function cycleConnectionsSwitch() {
         <div v-if="(props.filters.status_switch && !isCredentialsStatus) || props.filters.releases || props.filters.connections_switch"
           class="d-flex flex-column align-start ga-1 w-100">
           <div class="d-flex flex-wrap align-center ga-x-4 ga-y-1">
-            <v-switch v-if="props.filters.status_switch && !isCredentialsStatus" :model-value="statusSwitchState.modelValue"
-              :indeterminate="statusSwitchState.indeterminate" :color="statusSwitchState.color"
-              :base-color="statusSwitchState.color" :label="statusSwitchState.label" hide-details
-              @click.prevent="cycleStatusSwitch" />
+            <v-switch
+              v-if="props.filters.status_switch && !isCredentialsStatus"
+              :key="props.filters.status_switch?.value"
+              :model-value="statusSwitchState.modelValue"
+              :indeterminate="statusSwitchState.indeterminate"
+              :color="statusSwitchState.color"
+              :base-color="statusSwitchState.color"
+              :label="statusSwitchState.label"
+              hide-details
+              @click.prevent="cycleStatusSwitch"
+            />
 
-            <v-switch v-if="props.filters.releases" :model-value="releaseSwitchState.modelValue"
-              :indeterminate="releaseSwitchState.indeterminate" :color="releaseSwitchState.color"
-              :base-color="releaseSwitchState.color" :label="releaseSwitchState.label" hide-details
-              @click.prevent="cycleReleaseSwitch" />
+            <v-switch
+              v-if="props.filters.releases"
+              :key="props.filters.releases?.value"
+              :model-value="releaseSwitchState.modelValue"
+              :indeterminate="releaseSwitchState.indeterminate"
+              :color="releaseSwitchState.color"
+              :base-color="releaseSwitchState.color"
+              :label="releaseSwitchState.label"
+              hide-details
+              @click.prevent="cycleReleaseSwitch"
+            />
 
-            <v-switch v-if="props.filters.connections_switch" :model-value="connectionsSwitchState.modelValue"
-              :indeterminate="connectionsSwitchState.indeterminate" :color="connectionsSwitchState.color"
-              :base-color="connectionsSwitchState.color" :label="connectionsSwitchState.label" hide-details
-              @click.prevent="cycleConnectionsSwitch" />
+            <v-switch
+              v-if="props.filters.connections_switch"
+              :key="props.filters.connections_switch?.value"
+              :model-value="connectionsSwitchState.modelValue"
+              :indeterminate="connectionsSwitchState.indeterminate"
+              :color="connectionsSwitchState.color"
+              :base-color="connectionsSwitchState.color"
+              :label="connectionsSwitchState.label"
+              hide-details
+              @click.prevent="cycleConnectionsSwitch"
+            />
           </div>
         </div>
       </div>
@@ -449,7 +398,6 @@ function cycleConnectionsSwitch() {
           :label="entry.filter.label" multiple :items="entry.filter.items" :item-title="entry.filter.txt"
           :item-value="entry.filter.val" :truncate="entry.filter.truncate" :group-by="entry.filter.groupBy || null"
           @update:modelValue="handleFilter(entry.name, $event)" />
-
 
         <!-- Standard Autocomplete case -->
         <v-autocomplete v-else-if="entry.filter.type == 'select'" v-model="props.filters[entry.name].value"
