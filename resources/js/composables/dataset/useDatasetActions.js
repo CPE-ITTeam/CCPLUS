@@ -1,7 +1,7 @@
 // resources/js/composables/dataset/useDatasetActions.js
 
 import { ref, unref } from 'vue';
-import api from '@/services/api.js';
+import { createDatasetClient } from '@/services/api.js';
 import i18n from '@/plugins/i18n.js';
 
 const t = (key) => i18n.global.t(key);
@@ -23,16 +23,17 @@ function extractErrorMessage(error, fallback) {
 
 export function useDatasetActions(urlRoot) {
   const isProcessing = ref(false);
-  const getBaseUrl = () => unref(urlRoot) || '';
+  const client = () => createDatasetClient(unref(urlRoot) || '');
 
   // Handles both Add and Edit form submission cycles safely
   async function saveItem(updatedValues, formDialogType, itemId = null) {
     isProcessing.value = true;
     const isEdit = formDialogType === 'Edit';
-    const url = isEdit ? `${getBaseUrl()}/update/${itemId}` : `${getBaseUrl()}/store`;
 
     try {
-      const response = isEdit ? await api.patch(url, updatedValues) : await api.post(url, updatedValues);
+      const response = isEdit
+        ? await client().update(itemId, updatedValues)
+        : await client().create(updatedValues);
 
       let payload = response;
       if (response && response.data !== undefined) {
@@ -66,7 +67,6 @@ export function useDatasetActions(urlRoot) {
 
   // Manages inline field updates (status toggles, validations)
   async function toggleStatusField(id, field, value, currentItemState) {
-    const url = `${getBaseUrl()}/update/${id}`;
     const payload = {};
 
     if (field === 'status') {
@@ -78,7 +78,7 @@ export function useDatasetActions(urlRoot) {
     }
 
     try {
-      const response = await api.patch(url, payload);
+      const response = await client().update(id, payload);
       const resData = response?.data !== undefined ? response.data : response;
       if (!resData.result) return { success: false, msg: resData.msg };
 
@@ -107,12 +107,10 @@ export function useDatasetActions(urlRoot) {
     }
   }
 
-
   // Row deletion handler
   async function deleteItem(id) {
-    const url = `${getBaseUrl()}/delete/${id}`;
     try {
-      const response = await api.delete(url);
+      const response = await client().remove(id);
       const resData = response?.data !== undefined ? response.data : response;
       return { success: !!resData.result, msg: resData.msg };
     } catch (error) {

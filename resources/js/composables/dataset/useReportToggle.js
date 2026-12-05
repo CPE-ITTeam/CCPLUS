@@ -189,7 +189,7 @@ export function useReportToggle({
       if (f_idx >= 0) filteredItems.splice(f_idx, 1, optimisticItem);
 
       try {
-        const response = await api.patch(`/api/credentials/update/${id}`, {
+        const response = await api.patch(`/api/credentials/${id}`, {
           id,
           report_only: true,
           [rept]: nextFlag,

@@ -1,21 +1,9 @@
-// resources/js/composablesdataset/useDatasetLoader.js
+// resources/js/composables/dataset/useDatasetLoader.js
 
 import api from '@/services/api.js';
 import { buildConfigRows } from '@/config/datasetConfig.js';
 
-const GLOBAL_DATASETS = new Set([
-  'platforms',
-  'publishers',
-  'providers',
-  'registries',
-  'titles',
-  'databases',
-  'items',
-  'datahosts',
-  'errors',
-]);
-
-const POST_GET_DATASETS = new Set(['harvests', 'jobs', 'audit']);
+const POST_GET_DATASETS = new Set(['jobs', 'audit']);
 
 export function useDatasetLoader({
   datasetConfig,
@@ -65,7 +53,7 @@ export function useDatasetLoader({
 
   async function prefetchMasterGroups() {
     try {
-      const { data } = await api.get('/api/groups/get');
+      const { data } = await api.get('/api/groups');
       if (data?.records) {
         allOptions.groups = data.records.map((g) => ({
           id: Number(g.id),
@@ -76,6 +64,7 @@ export function useDatasetLoader({
       console.error('[DatasetLoader] Background master group pre-fetch failed:', err);
     }
   }
+
   const isCanceledError = (error) =>
     error?.code === 'ERR_CANCELED' ||
     error?.name === 'CanceledError' ||
@@ -111,12 +100,8 @@ export function useDatasetLoader({
 
     dtLoading.value = true;
     try {
-      let itemsUrl = `${config.urlRoot}/get`;
-      if (datasetKey === 'institutions') {
-        itemsUrl += isAdmin ? '/admin' : '/viewer';
-      }
-
-      const { data } = await api.get(itemsUrl);
+      const params = datasetKey === 'institutions' ? { role: isAdmin ? 'admin' : 'viewer' } : {};
+      const { data } = await api.get(config.urlRoot, { params });
       truncated.value = Boolean(data.truncated);
       allItems.splice(0, allItems.length, ...(data.records || []));
       filteredItems.splice(0, filteredItems.length, ...(data.records || []));
@@ -151,14 +136,17 @@ export function useDatasetLoader({
 
     try {
       let response;
-      if (config.urlRoot.includes('/global') || GLOBAL_DATASETS.has(datasetKey)) {
-        const res = await api.get(config.urlRoot, { params: { filters, type: datasetKey } });
-        response = res.data;
-      } else if (POST_GET_DATASETS.has(datasetKey)) {
+      const params = {
+        filters,
+        type: datasetKey,
+        ...(datasetKey === 'institutions' ? { role: isAdmin ? 'admin' : 'viewer' } : {}),
+      };
+
+      if (POST_GET_DATASETS.has(datasetKey)) {
         const res = await api.post(`${config.urlRoot}/getItems`, { filters, type: datasetKey });
         response = res.data || res;
       } else {
-        const res = await api.get(`${config.urlRoot}/get`, { params: { filters, type: datasetKey } });
+        const res = await api.get(config.urlRoot, { params });
         response = res.data;
       }
 

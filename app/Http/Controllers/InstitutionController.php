@@ -20,11 +20,12 @@ class InstitutionController extends BaseController
      *
      * @param  string  $role  // 'admin' or 'viewer'
      */
-    public function index($role)
+    public function index(Request $request, $role = null)
     {
         $this->thisUser = auth()->user();
 
-        $type = ($role === 'admin') ? 'admin' : 'viewer';
+        $resolvedRole = $request->query('role', $role ?? 'viewer');
+        $type = ($resolvedRole === 'admin') ? 'admin' : 'viewer';
         abort_unless($type === 'viewer' || $this->thisUser->hasAnyRole(['Admin']), 403);
 
         $data = [];

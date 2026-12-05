@@ -32,23 +32,23 @@ const is_conso_admin = computed(() => authStore.is_conso_admin);
 const is_serveradmin = computed(() => authStore.is_serveradmin);
 
 const endpoints = computed(() => [
-  { show: is_serveradmin.value, label: t('routes.consortia'), dataset: 'Consortia', arg: '', path: 'api/consortia/get', interactive: true },
+  { show: is_serveradmin.value, label: t('routes.consortia'), dataset: 'Consortia', arg: '', path: 'api/consortia', interactive: true },
   {
     show: true,
     label: t('routes.institutions'),
     dataset: 'Institutions',
     arg: is_admin.value ? 'admin' : 'viewer',
-    path: is_admin.value ? 'api/institutions/get/admin' : 'api/institutions/get/viewer',
+    path: is_admin.value ? 'api/institutions?role=admin' : 'api/institutions?role=viewer',
     interactive: true,
   },
-  { show: is_admin.value, label: t('routes.institution_groups'), dataset: 'Groups', arg: '', path: 'api/groups/get', interactive: true },
-  { show: true, label: t('routes.institution_types'), dataset: 'Types', arg: '', path: 'api/types/get', interactive: true },
-  { show: is_serveradmin.value, label: t('routes.platforms'), dataset: 'Platforms', arg: '', path: 'api/platforms/get', interactive: true },
-  { show: true, label: t('routes.connections'), dataset: 'Connections', arg: '', path: 'api/connections/get', interactive: true },
-  { show: is_admin.value, label: t('routes.credentials'), dataset: 'Credentials', arg: '', path: 'api/credentials/get', interactive: true },
+  { show: is_admin.value, label: t('routes.institution_groups'), dataset: 'Groups', arg: '', path: 'api/groups', interactive: true },
+  { show: true, label: t('routes.institution_types'), dataset: 'Types', arg: '', path: 'api/types', interactive: true },
+  { show: is_serveradmin.value, label: t('routes.platforms'), dataset: 'Platforms', arg: '', path: 'api/platforms', interactive: true },
+  { show: true, label: t('routes.connections'), dataset: 'Connections', arg: '', path: 'api/connections', interactive: true },
+  { show: is_admin.value, label: t('routes.credentials'), dataset: 'Credentials', arg: '', path: 'api/credentials', interactive: true },
   { show: is_admin.value, label: t('routes.credentials_audit'), dataset: 'Audit', arg: '', path: 'api/audit/get', interactive: true },
-  { show: is_conso_admin.value || is_admin.value, label: t('routes.users'), dataset: 'Users', arg: '', path: 'api/users/get', interactive: true },
-  { show: is_conso_admin.value || is_admin.value, label: t('api_docs.user_roles'), dataset: 'Roles', arg: '', path: 'api/roles/get', interactive: true },
+  { show: is_conso_admin.value || is_admin.value, label: t('routes.users'), dataset: 'Users', arg: '', path: 'api/users', interactive: true },
+  { show: is_conso_admin.value || is_admin.value, label: t('api_docs.user_roles'), dataset: 'Roles', arg: '', path: 'api/roles', interactive: true },
   { show: true, label: t('api_docs.saved_reports'), dataset: 'SavedReports', arg: '', path: 'api/savedreports/get', interactive: true },
   { show: true, label: t('api_docs.data_for_saved_report'), dataset: '', arg: '', path: 'api/savedreports/execute/<-report_id->', interactive: false },
 ]);
@@ -60,15 +60,18 @@ const endpointColumns = computed(() => {
   return [list.slice(0, mid), list.slice(mid)];
 });
 
+const LEGACY_GET_DATASETS = new Set(['audit', 'savedreports']);
+
 async function getJson(dataset, arg = '') {
   title.value = dataset;
   action.value = 'GET';
   copied.value = false;
-  let url = '/api/' + dataset.toLowerCase() + '/get';
-  url += arg === '' ? '' : '/' + arg;
+  const slug = dataset.toLowerCase();
+  const url = LEGACY_GET_DATASETS.has(slug) ? `/api/${slug}/get` : `/api/${slug}`;
+  const params = arg ? { role: arg } : {};
 
   try {
-    const response = await api.get(url);
+    const response = await api.get(url, { params });
     const records = response?.data?.records ?? response?.records;
     if (records !== undefined) {
       getRecords.value = JSON.stringify(records, null, 2);

@@ -362,7 +362,7 @@ async function handleExport() {
   const config = datasetConfig[props.datasetKey];
   if (props.datasetKey === 'platforms') {
     try {
-      const { data } = await api.get('/api/platforms/exportData');
+      const { data } = await api.get('/api/platforms/export');
       platformExportItems.splice(0, platformExportItems.length, ...(data.records || []));
     } catch (error) {
       console.error('Platform pre-fetch error:', error);

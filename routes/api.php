@@ -11,6 +11,35 @@ Route::get('logout', 'App\Http\Controllers\Auth\LoginController@logout');
 Route::post('resetPass/', 'App\Http\Controllers\Auth\ForgotPasswordController@submitResetForm')
     ->name('resetPass');
 
+Route::macro('dataset', function (string $prefix, string $controller, array $options = []) {
+    $only = $options['only'] ?? ['index', 'store', 'update', 'destroy'];
+
+    Route::prefix($prefix)->group(function () use ($prefix, $controller, $only, $options) {
+        if (in_array('index', $only, true)) {
+            Route::get('/', [$controller, 'index'])->name("{$prefix}.index");
+        }
+        if (in_array('store', $only, true)) {
+            Route::post('/', [$controller, 'store'])->name("{$prefix}.store");
+        }
+        if (in_array('update', $only, true)) {
+            Route::patch('/{id}', [$controller, 'update'])->name("{$prefix}.update");
+        }
+        if (in_array('destroy', $only, true)) {
+            Route::delete('/{id}', [$controller, 'destroy'])->name("{$prefix}.destroy");
+        }
+        if (!empty($options['bulk'])) {
+            Route::post('/bulk', [$controller, 'bulk'])->name("{$prefix}.bulk");
+        }
+        if (!empty($options['import'])) {
+            Route::post('/import', [$controller, 'import'])->name("{$prefix}.import");
+        }
+        if (!empty($options['export'])) {
+            Route::get('/export', [$controller, 'export'])->name("{$prefix}.export");
+        }
+    });
+});
+
+
 // Routes requiring authentication
 Route::middleware('ccplusAuth')->group(function () {
     Route::post('/updateSession', 'App\Http\Controllers\SessionController@update')->name('updateSession');
@@ -18,42 +47,45 @@ Route::middleware('ccplusAuth')->group(function () {
         return $request->user();
     });
 
+    // Standardized dataset routes (with temporary legacy aliases)
+    Route::dataset('connections',  \App\Http\Controllers\ConnectionController::class,       ['bulk' => true, 'import' => true]);
+    Route::post('/connections/access', [\App\Http\Controllers\ConnectionController::class, 'access'])->name('connections.reportAccess');
+
+    Route::dataset('consortia',    \App\Http\Controllers\ConsortiumController::class,       ['only' => ['index', 'store', 'update'], 'bulk' => true]);
+    Route::get('/consortia/current', [\App\Http\Controllers\ConsortiumController::class, 'current'])->name('consortia.current');
+    Route::patch('/consortia/current', [\App\Http\Controllers\ConsortiumController::class, 'updateCurrent'])->name('consortia.updateCurrent');
+
+    Route::dataset('credentials',  \App\Http\Controllers\CredentialController::class,       ['bulk' => true, 'import' => true]);
+    Route::post('/credentials/test', [\App\Http\Controllers\CredentialController::class, 'test'])->name('credentials.test');
+    Route::post('/credentials/unset', [\App\Http\Controllers\CredentialController::class, 'unset'])->name('credentials.unset');
+
+    Route::dataset('groups',       \App\Http\Controllers\InstitutionGroupController::class, ['import' => true]);
+
+    Route::dataset('harvests',     \App\Http\Controllers\HarvestLogController::class,     ['only' => ['index', 'store', 'destroy'], 'bulk' => true]);
+    Route::post('/harvests/getItems', [\App\Http\Controllers\HarvestLogController::class, 'index'])->name('harvests.items');
+    Route::get('/harvests/bad-credentials/get', [\App\Http\Controllers\HarvestLogController::class, 'badCredentials'])->name('harvests.badCredentials');
+    Route::get('/harvests/options', [\App\Http\Controllers\HarvestLogController::class, 'create'])->name('harvests.options');
+    Route::get('/harvests/raw/{harvest}', [\App\Http\Controllers\HarvestLogController::class, 'downloadRaw'])->name('harvests.downloadRaw');
+
+    Route::dataset('institutions', \App\Http\Controllers\InstitutionController::class,      ['bulk' => true, 'import' => true]);
+
+    Route::dataset('platforms',    \App\Http\Controllers\GlobalProviderController::class,   ['bulk' => true, 'import' => true, 'export' => true]);
+    Route::post('/platforms/refresh', [\App\Http\Controllers\CounterRegistryController::class, 'refresh'])->name('platforms.refresh');
+
+    Route::dataset('roles',        \App\Http\Controllers\RoleController::class,             ['bulk' => true]);
+    Route::dataset('types',        \App\Http\Controllers\InstitutionTypeController::class,  ['bulk' => true, 'import' => true]);
+
+    Route::dataset('users',        \App\Http\Controllers\UserController::class,             ['bulk' => true, 'import' => true]);
+    Route::get('/users/settings/{user}', [\App\Http\Controllers\UserController::class, 'settings'])->name('users.settings');
+
+
+
     // Routes grouped alphabetically by prefix
     Route::prefix('audit')->group(function () {
         Route::post('/bulk', 'App\Http\Controllers\CredentialController@bulk')->name('audit.bulk');
         Route::get('/get', 'App\Http\Controllers\CredentialController@audit')->name('audit.index');
         Route::post('/getItems', 'App\Http\Controllers\CredentialController@auditItems')->name('audit.items');
         Route::patch('/update/{credential}', 'App\Http\Controllers\CredentialController@setvalidated')->name('audit.update');
-    });
-    Route::prefix('connections')->group(function () {
-        Route::post('/access', 'App\Http\Controllers\ConnectionController@access')->name('connections.reportAccess');
-        Route::post('/bulk', 'App\Http\Controllers\ConnectionController@bulk')->name('connections.bulk');
-        Route::delete('/delete/{connection}', 'App\Http\Controllers\ConnectionController@destroy')->name('connections.destroy');
-        Route::get('/get', 'App\Http\Controllers\ConnectionController@index')->name('connections.index');
-        Route::post('/import', 'App\Http\Controllers\ConnectionController@import')->name('connections.import');
-        Route::post('/store', 'App\Http\Controllers\ConnectionController@store')->name('connections.store');
-        Route::patch('/update/{connection}', 'App\Http\Controllers\ConnectionController@update')->name('connections.update');
-    });
-
-
-    Route::prefix('consortia')->group(function () {
-        Route::get('/current', 'App\Http\Controllers\ConsortiumController@current')->name('consortia.current');
-        Route::patch('/current', 'App\Http\Controllers\ConsortiumController@updateCurrent')->name('consortia.updateCurrent');
-        Route::get('/get', 'App\Http\Controllers\ConsortiumController@index')->name('consortia.index');
-        Route::post('/store', 'App\Http\Controllers\ConsortiumController@store')->name('consortia.store');
-        Route::patch('/update/{consortium}', 'App\Http\Controllers\ConsortiumController@update')->name('consortia.update');
-        Route::post('/bulk', 'App\Http\Controllers\ConsortiumController@bulk')->name('consortia.bulk');
-    });
-
-    Route::prefix('credentials')->group(function () {
-        Route::post('/bulk', 'App\Http\Controllers\CredentialController@bulk')->name('credentials.bulk');
-        Route::delete('/delete/{credential}', 'App\Http\Controllers\CredentialController@destroy')->name('credentials.destroy');
-        Route::get('/get', 'App\Http\Controllers\CredentialController@index')->name('credentials.index');
-        Route::post('/import', 'App\Http\Controllers\CredentialController@import')->name('credentials.import');
-        Route::post('/store', 'App\Http\Controllers\CredentialController@store')->name('credentials.store');
-        Route::post('/test', 'App\Http\Controllers\CredentialController@test')->name('credentials.test');
-        Route::post('/unset', 'App\Http\Controllers\CredentialController@unset')->name('credentials.unset');
-        Route::patch('/update/{credential}', 'App\Http\Controllers\CredentialController@update')->name('credentials.update');
     });
 
     // API routes to expose global database tables
@@ -71,34 +103,6 @@ Route::middleware('ccplusAuth')->group(function () {
         Route::get('/titles', 'App\Http\Controllers\GlobalDataController@titles')->name('global.titles');
     });
 
-    Route::prefix('groups')->group(function () {
-        Route::delete('/delete/{group}', 'App\Http\Controllers\InstitutionGroupController@destroy')->name('groups.destroy');
-        Route::get('/get', 'App\Http\Controllers\InstitutionGroupController@index')->name('groups.index');
-        Route::post('/import', 'App\Http\Controllers\InstitutionGroupController@import')->name('groups.import');
-        Route::post('/store', 'App\Http\Controllers\InstitutionGroupController@store')->name('groups.store');
-        Route::patch('/update/{group}', 'App\Http\Controllers\InstitutionGroupController@update')->name('groups.update');
-    });
-
-    Route::prefix('harvests')->group(function () {
-        Route::get('/bad-credentials/get', 'App\Http\Controllers\HarvestLogController@badCredentials')->name('harvests.badCredentials');
-        Route::post('/bulk', 'App\Http\Controllers\HarvestLogController@bulkAction')->name('harvests.bulk');
-        Route::delete('/delete/{harvest}', 'App\Http\Controllers\HarvestLogController@destroy')->name('harvests.destroy');
-        Route::get('/get', 'App\Http\Controllers\HarvestLogController@index')->name('harvests.index');
-        Route::post('/getItems', 'App\Http\Controllers\HarvestLogController@index')->name('harvests.items');
-        Route::get('/options', 'App\Http\Controllers\HarvestLogController@create')->name('harvests.options');
-        Route::get('/raw/{harvest}', 'App\Http\Controllers\HarvestLogController@downloadRaw')->name('harvests.downloadRaw');
-        Route::post('/store', 'App\Http\Controllers\HarvestLogController@store')->name('harvests.store');
-    });
-
-    Route::prefix('institutions')->group(function () {
-        Route::post('/bulk', 'App\Http\Controllers\InstitutionController@bulk')->name('institutions.bulk');
-        Route::delete('/delete/{institution}', 'App\Http\Controllers\InstitutionController@destroy')->name('institutions.destroy');
-        Route::get('/get/{role}', 'App\Http\Controllers\InstitutionController@index')->name('institutions.index');
-        Route::post('/import', 'App\Http\Controllers\InstitutionController@import')->name('institutions.import');
-        Route::post('/store', 'App\Http\Controllers\InstitutionController@store')->name('institutions.store');
-        Route::patch('/update/{institution}', 'App\Http\Controllers\InstitutionController@update')->name('institutions.update');
-    });
-
     Route::prefix('jobs')->group(function () {
         Route::post('/bulk', 'App\Http\Controllers\HarvestLogController@bulkAction')->name('jobs.bulk');
         Route::delete('/delete/{harvest}', 'App\Http\Controllers\HarvestLogController@destroy')->name('jobs.destroy');
@@ -107,29 +111,10 @@ Route::middleware('ccplusAuth')->group(function () {
         Route::patch('/update/{harvest}', 'App\Http\Controllers\HarvestLogController@update')->name('jobs.update');
     });
 
-    Route::prefix('platforms')->group(function () {
-        Route::post('/bulk', 'App\Http\Controllers\GlobalProviderController@bulk')->name('platforms.bulk');
-        Route::delete('/delete/{platform}', 'App\Http\Controllers\GlobalProviderController@destroy')->name('platforms.destroy');
-        Route::get('/exportData', 'App\Http\Controllers\GlobalProviderController@export')->name('platforms.exportData');
-        Route::get('/get', 'App\Http\Controllers\GlobalProviderController@index')->name('platforms.index');
-        Route::post('/import', 'App\Http\Controllers\GlobalProviderController@import')->name('platforms.import');
-        Route::post('/refresh', 'App\Http\Controllers\CounterRegistryController@refresh')->name('platforms.refresh');
-        Route::post('/store', 'App\Http\Controllers\GlobalProviderController@store')->name('platforms.store');
-        Route::patch('/update/{platform}', 'App\Http\Controllers\GlobalProviderController@update')->name('platforms.update');
-    });
-
     Route::prefix('reports')->group(function () {
         Route::get('/options', 'App\Http\Controllers\ReportController@create')->name('reports.options');
         Route::post('/updateColumns', 'App\Http\Controllers\ReportController@updateColumns')->name('reports.updateColumns');
         Route::post('/usageData', 'App\Http\Controllers\ReportController@usageData')->name('reports.usageData');
-    });
-
-    Route::prefix('roles')->group(function () {
-        Route::post('/bulk', 'App\Http\Controllers\RoleController@bulk')->name('roles.bulk');
-        Route::delete('/delete/{role}', 'App\Http\Controllers\RoleController@destroy')->name('roles.destroy');
-        Route::get('/get', 'App\Http\Controllers\RoleController@index')->name('roles.index');
-        Route::post('/store', 'App\Http\Controllers\RoleController@store')->name('roles.store');
-        Route::patch('/update/{id}', 'App\Http\Controllers\RoleController@update')->name('roles.update');
     });
 
     Route::prefix('savedreports')->group(function () {
@@ -154,24 +139,6 @@ Route::middleware('ccplusAuth')->group(function () {
         Route::post('/store', 'App\Http\Controllers\Auth\TokenController@store')->name('tokens.store');
     });
 
-    Route::prefix('types')->group(function () {
-        Route::post('/bulk', 'App\Http\Controllers\InstitutionTypeController@bulk')->name('types.bulk');
-        Route::delete('/delete/{type}', 'App\Http\Controllers\InstitutionTypeController@destroy')->name('types.destroy');
-        Route::get('/get', 'App\Http\Controllers\InstitutionTypeController@index')->name('types.index');
-        Route::post('/import', 'App\Http\Controllers\InstitutionTypeController@import')->name('types.import');
-        Route::post('/store', 'App\Http\Controllers\InstitutionTypeController@store')->name('types.store');
-        Route::patch('/update/{type}', 'App\Http\Controllers\InstitutionTypeController@update')->name('types.update');
-    });
-
-    Route::prefix('users')->group(function () {
-        Route::post('/bulk', 'App\Http\Controllers\UserController@bulk')->name('users.bulk');
-        Route::delete('/delete/{user}', 'App\Http\Controllers\UserController@destroy')->name('users.destroy');
-        Route::get('/get', 'App\Http\Controllers\UserController@index')->name('users.index');
-        Route::post('/import', 'App\Http\Controllers\UserController@import')->name('users.import');
-        Route::get('/settings/{user}', 'App\Http\Controllers\UserController@settings')->name('users.settings');
-        Route::post('/store', 'App\Http\Controllers\UserController@store')->name('users.store');
-        Route::patch('/update/{user}', 'App\Http\Controllers\UserController@update')->name('users.update');
-    });
     if (app()->environment('local')) {
         $findClosingBrace = function (string $text, int $openBracePos): int {
             $len = strlen($text);

@@ -473,9 +473,7 @@ const rawTableSetup = {
       },
       {
         name: "fiscalYr",
-        get label() {
-          return t("fields.fiscal_year_start");
-        },
+        label: "FY Start",
 
         options: "fromURL",
         optVal: "id",

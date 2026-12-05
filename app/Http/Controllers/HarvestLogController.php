@@ -679,6 +679,14 @@ class HarvestLogController extends BaseController
     }
 
     /**
+     * Standard REST bulk endpoint delegating to bulkAction().
+     */
+    public function bulk(Request $request)
+    {
+        return $this->bulkAction($request);
+    }
+
+    /**
      * Perform bulk status updates, restarts, or deletions on selected harvests.
      */
     public function bulkAction(Request $request)

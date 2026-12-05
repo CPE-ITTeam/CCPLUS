@@ -253,7 +253,7 @@ async function formSubmit() {
     failure.value = '';
 
     try {
-        const response = await api.post('/api/harvests/store', { ...form.value });
+        const response = await api.post('/api/harvests', { ...form.value });
         const resData = response?.data !== undefined ? response.data : response;
         if (resData?.result) {
             success.value = resData.msg;

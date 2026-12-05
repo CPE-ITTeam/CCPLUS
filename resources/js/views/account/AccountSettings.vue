@@ -191,7 +191,7 @@ const getHomeInstSettings = async () => {
   if (!homeInstSettings.value?.id && authStore.user_inst_id) {
     try {
       const roleParam = authStore.is_admin ? 'Admin' : 'User';
-      const response = await api.get(`/api/institutions/get/${roleParam}`);
+      const response = await api.get('/api/institutions', { params: { role: roleParam } });
       const resData = response?.data !== undefined ? response.data : response;
       const list = resData?.institutions || resData?.records || [];
       const found = list.find((inst) => inst.id === authStore.user_inst_id);
@@ -211,7 +211,7 @@ async function userSubmit() {
   failure.value = '';
   loadingUser.value = true;
   try {
-    const url = '/api/users/update/' + authStore.user.id;
+    const url = '/api/users/' + authStore.user.id;
     const response = await api.patch(url, acctSettings.value);
     const resData = response?.data !== undefined ? response.data : response;
     if (resData?.result) {
@@ -278,7 +278,7 @@ async function homeInstSubmit() {
       }
     } else {
       const instId = homeInstSettings.value.id || authStore.user_inst_id;
-      const response = await api.patch(`/api/institutions/update/${instId}`, {
+      const response = await api.patch(`/api/institutions/${instId}`, {
         name: homeInstSettings.value.name,
         local_id: homeInstSettings.value.local_id,
         fte: homeInstSettings.value.fte,
@@ -382,16 +382,16 @@ onMounted(() => {
     <UserSettingsPanel v-if="activeTab === 'profile'" v-model="acctSettings"
       :title="$t('account.title', { name: authStore.user.name })" :fy-options="localizedFyMonths"
       :language-options="languageOptions" :default-fy="inheritedFy" :default-language="inheritedLang"
-      :default-theme="inheritedTheme" :default-session-timeout="inheritedTimeout"
-      :is-admin="authStore.is_admin" :loading="loadingUser" :success="success"
-      :failure="failure" @submit="userSubmit" @make-token="makeToken" @destroy-token="destroyToken" />
+      :default-theme="inheritedTheme" :default-session-timeout="inheritedTimeout" :is-admin="authStore.is_admin"
+      :loading="loadingUser" :success="success" :failure="failure" @submit="userSubmit" @make-token="makeToken"
+      @destroy-token="destroyToken" />
 
     <HomeInstPanel v-else-if="activeTab === 'institution'" v-model="homeInstSettings" :dataset="activeHomeDataset"
       :title="homePanelTitle" :icon="authStore.is_conso_admin ? 'mdi-lan' : 'mdi-domain'"
-      :submit-label="homePanelSubmitLabel" :options-map="optionsMap"
-      :default-session-timeout="serverDefaultTimeout" :is-server-admin="authStore.is_serveradmin"
-      :is-conso-admin="authStore.is_conso_admin" :can-edit-org="canEditHomeInst" :loading="loadingHomeInst"
-      :success="homeInstSuccess" :failure="homeInstFailure" @submit="homeInstSubmit" />
+      :submit-label="homePanelSubmitLabel" :options-map="optionsMap" :default-session-timeout="serverDefaultTimeout"
+      :is-server-admin="authStore.is_serveradmin" :is-conso-admin="authStore.is_conso_admin"
+      :can-edit-org="canEditHomeInst" :loading="loadingHomeInst" :success="homeInstSuccess" :failure="homeInstFailure"
+      @submit="homeInstSubmit" />
 
     <ApiSettingsPanel v-else-if="activeTab === 'api'" :access-token="acctSettings.access_token"
       :token-expires="acctSettings.token_expires" :failure="failure" @make-token="makeToken"
