@@ -18,8 +18,17 @@ class Consortium extends Model
      * @var array
      */
     protected $fillable = [
-        'ccp_key', 'name', 'email', 'fiscalYr', 'is_active', 'theme', 'session_timeout'
+        'ccp_key',
+        'name',
+        'admin_name',
+        'email',
+        'fiscalYr',
+        'language',
+        'theme',
+        'session_timeout',
+        'is_active',
     ];
+
     protected $casts = [
         'id' => 'integer',
         'is_active' => 'integer',

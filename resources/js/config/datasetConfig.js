@@ -446,14 +446,14 @@ const rawTableSetup = {
         get label() {
           return t("fields.consortium_name");
         },
-        cols: 8,
+        cols: 7,
       },
       {
         name: "ccp_key",
         get label() {
           return t("fields.database_key");
         },
-        cols: 4,
+        cols: 5,
         editable: ["Add"],
       },
       {
@@ -476,7 +476,7 @@ const rawTableSetup = {
         get label() {
           return t("fields.fiscal_year_start");
         },
-        type: "select",
+
         options: "fromURL",
         optVal: "id",
         optTxt: "name",
@@ -2571,9 +2571,7 @@ const rawTableSetup = {
     sortby: "email",
   },
 };
-// ─────────────────────────────────────────────────────────────────────────
-// STEP 4: THE AUTOMATED LOOPER (Preserves live getters & wires required)
-// ─────────────────────────────────────────────────────────────────────────
+
 // ─────────────────────────────────────────────────────────────────────────
 // STEP 4: THE AUTOMATED LOOPER (Preserves live getters & wires required)
 // ─────────────────────────────────────────────────────────────────────────

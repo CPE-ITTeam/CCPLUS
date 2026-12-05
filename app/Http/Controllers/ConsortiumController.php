@@ -265,11 +265,14 @@ class ConsortiumController extends BaseController
         }
 
         $defaultLanguage = config('ccplus.language', config('app.locale', 'en'));
+        $adminDisplayName = trim((string) ($input['admin_name'] ?? '')) ?: 'CC-Plus Administrator';
+
         $consortiumData = $request->only('ccp_key', 'name', 'email');
-        $consortiumData['fiscalYr']  = $this->normalizeFiscalYr($input['fiscalYr'] ?? null);
-        $consortiumData['language']  = trim((string) ($input['language'] ?? '')) ?: $defaultLanguage;
-        $consortiumData['theme']     = trim((string) ($input['theme'] ?? '')) ?: 'light';
-        $consortiumData['is_active'] = 1;
+        $consortiumData['admin_name'] = $adminDisplayName;
+        $consortiumData['fiscalYr']   = $this->normalizeFiscalYr($input['fiscalYr'] ?? null);
+        $consortiumData['language']   = trim((string) ($input['language'] ?? '')) ?: $defaultLanguage;
+        $consortiumData['theme']      = trim((string) ($input['theme'] ?? '')) ?: 'light';
+        $consortiumData['is_active']  = 1;
 
         $consortium = Consortium::create($consortiumData);
 

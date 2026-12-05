@@ -243,19 +243,22 @@ Route::middleware('ccplusAuth')->group(function () {
                 $indent = $indMatch[1];
             }
             foreach ($kvPairs as $k => $parsed) {
+                $getterPattern = '/(^|\n)([ \t]*)get\s+' . preg_quote($k, '/') . '\s*\(\s*\)\s*\{[^\}]*\}\s*,?/m';
                 $keyPattern = '/(^|\n)([ \t]*)' . preg_quote($k, '/') . '\s*:\s*([^,\n\{]+|\[[^\]]*\]|\{[^\}]*\})\s*,?/m';
-                $existsInObj = preg_match($keyPattern, $fieldObj);
+                $hasGetter = preg_match($getterPattern, $fieldObj);
+                $existsInObj = $hasGetter || preg_match($keyPattern, $fieldObj);
+                $activePattern = $hasGetter ? $getterPattern : $keyPattern;
 
                 if (array_key_exists($k, $fieldDefaults) && $parsed === $fieldDefaults[$k]) {
                     if ($existsInObj) {
-                        $fieldObj = preg_replace($keyPattern, '$1', $fieldObj, 1);
+                        $fieldObj = preg_replace($activePattern, '$1', $fieldObj, 1);
                     }
                     continue;
                 }
 
                 if ($parsed === null) {
                     if ($existsInObj) {
-                        $fieldObj = preg_replace($keyPattern, '$1', $fieldObj, 1);
+                        $fieldObj = preg_replace($activePattern, '$1', $fieldObj, 1);
                     }
                     continue;
                 }
@@ -263,7 +266,7 @@ Route::middleware('ccplusAuth')->group(function () {
                 $jsLiteral = $formatJsVal($parsed);
                 if ($existsInObj) {
                     $fieldObj = preg_replace(
-                        $keyPattern,
+                        $activePattern,
                         '$1$2' . $k . ': ' . $jsLiteral . ',',
                         $fieldObj,
                         1
@@ -281,6 +284,7 @@ Route::middleware('ccplusAuth')->group(function () {
                     );
                 }
             }
+
 
             $updatedDsSlice = substr($dsSlice, 0, $fieldOpenInSlice)
                 . $fieldObj
@@ -320,6 +324,7 @@ Route::middleware('ccplusAuth')->group(function () {
             $editableKeys = [
                 'order',
                 'tableOrder',
+                'label',
                 'shortLabel',
                 'type',
                 'header',
@@ -341,6 +346,7 @@ Route::middleware('ccplusAuth')->group(function () {
                 'helperText',
                 'readOnlyFormat',
             ];
+
 
             $fieldDefaults = [
                 'type' => 'text',
