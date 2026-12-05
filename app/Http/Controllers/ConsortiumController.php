@@ -76,7 +76,10 @@ class ConsortiumController extends BaseController
         $consortium->effective_timeout = $consortium->session_timeout ?: $globalTimeout;
         $consortium->status            = $consortium->is_active ? 'Active' : 'Inactive';
         $consortium->can_edit          = $canEdit;
-        $consortium->can_delete        = $canEdit;
+        $consortium->can_delete        = false;
+
+        return $consortium;
+
 
         return $consortium;
     }
