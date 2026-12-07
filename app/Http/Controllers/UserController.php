@@ -327,8 +327,9 @@ class UserController extends BaseController
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, User $user)
+    public function update(Request $request, $id)
     {
+        $user = User::findOrFail($id);
         $thisUser = auth()->user();
         $isSelf = ($thisUser->id === $user->id);
 
@@ -338,6 +339,7 @@ class UserController extends BaseController
         ) {
             return $this->respondError(__('users.update_forbidden'));
         }
+
 
         $fields = [
             'theme'           => ConsortiumController::themeRule(),
