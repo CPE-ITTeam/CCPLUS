@@ -406,9 +406,9 @@ class UserController extends BaseController
             return $this->respondError(__('users.update_forbidden'));
         }
 
-        // Prevent admins from accidentally altering their own roles or home institution via self-profile save
+        // Prevent admins from accidentally altering their own roles, home institution, or active status
         if ($isSelf) {
-            unset($input['inst_id'], $input['roles'], $input['uroles']);
+            unset($input['inst_id'], $input['roles'], $input['uroles'], $input['status'], $input['is_active']);
         }
 
         $all_roles = Role::orderBy('id', 'ASC')->get(['name', 'id']);
@@ -478,7 +478,9 @@ class UserController extends BaseController
             foreach ($current_user_roles as $role) {
                 $stillPresent = collect($new_roles)->first(function ($r) use ($role) {
                     $rId = $r['role_id'] ?? $r['id'] ?? $r['role']['id'] ?? null;
-                    return ($rId == $role->role_id && ($r['inst_id'] ?? null) == $role->inst_id && ($r['group_id'] ?? null) == $role->group_id);
+                    $rInstId = $r['inst_id'] ?? null;
+                    $rGroupId = $r['group_id'] ?? null;
+                    return ((int) $rId === (int) $role->role_id && $rInstId == $role->inst_id && $rGroupId == $role->group_id);
                 });
                 if (!$stillPresent && !in_array($role->inst_id, $skipped_insts)) {
                     UserRole::where('id', $role->id)->delete();
@@ -504,7 +506,7 @@ class UserController extends BaseController
 
         $updated_user = $user->toArray();
         $updated_user['status']      = $user->is_active ? 'Active' : 'Inactive';
-        $updated_user['inst_name']   = $user->institution->name;
+        $updated_user['inst_name']   = $user->institution?->name;
         $updated_user['fiscalYr']    = $user->fiscalYr ?: $defaultFiscalYr;
         $updated_user['user_role']   = $user->fullRoleName();
         $updated_user['uroles']      = $user->fullRoleName();
@@ -583,32 +585,46 @@ class UserController extends BaseController
     {
         $thisUser = auth()->user();
         abort_unless($thisUser->hasAnyRole(['Admin']), 403);
+
         $parsed = $this->parseCsvUpload($request);
         if (isset($parsed['error'])) {
             return $this->respondError($parsed['error']);
         }
+
         $rows = $parsed['rows'];
         $users = User::with('roles', 'institution:id,name')->orderBy('name', 'ASC')->get();
         $institutions = Institution::get();
         $all_groups = InstitutionGroup::get();
         $all_roles = Role::orderBy('id', 'ASC')->get(['name', 'id']);
+        $serverAdminEmail = config('ccplus.server_admin');
+
         $num_skipped = 0;
         $num_updated = 0;
         $num_created = 0;
+
         foreach ($rows as $row) {
             $rawId = Arr::get($row, 0, '');
             if ($rawId === '' || !is_numeric($rawId) || count($row) < 2) {
                 continue;
             }
+
             $cur_user_id = intval($rawId);
             $_email = trim(Arr::get($row, 1, ''));
-            if ($_email === 'ServerAdmin' || strlen($_email) < 1) {
+
+            if (
+                $_email === 'ServerAdmin' ||
+                $_email === $serverAdminEmail ||
+                strlen($_email) < 1 ||
+                !filter_var($_email, FILTER_VALIDATE_EMAIL)
+            ) {
                 $num_skipped++;
                 continue;
             }
-            $current_user = $users->where('id', $cur_user_id)->first();
+
+            $current_user = $cur_user_id > 0 ? $users->where('id', $cur_user_id)->first() : null;
             if ($current_user) {
-                $existing_user = $users->where('name', $_email)->first();
+                // Prevent email collision with a different existing user
+                $existing_user = $users->where('email', $_email)->where('id', '!=', $current_user->id)->first();
                 if (!is_null($existing_user)) {
                     $_email = trim($current_user->email);
                 }
@@ -618,26 +634,42 @@ class UserController extends BaseController
                     $_email = trim($current_user->email);
                 }
             }
+
+            // Guard against modifying self, ServerAdmin, or users outside importer's scope
+            if ($current_user) {
+                if (
+                    $current_user->id === $thisUser->id ||
+                    ($current_user->isServerAdmin() && $current_user->email === $serverAdminEmail) ||
+                    !$current_user->canManage()
+                ) {
+                    $num_skipped++;
+                    continue;
+                }
+            }
+
             $rawPassword = trim(Arr::get($row, 2, ''));
             if (is_null($current_user) && $rawPassword === '') {
                 $num_skipped++;
                 continue;
             }
+
             $rawName   = trim(Arr::get($row, 3, ''));
             $rawPhone  = trim(Arr::get($row, 4, ''));
             $rawStatus = trim(Arr::get($row, 5, ''));
             $rawInst   = trim(Arr::get($row, 6, ''));
+
             $_name   = strlen($rawName) > 0 ? $rawName : null;
             $_phone  = strlen($rawPhone) > 0 ? $rawPhone : null;
             $_active = strtolower($rawStatus) === 'inactive' ? 0 : 1;
             $_inst   = strlen($rawInst) > 0 ? intval($rawInst) : 1;
+
             $user_inst = $institutions->where('id', $_inst)->first();
             if (!$user_inst || !$user_inst->canManage()) {
                 $num_skipped++;
                 continue;
             }
+
             $_user = [
-                'id'        => $cur_user_id,
                 'email'     => $_email,
                 'name'      => $_name,
                 'phone'     => $_phone,
@@ -647,15 +679,22 @@ class UserController extends BaseController
             if (strlen($rawPassword) > 0) {
                 $_user['password'] = $rawPassword;
             }
+
             if (is_null($current_user)) {
+                if ($cur_user_id > 0) {
+                    $_user['id'] = $cur_user_id;
+                }
                 $current_user = User::create($_user);
+                $current_user->load('roles');
                 $users->push($current_user);
                 $num_created++;
             } else {
                 $current_user->update($_user);
                 $num_updated++;
             }
+
             $import_roles = collect([]);
+
             // Institution roles (col 7)
             $rawInstRoles = trim(Arr::get($row, 7, ''));
             if ($rawInstRoles !== '') {
@@ -671,7 +710,7 @@ class UserController extends BaseController
                     }
                     $_instID = intval(trim(Arr::get($res, 1, '0')));
                     $_instObj = $institutions->where('id', $_instID)->first();
-                    if (!$_instObj || !$_instObj->canManage()) {
+                    if (!$_instObj || !$_instObj->canManage() || $thisUser->maxRole($_instID) < $role->id) {
                         continue;
                     }
                     $import_roles[] = [
@@ -682,6 +721,7 @@ class UserController extends BaseController
                     ];
                 }
             }
+
             // Group roles (col 8)
             $rawGroupRoles = trim(Arr::get($row, 8, ''));
             if ($rawGroupRoles !== '') {
@@ -708,6 +748,7 @@ class UserController extends BaseController
                     ];
                 }
             }
+
             foreach ($current_user->roles as $ur) {
                 $keep_role = $import_roles
                     ->where('user_id', $ur->user_id)
@@ -719,6 +760,7 @@ class UserController extends BaseController
                     UserRole::where('id', $ur->id)->delete();
                 }
             }
+
             foreach ($import_roles as $ir) {
                 $role_exists = $current_user->roles
                     ->where('user_id', $ir['user_id'])
@@ -730,7 +772,10 @@ class UserController extends BaseController
                     UserRole::create($ir);
                 }
             }
+
+            $current_user->load('roles');
         }
+
         $msg = $this->formatImportSummary(
             __('users.import_success'),
             $num_updated,
@@ -738,6 +783,8 @@ class UserController extends BaseController
             0,
             $num_skipped
         );
+
         return $this->respondSuccess($msg);
     }
+
 }

@@ -153,13 +153,17 @@ function onPageChange(newPage) {
 }
 
 async function handleGlobalConsoChange(event) {
-  if (event && event.id && event.ccp_key) {
-    try {
-      await authStore.setConso(event.id, event.ccp_key, event.theme);
-      window.location.reload();
-    } catch (err) {
-      console.error("Failed to re-route cluster connections:", err);
-    }
+  if (!event?.id || !event?.ccp_key) return;
+  if (event.ccp_key === authStore.currentConsoKey) return;
+
+  const previousConso = authStore.currentConso;
+
+  try {
+    await authStore.setConso(event.id, event.ccp_key, event.theme);
+    window.location.reload();
+  } catch (err) {
+    globalConsoKey.value = previousConso;
+    console.error("Failed to re-route cluster connections:", err);
   }
 }
 
