@@ -153,8 +153,9 @@ class InstitutionGroupController extends BaseController
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, InstitutionGroup $group)
+    public function update(Request $request, $id)
     {
+        $group = InstitutionGroup::findOrFail($id);
         $thisUser = auth()->user();
 
         if (!$thisUser->isConsoAdmin() && !$group->canManage()) {

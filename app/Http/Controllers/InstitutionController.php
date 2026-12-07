@@ -162,13 +162,15 @@ class InstitutionController extends BaseController
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Institution $institution)
+    public function update(Request $request, $id)
     {
+        $institution = Institution::findOrFail($id);
         $this->thisUser = auth()->user();
 
         if (!$institution->canManage()) {
             return $this->respondError(__('institutions.update_forbidden'));
         }
+
         $was_active = $institution->is_active;
 
         $input = $request->all();
