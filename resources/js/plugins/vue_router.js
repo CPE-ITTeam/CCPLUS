@@ -1,10 +1,10 @@
 // resources/js/plugins/vue_router.js
 import { createRouter, createWebHistory } from "vue-router";
 import { markRaw } from "vue";
+import { createPinia } from "pinia";
+import piniaPluginPersistedState from "pinia-plugin-persistedstate";
 import { useAuthStore } from "@/stores/useAuthStore.js";
 import i18n from "@/plugins/i18n.js";
-
-const t = (key) => i18n.global.t(key);
 
 // Global Layout Sheets Scaffolds
 import AuthenticatedLayout from "@/layouts/AuthenticatedLayout.vue";
@@ -44,575 +44,466 @@ import ServerSettingsPanel from "@/components/panels/ServerSettingsPanel.vue";
 // 4. USER ACCOUNT VIEWS
 import AccountSettings from "@/views/account/AccountSettings.vue";
 
-// Pinia Datastore Pipeline
-import { createPinia } from "pinia";
-import piniaPluginPersistedState from "pinia-plugin-persistedstate";
+const t = (key, fallback) => i18n.global.t(key, fallback);
 
+// Pinia Datastore Pipeline
 export const pinia = createPinia();
 pinia.use(piniaPluginPersistedState);
 
 /* ----------------------------------------------------
-    Shared Layout Constants
+    Shared Layout Constants & Route Factories
 ------------------------------------------------------- */
-const GUEST_META = { layout: LoginLayout, role: "Guest", level: 0 };
-const AUTH_BASE = { layout: AuthenticatedLayout, key: 0 };
+const GUEST_META = { layout: markRaw(LoginLayout), role: "Guest", level: 0 };
+const AUTH_BASE = { layout: markRaw(AuthenticatedLayout), key: 0 };
+
+function guestRoute({ path, alias, name, component, props, titleKey }) {
+  return {
+    path,
+    ...(alias ? { alias } : {}),
+    name,
+    component,
+    ...(props ? { props } : {}),
+    meta: {
+      ...GUEST_META,
+      get title() {
+        return t(titleKey);
+      },
+    },
+  };
+}
+
+function authRoute({
+  path,
+  name,
+  component,
+  redirect,
+  children,
+  show,
+  panels,
+  group,
+  role,
+  level,
+  tab,
+  titleKey,
+  titleFallback,
+  staticTitle,
+}) {
+  return {
+    path,
+    name,
+    ...(component ? { component } : {}),
+    ...(redirect ? { redirect } : {}),
+    ...(children ? { children } : {}),
+    ...(show !== undefined ? { show } : {}),
+    ...(panels !== undefined ? { panels } : {}),
+    meta: {
+      ...AUTH_BASE,
+      ...(group ? { group } : {}),
+      role,
+      level,
+      ...(tab ? { tab } : {}),
+      get title() {
+        return staticTitle ?? t(titleKey, titleFallback);
+      },
+    },
+  };
+}
 
 const routes = [
   /* ----------------------------------------------------
       Unauthenticated Routes (LoginLayout)
   ------------------------------------------------------- */
-  {
+  guestRoute({
     path: "/login",
     alias: "/",
     name: "Login",
     component: Login,
-    meta: {
-      ...GUEST_META,
-      get title() {
-        return t("routes.login");
-      },
-    },
-  },
-  {
+    titleKey: "routes.login",
+  }),
+  guestRoute({
     path: "/logout",
     name: "Logout",
     component: Login,
-    meta: {
-      ...GUEST_META,
-      get title() {
-        return t("routes.logout");
-      },
-    },
-  },
-  {
+    titleKey: "routes.logout",
+  }),
+  guestRoute({
     path: "/forgotPassForm",
     name: "ForgotPassword",
     component: ForgotPassword,
-    meta: {
-      ...GUEST_META,
-      get title() {
-        return t("routes.forgot_password");
-      },
-    },
-  },
-  {
+    titleKey: "routes.forgot_password",
+  }),
+  guestRoute({
     path: "/resetPassForm",
     name: "ResetPassword",
     component: ResetPassword,
     props: (route) => ({ token: route.query.token, key: route.query.key }),
-    meta: {
-      ...GUEST_META,
-      get title() {
-        return t("routes.reset_password");
-      },
-    },
-  },
+    titleKey: "routes.reset_password",
+  }),
 
   /* ----------------------------------------------------
-      Authenticated Layout Routes (Alphabetical Parents & Children)
+      1. User Account (Tenant Users Only)
   ------------------------------------------------------- */
-  {
+  authRoute({
     path: "/account",
     name: "Account",
     redirect: { name: "Profile" },
-    meta: {
-      ...AUTH_BASE,
-      role: "Viewer",
-      level: 1,
-      get title() {
-        return t("routes.account_settings");
-      },
-    },
+    group: "account",
+    role: "Viewer",
+    level: 1,
+    titleKey: "routes.account_settings",
     children: [
-      {
+      authRoute({
         path: "api",
         name: "API",
         show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "Viewer",
-          level: 2,
-          tab: "api",
-          get title() {
-            return t("routes.ccplus_api");
-          },
-        },
-        component: markRaw(AccountSettings),
-      },
-      {
+        role: "Viewer",
+        level: 2,
+        tab: "api",
+        titleKey: "routes.ccplus_api",
+        component: AccountSettings,
+      }),
+      authRoute({
         path: "institution",
         name: "HomeInstitution",
         show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "Viewer",
-          level: 2,
-          tab: "institution",
-          get title() {
-            return t("routes.home_institution");
-          },
-        },
-        component: markRaw(AccountSettings),
-      },
-      {
+        role: "Viewer",
+        level: 2,
+        tab: "institution",
+        titleKey: "routes.home_institution",
+        component: AccountSettings,
+      }),
+      authRoute({
         path: "profile",
         name: "Profile",
         show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "Viewer",
-          level: 2,
-          tab: "profile",
-          get title() {
-            return t("routes.my_profile");
-          },
-        },
-        component: markRaw(AccountSettings),
-      },
+        role: "Viewer",
+        level: 2,
+        tab: "profile",
+        titleKey: "routes.my_profile",
+        component: AccountSettings,
+      }),
     ],
-  },
-  ...(import.meta.env.DEV
-    ? [
-        {
-          path: "/config",
-          name: "ConfigRoot",
-          redirect: { name: "FormConfig" },
-          show: 1,
-          panels: [],
-          meta: {
-            ...AUTH_BASE,
-            role: "ServerAdmin",
-            level: 1,
-            title: "Config",
-          },
-          children: [
-            {
-              path: "forms",
-              name: "FormConfig",
-              show: 1,
-              meta: {
-                ...AUTH_BASE,
-                role: "ServerAdmin",
-                level: 2,
-                title: "Form Config",
-              },
-              component: markRaw(FormConfig),
-            },
-            {
-              path: "tables",
-              name: "TableConfig",
-              show: 1,
-              meta: {
-                ...AUTH_BASE,
-                role: "ServerAdmin",
-                level: 2,
-                title: "Table Config",
-              },
-              component: markRaw(TableConfig),
-            },
-          ],
-        },
-      ]
-    : []),
+  }),
 
-  {
+  /* ----------------------------------------------------
+      2. Organization & Access (Consortia, Institutions, Users)
+  ------------------------------------------------------- */
+  authRoute({
     path: "/consortia",
     name: "Consortia",
-    component: markRaw(Consortia),
+    component: Consortia,
     children: [],
-    meta: {
-      ...AUTH_BASE,
-      role: "ServerAdmin",
-      level: 1,
-      get title() {
-        return t("routes.consortia");
-      },
-    },
-  },
+    group: "org",
+    role: "ServerAdmin",
+    level: 1,
+    titleKey: "routes.consortia",
+  }),
 
-  {
-    path: "/credentials",
-    name: "Credentials",
-    redirect: { name: "CredentialsTable" },
-    show: 1,
-    panels: [],
-    meta: {
-      ...AUTH_BASE,
-      role: "Admin",
-      level: 1,
-      get title() {
-        return t("routes.credentials");
-      },
-    },
-    children: [
-      {
-        path: "bad-credentials",
-        name: "BadCredentials",
-        show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "Admin",
-          level: 2,
-          get title() {
-            return t("routes.bad_credentials");
-          },
-        },
-        component: markRaw(BadCredentials),
-      },
-      {
-        path: "credentials",
-        name: "CredentialsTable",
-        show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "Admin",
-          level: 2,
-          get title() {
-            return t("routes.credentials");
-          },
-        },
-        component: markRaw(Credentials),
-      },
-      {
-        path: "audit",
-        name: "CredentialsAudit",
-        show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "Admin",
-          level: 2,
-          get title() {
-            return t("routes.credentials_audit");
-          },
-        },
-        component: markRaw(CredentialsAudit),
-      },
-    ],
-  },
-
-  {
-    path: "/harvests",
-    name: "Harvests",
-    redirect: { name: "HarvestQueue" },
-    meta: {
-      ...AUTH_BASE,
-      role: "Admin",
-      level: 1,
-      get title() {
-        return t("routes.harvests");
-      },
-    },
-    children: [
-      {
-        path: "log",
-        name: "HarvestLog",
-        show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "Admin",
-          level: 2,
-          get title() {
-            return t("routes.harvest_log");
-          },
-        },
-        component: markRaw(HarvestLog),
-      },
-      {
-        path: "queue",
-        name: "HarvestQueue",
-        show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "Admin",
-          level: 2,
-          get title() {
-            return t("routes.harvest_queue");
-          },
-        },
-        component: markRaw(HarvestQueue),
-      },
-      {
-        path: "manual",
-        name: "ManualHarvest",
-        show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "Admin",
-          level: 2,
-          get title() {
-            return t("routes.manual_harvest");
-          },
-        },
-        component: markRaw(ManualHarvestPanel),
-      },
-      {
-        path: "workers",
-        name: "QueueWorkers",
-        show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "ServerAdmin",
-          level: 2,
-          get title() {
-            return t("routes.queue_workers", "Queue Workers");
-          },
-        },
-        component: markRaw(QueueWorkersPanel),
-      },
-    ],
-  },
-
-  {
+  authRoute({
     path: "/institutions",
     name: "Institutions",
     redirect: { name: "InstitutionsTable" },
     show: 1,
     panels: [],
-    meta: {
-      ...AUTH_BASE,
-      role: "MultiInst",
-      level: 1,
-      get title() {
-        return t("routes.institutions");
-      },
-    },
+    group: "org",
+    role: "MultiInst",
+    level: 1,
+    titleKey: "routes.institutions",
     children: [
-      {
+      authRoute({
         path: "groups",
         name: "InstitutionGroupsTable",
         show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "MultiInst",
-          level: 2,
-          get title() {
-            return t("routes.institution_groups");
-          },
-        },
-        component: markRaw(InstitutionGroups),
-      },
-      {
+        role: "MultiInst",
+        level: 2,
+        titleKey: "routes.institution_groups",
+        component: InstitutionGroups,
+      }),
+      authRoute({
         path: "types",
         name: "InstitutionsTypesTable",
         show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "ConsoAdmin",
-          level: 2,
-          get title() {
-            return t("routes.institution_types");
-          },
-        },
-        component: markRaw(InstitutionTypes),
-      },
-      {
+        role: "ConsoAdmin",
+        level: 2,
+        titleKey: "routes.institution_types",
+        component: InstitutionTypes,
+      }),
+      authRoute({
         path: "institutions",
         name: "InstitutionsTable",
         show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "MultiInst",
-          level: 2,
-          get title() {
-            return t("routes.institutions");
-          },
-        },
-        component: markRaw(Institutions),
-      },
+        role: "MultiInst",
+        level: 2,
+        titleKey: "routes.institutions",
+        component: Institutions,
+      }),
     ],
-  },
-  {
-    path: "/platforms",
-    name: "Platforms",
-    redirect: { name: "PlatformsTable" },
-    show: 1,
-    meta: {
-      ...AUTH_BASE,
-      role: "Admin",
-      level: 1,
-      get title() {
-        return t("routes.platforms");
-      },
-    },
-    children: [
-      {
-        path: "connections",
-        name: "ConnectionsTable",
-        show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "ConsoAdmin",
-          level: 2,
-          get title() {
-            return t("routes.connections");
-          },
-        },
-        component: markRaw(Connections),
-      },
-      {
-        path: "registry",
-        name: "PlatformsTable",
-        show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "Admin",
-          level: 2,
-          get title() {
-            return t("routes.registry");
-          },
-        },
-        component: markRaw(Platforms),
-      },
-    ],
-  },
+  }),
 
-  {
-    path: "/reports",
-    name: "Reports",
-    redirect: { name: "CreateReport" },
-    show: 1,
-    meta: {
-      ...AUTH_BASE,
-      role: "Viewer",
-      level: 1,
-      get title() {
-        return t("routes.reports");
-      },
-    },
-    children: [
-      {
-        path: "create",
-        name: "CreateReport",
-        show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "Viewer",
-          level: 2,
-          get title() {
-            return t("routes.create_report");
-          },
-        },
-        component: markRaw(Reporting),
-      },
-      {
-        path: "saved",
-        name: "SavedReports",
-        show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "Viewer",
-          level: 2,
-          get title() {
-            return t("routes.saved_reports");
-          },
-        },
-        component: markRaw(SavedReports),
-      },
-    ],
-  },
-
-  {
-    path: "/server",
-    name: "Server",
-    redirect: { name: "ServerSettings" },
-    meta: {
-      ...AUTH_BASE,
-      role: "ServerAdmin",
-      level: 1,
-      get title() {
-        return t("routes.server");
-      },
-    },
-    children: [
-      {
-        path: "api",
-        name: "ServerApi",
-        show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "ServerAdmin",
-          level: 2,
-          get title() {
-            return t("routes.api_management");
-          },
-        },
-        component: markRaw(ApiSettingsPanel),
-      },
-      {
-        path: "mailsettings",
-        name: "MailSettings",
-        show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "ServerAdmin",
-          level: 2,
-          get title() {
-            return t("routes.mail_settings");
-          },
-        },
-        component: markRaw(MailSettingsPanel),
-      },
-      {
-        path: "settings",
-        name: "ServerSettings",
-        show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "ServerAdmin",
-          level: 2,
-          get title() {
-            return t("routes.server_settings");
-          },
-        },
-        component: markRaw(ServerSettingsPanel),
-      },
-    ],
-  },
-  {
+  authRoute({
     path: "/users",
     name: "Users",
     redirect: { name: "UserTable" },
     show: 1,
     panels: [],
-    meta: {
-      ...AUTH_BASE,
-      role: "Admin",
-      level: 1,
-      get title() {
-        return t("routes.users");
-      },
-    },
+    group: "org",
+    role: "Admin",
+    level: 1,
+    titleKey: "routes.users",
     children: [
-      {
+      authRoute({
         path: "roles",
         name: "RolesTable",
         show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "Admin",
-          level: 2,
-          get title() {
-            return t("routes.permissions");
-          },
-        },
-        component: markRaw(Roles),
-      },
-      {
+        role: "Admin",
+        level: 2,
+        titleKey: "routes.permissions",
+        component: Roles,
+      }),
+      authRoute({
         path: "users",
         name: "UserTable",
         show: 1,
-        meta: {
-          ...AUTH_BASE,
-          role: "Admin",
-          level: 2,
-          get title() {
-            return t("routes.users");
-          },
-        },
-        component: markRaw(Users),
-      },
+        role: "Admin",
+        level: 2,
+        titleKey: "routes.users",
+        component: Users,
+      }),
     ],
-  },
+  }),
+
+  /* ----------------------------------------------------
+      3. Data Pipeline & Reporting (Platforms, Credentials, Harvests, Reports)
+  ------------------------------------------------------- */
+  authRoute({
+    path: "/platforms",
+    name: "Platforms",
+    redirect: { name: "PlatformsTable" },
+    show: 1,
+    group: "data",
+    role: "Admin",
+    level: 1,
+    titleKey: "routes.platforms",
+    children: [
+      authRoute({
+        path: "registry",
+        name: "PlatformsTable",
+        show: 1,
+        role: "Admin",
+        level: 2,
+        titleKey: "routes.registry",
+        component: Platforms,
+      }),
+    ],
+  }),
+
+  authRoute({
+    path: "/credentials",
+    name: "Credentials",
+    redirect: { name: "CredentialsTable" },
+    show: 1,
+    panels: [],
+    group: "data",
+    role: "Admin",
+    level: 1,
+    titleKey: "routes.credentials",
+    children: [
+      authRoute({
+        path: "bad-credentials",
+        name: "BadCredentials",
+        show: 1,
+        role: "Admin",
+        level: 2,
+        titleKey: "routes.bad_credentials",
+        component: BadCredentials,
+      }),
+      authRoute({
+        path: "connections",
+        name: "ConnectionsTable",
+        show: 1,
+        role: "ConsoAdmin",
+        level: 2,
+        titleKey: "routes.connections",
+        component: Connections,
+      }),
+      authRoute({
+        path: "credentials",
+        name: "CredentialsTable",
+        show: 1,
+        role: "Admin",
+        level: 2,
+        titleKey: "routes.credentials",
+        component: Credentials,
+      }),
+      authRoute({
+        path: "audit",
+        name: "CredentialsAudit",
+        show: 1,
+        role: "Admin",
+        level: 2,
+        titleKey: "routes.credentials_audit",
+        component: CredentialsAudit,
+      }),
+    ],
+  }),
+
+  authRoute({
+    path: "/harvests",
+    name: "Harvests",
+    redirect: { name: "HarvestQueue" },
+    group: "data",
+    role: "Admin",
+    level: 1,
+    titleKey: "routes.harvests",
+    children: [
+      authRoute({
+        path: "log",
+        name: "HarvestLog",
+        show: 1,
+        role: "Admin",
+        level: 2,
+        titleKey: "routes.harvest_log",
+        component: HarvestLog,
+      }),
+      authRoute({
+        path: "queue",
+        name: "HarvestQueue",
+        show: 1,
+        role: "Admin",
+        level: 2,
+        titleKey: "routes.harvest_queue",
+        component: HarvestQueue,
+      }),
+      authRoute({
+        path: "manual",
+        name: "ManualHarvest",
+        show: 1,
+        role: "Admin",
+        level: 2,
+        titleKey: "routes.manual_harvest",
+        component: ManualHarvestPanel,
+      }),
+      authRoute({
+        path: "workers",
+        name: "QueueWorkers",
+        show: 1,
+        role: "ServerAdmin",
+        level: 2,
+        titleKey: "routes.queue_workers",
+        titleFallback: "Queue Workers",
+        component: QueueWorkersPanel,
+      }),
+    ],
+  }),
+
+  authRoute({
+    path: "/reports",
+    name: "Reports",
+    redirect: { name: "CreateReport" },
+    show: 1,
+    group: "data",
+    role: "Viewer",
+    level: 1,
+    titleKey: "routes.reports",
+    children: [
+      authRoute({
+        path: "create",
+        name: "CreateReport",
+        show: 1,
+        role: "Viewer",
+        level: 2,
+        titleKey: "routes.create_report",
+        component: Reporting,
+      }),
+      authRoute({
+        path: "saved",
+        name: "SavedReports",
+        show: 1,
+        role: "Viewer",
+        level: 2,
+        titleKey: "routes.saved_reports",
+        component: SavedReports,
+      }),
+    ],
+  }),
+
+  /* ----------------------------------------------------
+      4. System Administration & Dev Tools (Last Positions)
+  ------------------------------------------------------- */
+  ...(import.meta.env.DEV
+    ? [
+        authRoute({
+          path: "/config",
+          name: "ConfigRoot",
+          redirect: { name: "FormConfig" },
+          show: 1,
+          panels: [],
+          group: "system",
+          role: "ServerAdmin",
+          level: 1,
+          staticTitle: "Config",
+          children: [
+            authRoute({
+              path: "forms",
+              name: "FormConfig",
+              show: 1,
+              role: "ServerAdmin",
+              level: 2,
+              staticTitle: "Form Config",
+              component: FormConfig,
+            }),
+            authRoute({
+              path: "tables",
+              name: "TableConfig",
+              show: 1,
+              role: "ServerAdmin",
+              level: 2,
+              staticTitle: "Table Config",
+              component: TableConfig,
+            }),
+          ],
+        }),
+      ]
+    : []),
+
+  authRoute({
+    path: "/server",
+    name: "Server",
+    redirect: { name: "ServerSettings" },
+    group: "system",
+    role: "ServerAdmin",
+    level: 1,
+    titleKey: "routes.server",
+    children: [
+      authRoute({
+        path: "api",
+        name: "ServerApi",
+        show: 1,
+        role: "ServerAdmin",
+        level: 2,
+        titleKey: "routes.api_management",
+        component: ApiSettingsPanel,
+      }),
+      authRoute({
+        path: "mailsettings",
+        name: "MailSettings",
+        show: 1,
+        role: "ServerAdmin",
+        level: 2,
+        titleKey: "routes.mail_settings",
+        component: MailSettingsPanel,
+      }),
+      authRoute({
+        path: "settings",
+        name: "ServerSettings",
+        show: 1,
+        role: "ServerAdmin",
+        level: 2,
+        titleKey: "routes.server_settings",
+        component: ServerSettingsPanel,
+      }),
+    ],
+  }),
 
   /* ----------------------------------------------------
       Backward-Compatible Legacy Redirects & Fallback
@@ -637,7 +528,7 @@ pinia.use(({ store }) => {
 });
 
 // Structural Navigation Guard
-router.beforeEach(async (to, from) => {
+router.beforeEach(async (to) => {
   const authStore = useAuthStore();
 
   // 1. Guest Route Checker
@@ -647,7 +538,7 @@ router.beforeEach(async (to, from) => {
 
   // 2. Privilege Level Check
   if (to.meta.level > 0 && !authStore.user) {
-    return "/api/login";
+    return { name: "Login" };
   }
 
   // 3. Redirect ServerAdmin away from tenant Account tabs to Server Settings
