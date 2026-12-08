@@ -1,6 +1,6 @@
 <!-- components/dialogs/SaveReport.vue -->
 <script setup>
-import { ref } from 'vue';
+import { ref, computed, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseDialogLayout from './BaseDialogLayout.vue';
 
@@ -14,23 +14,46 @@ const emit = defineEmits(['save', 'cancel']);
 
 const failure = ref('');
 const saveId = ref(null);
-const saveTitle = ref('');
+const newTitle = ref('');
 const saveType = ref('Create');
+const titleInputRef = ref(null);
 
-function chooseExisting() {
-  const rec = props.saved_reports.find((rpt) => rpt.id == saveId.value);
-  if (typeof rec !== 'undefined') {
-    saveTitle.value = rec.title;
+const selectedReport = computed(() =>
+  props.saved_reports.find((rpt) => rpt.id == saveId.value) || null
+);
+
+watch(saveType, async (newType) => {
+  failure.value = '';
+  if (newType === 'Create') {
+    saveId.value = null;
+    newTitle.value = '';
+    await nextTick();
+    titleInputRef.value?.focus();
+  } else {
+    newTitle.value = '';
+  }
+});
+
+async function chooseExisting() {
+  failure.value = '';
+  if (selectedReport.value) {
+    newTitle.value = selectedReport.value.title;
+    await nextTick();
+    titleInputRef.value?.focus();
   }
 }
 
 // Save emits the ID and Title string
 function saveConfig() {
-  if (saveTitle.value === '' && saveId.value === null) {
+  if (saveType.value === 'Update' && !saveId.value) {
     failure.value = t('dialogs.name_required_to_save');
     return;
   }
-  emit('save', { id: saveId.value, title: saveTitle.value });
+  if (!newTitle.value || newTitle.value.trim() === '') {
+    failure.value = t('dialogs.name_required_to_save');
+    return;
+  }
+  emit('save', { id: saveId.value || 0, title: newTitle.value.trim() });
 }
 </script>
 
@@ -48,21 +71,17 @@ function saveConfig() {
           <v-col class="d-flex">
             <v-radio-group :label="$t('dialogs.save_type')" v-model="saveType" inline hide-details="auto">
               <v-radio :label="$t('dialogs.create_new_saved_report')" value="Create" />
-              <v-radio :label="$t('dialogs.update_existing_saved_report')" value="Update" />
+              <v-radio
+                v-if="props.saved_reports.length > 0"
+                :label="$t('dialogs.update_existing_saved_report')"
+                value="Update"
+              />
             </v-radio-group>
           </v-col>
         </v-row>
 
-        <v-row v-if="saveType == 'Create' || saveTitle.length > 0" class="d-flex pt-4" no-gutters>
-          <v-col>
-            <v-text-field
-              v-model="saveTitle"
-              :label="$t('dialogs.title_label')"
-            />
-          </v-col>
-        </v-row>
-
-        <v-row v-if="props.saved_reports.length > 0 && saveType == 'Update'" class="d-flex pt-4" no-gutters>
+        <!-- UPDATE MODE: Select Existing Report -->
+        <v-row v-if="saveType === 'Update'" class="d-flex pt-4" no-gutters>
           <v-col>
             <v-autocomplete
               v-model="saveId"
@@ -70,7 +89,20 @@ function saveConfig() {
               :label="$t('datasets.savedreports.title')"
               item-title="title"
               item-value="id"
+              autofocus
               @update:modelValue="chooseExisting()"
+            />
+          </v-col>
+        </v-row>
+
+        <!-- EDITABLE TITLE FIELD (Create or Selected Update) -->
+        <v-row v-if="saveType === 'Create' || selectedReport" class="d-flex pt-4" no-gutters>
+          <v-col>
+            <v-text-field
+              ref="titleInputRef"
+              v-model="newTitle"
+              :label="saveType === 'Update' ? $t('dialogs.new_title', 'New Title') : $t('dialogs.title_label')"
+              :autofocus="saveType === 'Create'"
             />
           </v-col>
         </v-row>

@@ -368,13 +368,13 @@ function loadPreset(loadType) {
 }
 
 async function saveConfig(data) {
-  if (data.title === '' && data.id === 0) {
+  if ((!data.title || data.title.trim() === '') && (!data.id || data.id === 0)) {
     failure.value = t('reports.name_required');
     return;
   }
   const args = {
     title: data.title,
-    save_id: data.id,
+    save_id: data.id || 0,
     date_range: dateRange.value || 'Custom',
     from: reportDates.value.fromYM,
     to: reportDates.value.toYM,
@@ -392,15 +392,19 @@ async function saveConfig(data) {
   try {
     const { data: response } = await api.post('/api/savedreports/store', args);
     if (response.result) {
-      if (data.id > 0) {
-        savedReports.value.splice(
-          savedReports.value.findIndex((rpt) => rpt.id === data.id),
-          1,
-          response.record
-        );
+      const savedRec = Array.isArray(response.record) ? response.record[0] : response.record;
+      if (args.save_id > 0) {
+        const idx = savedReports.value.findIndex((rpt) => rpt.id == args.save_id);
+        if (idx >= 0) {
+          savedReports.value.splice(idx, 1, savedRec);
+        }
       } else {
-        savedReports.value.push(response.record);
+        savedReports.value.push(savedRec);
       }
+      if (savedRec?.id) {
+        savedReport.value = savedRec.id;
+      }
+      savedTitle.value = savedRec?.title || data.title;
       success.value = response.msg;
     } else {
       failure.value = response.msg;
@@ -410,6 +414,7 @@ async function saveConfig(data) {
   }
   saveDialog.value = false;
 }
+
 
 async function getReportData(runType) {
   success.value = '';
@@ -484,8 +489,6 @@ onBeforeMount(() => {
   initializeOptions();
 });
 </script>
-
-
 
 <!-- resources/js/components/panels/ReportingPanel.vue -->
 <template>

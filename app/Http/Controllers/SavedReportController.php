@@ -63,11 +63,14 @@ class SavedReportController extends BaseController
         $all_fields = ReportField::get();
 
         // Get the saved report config
-        $type = ($input['save_id'] != 0) ? 'update' : 'create';
+        $type = (!empty($input['save_id']) && intval($input['save_id']) > 0) ? 'update' : 'create';
         if ($type == 'update') {
-            $saved_report = SavedReport::where('user_id', auth()->id())->where('id', $input['save_id'])->first();
-            if (!$saved_report) {
+            $saved_report = SavedReport::find(intval($input['save_id']));
+            if (!$saved_report || !$saved_report->canManage()) {
                 return response()->json(['result' => false, 'msg' => 'Cannot access saved report data']);
+            }
+            if (!empty($input['title'])) {
+                $saved_report->title = $input['title'];
             }
 
             // -or- create a new config
@@ -123,9 +126,54 @@ class SavedReportController extends BaseController
         $saved_report->exclude_zeros = (is_null($exZeros)) ? 0 : $exZeros;
         $saved_report->save();
 
-        $return_data = SavedReport::formattedReports($saved_report->id);
+        $formatted = SavedReport::formattedReports($saved_report->id);
+        $return_data = is_array($formatted) && isset($formatted[0]) ? $formatted[0] : $formatted;
 
         return response()->json(['result' => true, 'record' => $return_data, 'msg' => 'Configuration saved successfully']);
+    }
+
+    /**
+     * Update basic metadata on an existing saved report (title, date_range, format, exclude_zeros).
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @param  int  $id
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function update(Request $request, $id)
+    {
+        $savedReport = SavedReport::findOrFail($id);
+        if (!$savedReport->canManage()) {
+            return response()->json(['result' => false, 'msg' => 'Update failed (403) - Forbidden'], 403);
+        }
+
+        $this->validate($request, [
+            'title' => 'sometimes|required|string|max:255',
+        ]);
+
+        if ($request->has('title')) {
+            $savedReport->title = $request->input('title');
+        }
+        if ($request->has('date_range')) {
+            $savedReport->date_range = $request->input('date_range');
+        }
+        if ($request->has('format')) {
+            $savedReport->format = $request->input('format');
+        }
+        if ($request->has('exclude_zeros')) {
+            $exZeros = $request->input('exclude_zeros');
+            $savedReport->exclude_zeros = ($exZeros === 'true' || $exZeros === true || $exZeros === 1 || $exZeros === '1') ? 1 : 0;
+        }
+
+        $savedReport->save();
+
+        $formatted = SavedReport::formattedReports($savedReport->id);
+        $record = is_array($formatted) && isset($formatted[0]) ? $formatted[0] : $formatted;
+
+        return response()->json([
+            'result' => true,
+            'record' => $record,
+            'msg' => 'Saved report updated successfully',
+        ], 200);
     }
 
 
