@@ -42,6 +42,7 @@ import Reporting from "@/components/panels/ReportingPanel.vue";
 import ServerSettingsPanel from "@/components/panels/ServerSettingsPanel.vue";
 
 // 4. USER ACCOUNT VIEWS
+import AccountDashboard from "@/views/account/AccountDashboard.vue";
 import AccountSettings from "@/views/account/AccountSettings.vue";
 
 const t = (key, fallback) => i18n.global.t(key, fallback);
@@ -82,6 +83,9 @@ function authRoute({
   panels,
   group,
   role,
+  tenantOnly,
+  singleInstOnly,
+  multiInstOnly,
   level,
   tab,
   titleKey,
@@ -100,6 +104,9 @@ function authRoute({
       ...AUTH_BASE,
       ...(group ? { group } : {}),
       role,
+      ...(tenantOnly ? { tenantOnly: true } : {}),
+      ...(singleInstOnly ? { singleInstOnly: true } : {}),
+      ...(multiInstOnly ? { multiInstOnly: true } : {}),
       level,
       ...(tab ? { tab } : {}),
       get title() {
@@ -141,36 +148,26 @@ const routes = [
   }),
 
   /* ----------------------------------------------------
-      1. User Account (Tenant Users Only)
+      1. Account & Overview
   ------------------------------------------------------- */
   authRoute({
     path: "/account",
     name: "Account",
-    redirect: { name: "Profile" },
+    redirect: { name: "AccountDashboard" },
     group: "account",
     role: "Viewer",
     level: 1,
     titleKey: "routes.account_settings",
     children: [
       authRoute({
-        path: "api",
-        name: "API",
+        path: "dashboard",
+        name: "AccountDashboard",
         show: 1,
         role: "Viewer",
         level: 2,
-        tab: "api",
-        titleKey: "routes.ccplus_api",
-        component: AccountSettings,
-      }),
-      authRoute({
-        path: "institution",
-        name: "HomeInstitution",
-        show: 1,
-        role: "Viewer",
-        level: 2,
-        tab: "institution",
-        titleKey: "routes.home_institution",
-        component: AccountSettings,
+        titleKey: "routes.dashboard",
+        titleFallback: "Dashboard",
+        component: AccountDashboard,
       }),
       authRoute({
         path: "profile",
@@ -182,6 +179,47 @@ const routes = [
         titleKey: "routes.my_profile",
         component: AccountSettings,
       }),
+      authRoute({
+        path: "institution",
+        name: "HomeInstitution",
+        show: 1,
+        role: "Viewer",
+        tenantOnly: true,
+        level: 2,
+        tab: "institution",
+        titleKey: "routes.home_institution",
+        component: AccountSettings,
+      }),
+      authRoute({
+        path: "users",
+        name: "AccountUsers",
+        show: 1,
+        role: "Admin",
+        singleInstOnly: true,
+        level: 2,
+        titleKey: "routes.users",
+        component: Users,
+      }),
+      authRoute({
+        path: "roles",
+        name: "AccountRoles",
+        show: 1,
+        role: "Admin",
+        singleInstOnly: true,
+        level: 2,
+        titleKey: "routes.permissions",
+        component: Roles,
+      }),
+      authRoute({
+        path: "api",
+        name: "API",
+        show: 1,
+        role: "Viewer",
+        level: 2,
+        tab: "api",
+        titleKey: "routes.ccplus_api",
+        component: AccountSettings,
+      }),
     ],
   }),
 
@@ -191,12 +229,32 @@ const routes = [
   authRoute({
     path: "/consortia",
     name: "Consortia",
-    component: Consortia,
-    children: [],
+    redirect: { name: "ConsortiaTable" },
+    show: 1,
     group: "org",
-    role: "ServerAdmin",
+    role: "ConsoAdmin",
     level: 1,
     titleKey: "routes.consortia",
+    children: [
+      authRoute({
+        path: "consortia",
+        name: "ConsortiaTable",
+        show: 1,
+        role: "ServerAdmin",
+        level: 2,
+        titleKey: "routes.consortia",
+        component: Consortia,
+      }),
+      authRoute({
+        path: "connections",
+        name: "ConnectionsTable",
+        show: 1,
+        role: "ConsoAdmin",
+        level: 2,
+        titleKey: "routes.connections",
+        component: Connections,
+      }),
+    ],
   }),
 
   authRoute({
@@ -210,6 +268,15 @@ const routes = [
     level: 1,
     titleKey: "routes.institutions",
     children: [
+      authRoute({
+        path: "institutions",
+        name: "InstitutionsTable",
+        show: 1,
+        role: "MultiInst",
+        level: 2,
+        titleKey: "routes.institutions",
+        component: Institutions,
+      }),
       authRoute({
         path: "groups",
         name: "InstitutionGroupsTable",
@@ -228,15 +295,6 @@ const routes = [
         titleKey: "routes.institution_types",
         component: InstitutionTypes,
       }),
-      authRoute({
-        path: "institutions",
-        name: "InstitutionsTable",
-        show: 1,
-        role: "MultiInst",
-        level: 2,
-        titleKey: "routes.institutions",
-        component: Institutions,
-      }),
     ],
   }),
 
@@ -248,18 +306,10 @@ const routes = [
     panels: [],
     group: "org",
     role: "Admin",
+    multiInstOnly: true,
     level: 1,
     titleKey: "routes.users",
     children: [
-      authRoute({
-        path: "roles",
-        name: "RolesTable",
-        show: 1,
-        role: "Admin",
-        level: 2,
-        titleKey: "routes.permissions",
-        component: Roles,
-      }),
       authRoute({
         path: "users",
         name: "UserTable",
@@ -268,6 +318,15 @@ const routes = [
         level: 2,
         titleKey: "routes.users",
         component: Users,
+      }),
+      authRoute({
+        path: "roles",
+        name: "RolesTable",
+        show: 1,
+        role: "Admin",
+        level: 2,
+        titleKey: "routes.permissions",
+        component: Roles,
       }),
     ],
   }),
@@ -278,23 +337,12 @@ const routes = [
   authRoute({
     path: "/platforms",
     name: "Platforms",
-    redirect: { name: "PlatformsTable" },
-    show: 1,
+    component: Platforms,
+    children: [],
     group: "data",
     role: "Admin",
     level: 1,
     titleKey: "routes.platforms",
-    children: [
-      authRoute({
-        path: "registry",
-        name: "PlatformsTable",
-        show: 1,
-        role: "Admin",
-        level: 2,
-        titleKey: "routes.registry",
-        component: Platforms,
-      }),
-    ],
   }),
 
   authRoute({
@@ -308,24 +356,6 @@ const routes = [
     level: 1,
     titleKey: "routes.credentials",
     children: [
-      authRoute({
-        path: "bad-credentials",
-        name: "BadCredentials",
-        show: 1,
-        role: "Admin",
-        level: 2,
-        titleKey: "routes.bad_credentials",
-        component: BadCredentials,
-      }),
-      authRoute({
-        path: "connections",
-        name: "ConnectionsTable",
-        show: 1,
-        role: "ConsoAdmin",
-        level: 2,
-        titleKey: "routes.connections",
-        component: Connections,
-      }),
       authRoute({
         path: "credentials",
         name: "CredentialsTable",
@@ -344,26 +374,35 @@ const routes = [
         titleKey: "routes.credentials_audit",
         component: CredentialsAudit,
       }),
+      authRoute({
+        path: "bad-credentials",
+        name: "BadCredentials",
+        show: 1,
+        role: "Admin",
+        level: 2,
+        titleKey: "routes.bad_credentials",
+        component: BadCredentials,
+      }),
     ],
   }),
 
   authRoute({
     path: "/harvests",
     name: "Harvests",
-    redirect: { name: "HarvestQueue" },
+    redirect: { name: "ManualHarvest" },
     group: "data",
     role: "Admin",
     level: 1,
     titleKey: "routes.harvests",
     children: [
       authRoute({
-        path: "log",
-        name: "HarvestLog",
+        path: "manual",
+        name: "ManualHarvest",
         show: 1,
         role: "Admin",
         level: 2,
-        titleKey: "routes.harvest_log",
-        component: HarvestLog,
+        titleKey: "routes.manual_harvest",
+        component: ManualHarvestPanel,
       }),
       authRoute({
         path: "queue",
@@ -375,13 +414,13 @@ const routes = [
         component: HarvestQueue,
       }),
       authRoute({
-        path: "manual",
-        name: "ManualHarvest",
+        path: "log",
+        name: "HarvestLog",
         show: 1,
         role: "Admin",
         level: 2,
-        titleKey: "routes.manual_harvest",
-        component: ManualHarvestPanel,
+        titleKey: "routes.harvest_log",
+        component: HarvestLog,
       }),
       authRoute({
         path: "workers",
@@ -465,7 +504,7 @@ const routes = [
         }),
       ]
     : []),
-
+    
   authRoute({
     path: "/server",
     name: "Server",
@@ -476,13 +515,13 @@ const routes = [
     titleKey: "routes.server",
     children: [
       authRoute({
-        path: "api",
-        name: "ServerApi",
+        path: "settings",
+        name: "ServerSettings",
         show: 1,
         role: "ServerAdmin",
         level: 2,
-        titleKey: "routes.api_management",
-        component: ApiSettingsPanel,
+        titleKey: "routes.server_settings",
+        component: ServerSettingsPanel,
       }),
       authRoute({
         path: "mailsettings",
@@ -493,17 +532,9 @@ const routes = [
         titleKey: "routes.mail_settings",
         component: MailSettingsPanel,
       }),
-      authRoute({
-        path: "settings",
-        name: "ServerSettings",
-        show: 1,
-        role: "ServerAdmin",
-        level: 2,
-        titleKey: "routes.server_settings",
-        component: ServerSettingsPanel,
-      }),
     ],
   }),
+
 
   /* ----------------------------------------------------
       Backward-Compatible Legacy Redirects & Fallback
@@ -541,12 +572,9 @@ router.beforeEach(async (to) => {
     return { name: "Login" };
   }
 
-  // 3. Redirect ServerAdmin away from tenant Account tabs to Server Settings
-  if (
-    to.matched.some((r) => r.name === "Account") &&
-    authStore.is_serveradmin
-  ) {
-    return { name: "ServerSettings" };
+  // 3. Keep ServerAdmin off tenant-only Account subtabs
+  if (to.meta.tenantOnly && authStore.is_serveradmin) {
+    return { name: "AccountDashboard" };
   }
 
   // 4. Intercept and Handle Logout Routines

@@ -220,7 +220,8 @@ export default createVuetify({
     },
     VTabs: {
       color: "primary",
-      bgColor: "blue-grey-lighten-5", // Enforces your unified track background globally
+      bgColor: "surface",
+      class: "border-b",
     },
     VTabsWindow: {},
     VTabsWindowItem: {

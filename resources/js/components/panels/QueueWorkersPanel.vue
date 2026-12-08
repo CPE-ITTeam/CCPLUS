@@ -1,6 +1,6 @@
 <!-- resources/js/components/panels/QueueWorkersPanel.vue -->
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import api from '@/services/api.js';
 import { useAuthStore } from '@/stores/useAuthStore.js';
 import SettingsPanelShell from '@/components/ui/SettingsPanelShell.vue';
@@ -21,6 +21,12 @@ const workerBusy = ref(false);
 const workerSuccess = ref('');
 const workerFailure = ref('');
 let pollTimer = null;
+
+const activeConsortia = computed(() =>
+  (workerInfo.value.consortia || []).filter(
+    (c) => Number(c.is_active ?? 1) !== 0 && String(c.status || '').toLowerCase() !== 'inactive'
+  )
+);
 
 async function fetchWorkerStatus() {
   try {
@@ -113,7 +119,7 @@ onBeforeUnmount(() => {
     />
 
     <!-- Per-Consortium Report Processor Card -->
-    <v-sheet v-if="workerInfo.consortia?.length > 0" border rounded="lg" class="overflow-hidden">
+    <v-sheet v-if="activeConsortia.length > 0" border rounded="lg" class="overflow-hidden">
       <v-table>
         <thead style="background-color: rgba(var(--v-theme-secondary), 0.12);">
           <tr>
@@ -125,7 +131,7 @@ onBeforeUnmount(() => {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="con in workerInfo.consortia" :key="con.ccp_key">
+          <tr v-for="con in activeConsortia" :key="con.ccp_key">
             <td>
               <div class="font-weight-medium">{{ con.name }}</div>
               <div class="text-caption text-medium-emphasis">{{ con.ccp_key }}</div>

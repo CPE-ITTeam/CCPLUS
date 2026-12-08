@@ -28,10 +28,12 @@ const props = defineProps({
   defaultTheme: { type: String, default: 'light' },
   defaultSessionTimeout: { type: Number, default: 120 },
   isAdmin: { type: Boolean, default: false },
+  isServerAdmin: { type: Boolean, default: false },
   loading: { type: Boolean, default: false },
   success: { type: String, default: '' },
   failure: { type: String, default: '' },
 });
+
 
 const emit = defineEmits(['update:modelValue', 'submit']);
 
@@ -88,7 +90,8 @@ const defaultThemeLabel = computed(() => {
         <v-text-field :model-value="modelValue.name" :label="$t('common.name')" :rules="[required]" class="mb-4"
           @update:model-value="updateField('name', $event)" />
 
-        <v-text-field :model-value="modelValue.email" :label="$t('auth.email')" :rules="[required, emailRule]"
+        <v-text-field :model-value="modelValue.email" :label="$t('auth.email')"
+          :rules="isServerAdmin ? [required] : [required, emailRule]"
           class="mb-4" @update:model-value="updateField('email', $event)" />
 
         <v-text-field :model-value="modelValue.password" :label="$t('fields.password')"
@@ -135,7 +138,8 @@ const defaultThemeLabel = computed(() => {
 
               <v-list-item-title class="text-body-medium">
                 <strong>{{ role.role?.name }}</strong> —
-                <span v-if="role.inst_id == 1">{{ $t('account.consortium_wide') }}</span>
+                <span v-if="role.role?.name === 'ServerAdmin'">All Consortia (Global)</span>
+                <span v-else-if="role.inst_id == 1">{{ $t('account.consortium_wide') }}</span>
                 <span v-else-if="role.inst_id > 1">{{ role.institution?.name }}</span>
                 <span v-else-if="role.group_id > 0">{{ role.institutiongroup?.name }}</span>
               </v-list-item-title>

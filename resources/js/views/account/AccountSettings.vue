@@ -379,12 +379,24 @@ onMounted(() => {
 
 <template>
   <div v-if="authStore?.user">
-    <UserSettingsPanel v-if="activeTab === 'profile'" v-model="acctSettings"
-      :title="$t('account.title', { name: authStore.user.name })" :fy-options="localizedFyMonths"
-      :language-options="languageOptions" :default-fy="inheritedFy" :default-language="inheritedLang"
-      :default-theme="inheritedTheme" :default-session-timeout="inheritedTimeout" :is-admin="authStore.is_admin"
-      :loading="loadingUser" :success="success" :failure="failure" @submit="userSubmit" @make-token="makeToken"
-      @destroy-token="destroyToken" />
+    <UserSettingsPanel
+      v-if="activeTab === 'profile'"
+      v-model="acctSettings"
+      :title="$t('account.title', { name: authStore.user.name })"
+      :fy-options="localizedFyMonths"
+      :language-options="languageOptions"
+      :default-fy="inheritedFy"
+      :default-language="inheritedLang"
+      :default-theme="inheritedTheme"
+      :default-session-timeout="inheritedTimeout"
+      :is-admin="authStore.is_admin"
+      :is-server-admin="authStore.is_serveradmin"
+      :loading="loadingUser"
+      :success="success"
+      :failure="failure"
+      @submit="userSubmit"
+    />
+
 
     <HomeInstPanel v-else-if="activeTab === 'institution'" v-model="homeInstSettings" :dataset="activeHomeDataset"
       :title="homePanelTitle" :icon="authStore.is_conso_admin ? 'mdi-lan' : 'mdi-domain'"

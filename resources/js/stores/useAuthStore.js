@@ -140,14 +140,7 @@ export const useAuthStore = defineStore("useAuthStore", {
       this.authErrorMessage = null;
       this.authSuccessMessage = null;
 
-      // Direct users based on permission scope
-      if (this.is_serveradmin) {
-        this.router.push({ name: "ServerSettings" });
-      } else if (this.is_admin) {
-        this.router.push({ name: "Profile" });
-      } else {
-        this.router.push({ name: "Reports" });
-      }
+      this.router.push({ name: "AccountDashboard" });
     },
 
     clearToken() {

@@ -68,9 +68,7 @@ const is_conso_admin = authStore.is_conso_admin;
 const is_group_admin = authStore.is_group_admin;
 const is_serveradmin = authStore.is_serveradmin;
 
-// Visual break helper before system/dev route groups
-const SYSTEM_ROUTES = new Set(['ConfigRoot', 'Server']);
-
+// Visual break helper between thematic route groups
 function hasGroupBreak(index) {
   if (index <= 0) return false;
   const currentGroup = pages.value[index]?.meta?.group;
@@ -78,50 +76,43 @@ function hasGroupBreak(index) {
   return Boolean(currentGroup && prevGroup && currentGroup !== prevGroup);
 }
 
-function getMobileNavIcon(path = '') {
-  if (path.includes('cred')) return 'mdi-key-outline';
+// Consistent navigation icons for desktop tabs and mobile menus
+function getNavIcon(path = '') {
+  if (path.includes('account')) return 'mdi-view-dashboard-outline';
+  if (path.includes('conso')) return 'mdi-domain';
   if (path.includes('inst')) return 'mdi-bank-outline';
+  if (path.includes('user')) return 'mdi-account-group-outline';
   if (path.includes('plat')) return 'mdi-layers-outline';
+  if (path.includes('cred')) return 'mdi-key-outline';
   if (path.includes('harv')) return 'mdi-cloud-download-outline';
   if (path.includes('rep')) return 'mdi-file-chart-outline';
-  if (path.includes('user')) return 'mdi-account-group-outline';
-  if (path.includes('alert')) return 'mdi-bell-outline';
-  if (path.includes('conso')) return 'mdi-domain';
   if (path.includes('conf')) return 'mdi-tune';
   if (path.includes('serv')) return 'mdi-server';
   return 'mdi-text-box-outline';
 }
 
-// Extract specialized static routes safely (used if template references 900/999)
+// Extract specialized static routes safely (used if AppHeader triggers 900/999)
 const profileRoute = computed(() => {
-  if (authStore.is_serveradmin) {
-    return all_routes.find(r => r.name === 'ServerSettings') || { path: '/server/settings', meta: { title: t('routes.server_settings') } };
-  }
-  return all_routes.find(r => r.name === 'Profile') || { path: '/account/profile', meta: { title: t('routes.account_settings') } };
+  return all_routes.find((r) => r.name === 'Profile') || { path: '/account/profile', meta: { title: t('routes.my_profile') } };
 });
 
 const apiRoute = computed(() => {
-  if (authStore.is_serveradmin) {
-    return all_routes.find(r => r.name === 'ServerApi') || { path: '/server/api', meta: { title: t('routes.api_management') } };
-  }
-  return all_routes.find(r => r.name === 'API') || { path: '/account/api', meta: { title: t('routes.ccplus_api') } };
+  return all_routes.find((r) => r.name === 'API') || { path: '/account/api', meta: { title: t('routes.ccplus_api') } };
 });
 
-// Emits interchange config
-const emit = defineEmits(['updateConso']);
 
-// Global Switcher Local Mapping Value Reference
+const emit = defineEmits(['updateConso']);
 const globalConsoKey = ref(null);
 
-// Detect when the path updates via forward/back browser history actions
+// Sync active tabs when route changes via browser history or programmatic push
 watch(() => this_route.path, (newPath, oldPath) => {
   if (newPath !== oldPath) {
-    let newParts = newPath.split("/");
-    let newPage = pages.value.findIndex(page => page.path == "/" + newParts[1]);
+    const newParts = newPath.split('/');
+    const newPage = pages.value.findIndex((page) => page.path == '/' + newParts[1]);
     if (newPage >= 0) {
       activePage.value = newPage;
       if (newParts.length > 2 && pages.value[newPage].children) {
-        let newTab = pages.value[newPage].children.findIndex(child => child.path == newParts[2]);
+        const newTab = pages.value[newPage].children.findIndex((child) => child.path == newParts[2]);
         if (newTab >= 0) {
           activeTab.value = newTab;
         }
@@ -130,17 +121,15 @@ watch(() => this_route.path, (newPath, oldPath) => {
   }
 });
 
-// Update tab changes from menu(s)
-function onTabChange(newTab) {
-  let page = pages.value[activePage.value];
+function onTabChange() {
+  const page = pages.value[activePage.value];
   if (page && page.children && page.children[activeTab.value]) {
     let path = page.path;
-    path += (page.children.length == 0) ? "" : "/" + page.children[activeTab.value].path;
+    path += page.children.length == 0 ? '' : '/' + page.children[activeTab.value].path;
     if (path != this_route.path) router.push(path);
   }
 }
 
-// Update page changes from menu(s)
 function onPageChange(newPage) {
   if (newPage === 900) {
     activePage.value = 900;
@@ -185,7 +174,7 @@ async function handleGlobalConsoChange(event) {
     window.location.reload();
   } catch (err) {
     globalConsoKey.value = previousConso;
-    console.error("Failed to re-route cluster connections:", err);
+    console.error('Failed to re-route cluster connections:', err);
   }
 }
 
@@ -195,41 +184,47 @@ function forwardConsoSignal(event) {
 
 watch(consortia, (newList) => {
   if (newList.length > 0 && authStore.ccp_key) {
-    const currentActive = newList.find(c => c.ccp_key === authStore.ccp_key);
+    const currentActive = newList.find((c) => c.ccp_key === authStore.ccp_key);
     if (currentActive) globalConsoKey.value = currentActive;
   }
 }, { immediate: true });
 
-// Before Mount role restricting routine
 function canAccessRole(role) {
-  if (role === "Viewer") return true;
-  if (role === "MultiInst") return authStore.has_multi_inst;
-  if (role === "Admin") return is_admin;
-  if (role === "GroupAdmin") return is_group_admin;
-  if (role === "ConsoAdmin") return is_conso_admin;
-  if (role === "ServerAdmin") return is_serveradmin;
+  if (role === 'Viewer') return true;
+  if (role === 'MultiInst') return authStore.has_multi_inst;
+  if (role === 'Admin') return is_admin;
+  if (role === 'GroupAdmin') return is_group_admin;
+  if (role === 'ConsoAdmin') return is_conso_admin;
+  if (role === 'ServerAdmin') return is_serveradmin;
   return false;
+}
+
+function passesScopeMeta(meta) {
+  if (!meta) return true;
+  if (meta.tenantOnly && is_serveradmin) return false;
+  if (meta.singleInstOnly && authStore.has_multi_inst) return false;
+  if (meta.multiInstOnly && !authStore.has_multi_inst) return false;
+  return true;
 }
 
 onBeforeMount(() => {
   all_routes.forEach((topRoute) => {
-    if (topRoute.meta && topRoute.meta.level == 1) {
-      var theRoute = { ...topRoute };
-      if (is_serveradmin) {
-        if (topRoute.name !== "Account") {
-          pages.value.push({ ...theRoute });
-        }
-      } else if (canAccessRole(topRoute.meta.role)) {
+    if (topRoute.meta && topRoute.meta.level == 1 && passesScopeMeta(topRoute.meta)) {
+      const theRoute = { ...topRoute };
+      if (is_serveradmin || canAccessRole(topRoute.meta.role)) {
         theRoute.children = [];
         if (topRoute.children) {
           topRoute.children.forEach((childRoute) => {
-            if (canAccessRole(childRoute.meta.role)) {
+            if (
+              passesScopeMeta(childRoute.meta) &&
+              (is_serveradmin || canAccessRole(childRoute.meta.role))
+            ) {
               theRoute.children.push(childRoute);
             }
           });
         }
-        if (!topRoute.children || topRoute.children.length == 0 || theRoute.children.length > 0) {
-          pages.value.push({ ...theRoute });
+        if (!topRoute.children || topRoute.children.length === 0 || theRoute.children.length > 0) {
+          pages.value.push(theRoute);
         }
       }
     }
@@ -237,43 +232,38 @@ onBeforeMount(() => {
 });
 
 onMounted(async () => {
-  // Sync router tracking highlights with path states
-  let parts = this_route.path.split("/");
-  let curPage = pages.value.findIndex(page => page.path == "/" + parts[1]);
+  const parts = this_route.path.split('/');
+  const curPage = pages.value.findIndex((page) => page.path == '/' + parts[1]);
   if (curPage >= 0) {
     activePage.value = curPage;
     if (parts.length > 2 && pages.value[curPage].children) {
-      let curTab = pages.value[curPage].children.findIndex(child => child.path == parts[2]);
+      const curTab = pages.value[curPage].children.findIndex((child) => child.path == parts[2]);
       if (curTab >= 0) activeTab.value = curTab;
     }
   }
 
-  // Hydrate consortia datasets seamlessly for server admin dropdown allocations
   if (is_serveradmin) {
     try {
       await ccPlusStore.getConsortia();
       if (consortia.value.length > 0 && authStore.ccp_key) {
-        const currentActive = consortia.value.find(c => c.ccp_key === authStore.ccp_key);
+        const currentActive = consortia.value.find((c) => c.ccp_key === authStore.ccp_key);
         if (currentActive) globalConsoKey.value = currentActive;
       }
     } catch (err) {
-      console.error("Dashboard connection sync failed:", err);
+      console.error('Dashboard connection sync failed:', err);
     }
   }
 });
 </script>
 
 <template>
-  <!-- 💡 MOBILE SIDE NAVIGATION DRAWER -->
+  <!-- MOBILE SIDE NAVIGATION DRAWER -->
   <v-navigation-drawer v-model="drawer" temporary class="bg-surface d-md-none">
     <v-list density="compact" nav>
       <template v-for="(page, index) in pages" :key="index">
         <v-divider v-if="hasGroupBreak(index)" class="my-2" />
-        <v-list-item
-          :title="page?.meta?.title"
-          :active="activePage === index"
-          @click="onPageChange(index); drawer = false;"
-        />
+        <v-list-item :title="page?.meta?.title" :prepend-icon="getNavIcon(page.path)" :active="activePage === index"
+          color="primary" @click="onPageChange(index); drawer = false;" />
       </template>
     </v-list>
   </v-navigation-drawer>
@@ -281,82 +271,62 @@ onMounted(async () => {
   <v-main style="min-height: 100vh;" class="w-100">
     <div class="d-flex flex-column w-100 pa-0">
       <v-card class="my-3 mx-auto d-flex flex-column w-100" max-width="1300" style="border: none; overflow: hidden;">
-        <!-- App Navbar Title/Control Bar Header Slot (Now handles API and Account Actions) -->
+        <!-- App Navbar Title/Control Bar Header Slot -->
         <AppHeader @toggle-drawer="drawer = !drawer" />
 
-        <!-- ─── 🖥️ DESKTOP ONLY NAVIGATION TABS (Hidden on mobile via d-none d-md-flex) ─── -->
-        <v-tabs
-          v-model="activePage"
-          align-tabs="center"
-          class="d-none d-md-flex w-100"
-          @update:model-value="onPageChange"
-        >
+        <!-- DESKTOP LEVEL 1 NAVIGATION TABS -->
+        <v-tabs v-model="activePage" align-tabs="center" color="primary" show-arrows class="d-none d-md-flex w-100"
+          @update:model-value="onPageChange">
           <template v-for="(page, index) in pages" :key="index">
             <v-divider v-if="hasGroupBreak(index)" vertical class="mx-2 my-3" />
-            <v-tab :value="index">
+            <v-tab :value="index" :prepend-icon="getNavIcon(page.path)" class="text-none">
               {{ page?.meta?.title }}
             </v-tab>
           </template>
         </v-tabs>
 
-        <!-- VALIDATES ARRAY LOOKUPS SAFELY BEFORE RENDERING CORES -->
+        <v-divider class="d-none d-md-block" />
+
+        <!-- ACTIVE PAGE CONTENT -->
         <div v-if="pages && pages[activePage]">
-          <!-- 💡 UNIFIED CONTROL HEADER TRACK -->
+          <!-- UNIFIED CONTROL HEADER TRACK -->
           <div
-            class="d-flex flex-column flex-md-row align-stretch align-md-center justify-md-space-between ga-0 ga-md-3 px-6 pt-4 w-100"
-          >
-            <!-- ─── 🏢 MOBILE & DESKTOP ENVIRONMENT SELECTOR ─── -->
-            <div
-              v-if="is_serveradmin && activeConsortia.length > 0"
-              class="w-100 flex-md-initial order-first order-md-last mb-2 mb-md-0"
-              style="max-width: 100%; min-width: 280px; width: auto;"
-            >
-              <v-autocomplete
-                v-model="globalConsoKey"
-                :label="$t('nav.active_environment')"
-                :items="activeConsortia"
-                item-title="name"
-                item-value="ccp_key"
-                return-object
-                bg-color="white"
-                hide-details
-                @update:modelValue="handleGlobalConsoChange"
-              />
+            class="d-flex flex-column flex-md-row align-stretch align-md-center justify-md-space-between ga-2 ga-md-3 px-6 pt-4 pb-2 w-100">
+            <!-- SERVERADMIN ENVIRONMENT SELECTOR -->
+            <div v-if="is_serveradmin && activeConsortia.length > 0"
+              class="w-100 flex-md-initial order-first order-md-last mb-1 mb-md-0"
+              style="max-width: 100%; min-width: 280px; width: auto;">
+              <v-autocomplete v-model="globalConsoKey" :label="$t('nav.active_environment')" :items="activeConsortia"
+                item-title="name" item-value="ccp_key" return-object bg-color="white" hide-details
+                @update:modelValue="handleGlobalConsoChange" />
 
               <v-divider class="d-md-none mt-3" />
             </div>
 
-            <!-- ─── 📱 MOBILE ONLY: RESPONSIVE DROPDOWN NAVIGATION MENU ─── -->
-            <div class="d-md-none w-100 mt-2 mb-0">
+            <!-- MOBILE DROPDOWN NAVIGATION MENU -->
+            <div class="d-md-none w-100 mt-1 mb-0">
               <v-menu close-on-content-click>
                 <template #activator="{ props: menuProps }">
-                  <v-btn
-                    v-bind="menuProps"
-                    color="primary"
-                    class="w-100 justify-space-between text-none"
-                    append-icon="mdi-chevron-down"
-                  >
-                    <span class="font-weight-bold">
+                  <v-btn v-bind="menuProps" color="primary" variant="tonal"
+                    class="w-100 justify-space-between text-none" append-icon="mdi-chevron-down">
+                    <span class="font-weight-bold d-flex align-center ga-2">
+                      <v-icon :icon="getNavIcon(pages[activePage]?.path)" size="small" />
                       {{ pages[activePage]?.meta?.title || $t('nav.navigate_dashboard') }}
                     </span>
                   </v-btn>
                 </template>
 
-                <v-list width="100%">
+                <v-list width="100%" density="compact">
                   <template v-for="(page, index) in pages" :key="index">
                     <v-divider v-if="hasGroupBreak(index)" class="my-1" />
-                    <v-list-item
-                      :title="page?.meta?.title"
-                      :active="activePage === index"
-                      :prepend-icon="getMobileNavIcon(page.path)"
-                      @click="onPageChange(index)"
-                    />
+                    <v-list-item :title="page?.meta?.title" :active="activePage === index" color="primary"
+                      :prepend-icon="getNavIcon(page.path)" @click="onPageChange(index)" />
                   </template>
                 </v-list>
               </v-menu>
             </div>
 
-            <!-- ─── 📊 FLUSH PAGE TITLE HEADER TEXT ─── -->
+            <!-- ACTIVE PAGE TITLE -->
             <v-card-title class="page-title font-weight-bold pa-0 ma-0 mt-2 mt-md-0 order-last order-md-first">
               <span v-if="!pages[activePage].children || pages[activePage].children.length == 0">
                 {{ pages[activePage]?.meta?.title }}
@@ -367,17 +337,18 @@ onMounted(async () => {
             </v-card-title>
           </div>
 
-          <!-- Master children data tables layout views -->
+          <!-- SINGLE-VIEW PAGES (e.g. Platforms) -->
           <v-card-text v-if="!pages[activePage].children || pages[activePage].children.length == 0">
             <router-view :key="$route.fullPath" @updateConso="forwardConsoSignal" />
           </v-card-text>
 
+          <!-- MULTI-TAB PAGES -->
           <v-card-text v-else class="pt-0">
             <v-tabs-window v-model="activePage" @update:model-value="onPageChange">
               <v-tabs-window-item v-for="(page, pageIndex) in pages" :key="pageIndex" :value="pageIndex">
-                <v-tabs v-model="activeTab" bg-color="white" @update:model-value="onTabChange">
+                <v-tabs v-model="activeTab" @update:model-value="onTabChange">
                   <template v-for="(child, cidx) in page?.children" :key="cidx">
-                    <v-tab v-if="child?.show" :value="cidx" color="green">
+                    <v-tab v-if="child?.show" :value="cidx" class="text-none">
                       {{ child?.meta?.title }}
                     </v-tab>
                   </template>
@@ -412,7 +383,7 @@ onMounted(async () => {
           </v-card-text>
         </div>
 
-        <!-- Standalone Header Menu Routes (e.g. /profile, /ccplusApi) -->
+        <!-- STANDALONE HEADER MENU ROUTES -->
         <div v-else>
           <v-card-text>
             <router-view :key="$route.fullPath" @updateConso="forwardConsoSignal" />

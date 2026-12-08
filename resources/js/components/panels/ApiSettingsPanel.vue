@@ -14,7 +14,7 @@ const props = defineProps({
 
 defineEmits(['make-token', 'destroy-token']);
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const authStore = useAuthStore();
 
 const dataDialog = ref(false);
@@ -30,6 +30,7 @@ const ccpKey = computed(() => authStore.ccp_key);
 const is_admin = computed(() => authStore.is_admin);
 const is_conso_admin = computed(() => authStore.is_conso_admin);
 const is_serveradmin = computed(() => authStore.is_serveradmin);
+const has_multi_inst = computed(() => authStore.has_multi_inst);
 
 const endpoints = computed(() => [
   { show: is_serveradmin.value, label: t('routes.consortia'), dataset: 'Consortia', arg: '', path: 'api/consortia', interactive: true },
@@ -41,14 +42,14 @@ const endpoints = computed(() => [
     path: is_admin.value ? 'api/institutions?role=admin' : 'api/institutions?role=viewer',
     interactive: true,
   },
-  { show: is_admin.value, label: t('routes.institution_groups'), dataset: 'Groups', arg: '', path: 'api/groups', interactive: true },
-  { show: true, label: t('routes.institution_types'), dataset: 'Types', arg: '', path: 'api/types', interactive: true },
-  { show: is_serveradmin.value, label: t('routes.platforms'), dataset: 'Platforms', arg: '', path: 'api/platforms', interactive: true },
-  { show: true, label: t('routes.connections'), dataset: 'Connections', arg: '', path: 'api/connections', interactive: true },
+  { show: has_multi_inst.value, label: t('routes.institution_groups'), dataset: 'Groups', arg: '', path: 'api/groups', interactive: true },
+  { show: is_conso_admin.value, label: t('routes.institution_types'), dataset: 'Types', arg: '', path: 'api/types', interactive: true },
+  { show: is_admin.value, label: t('routes.platforms'), dataset: 'Platforms', arg: '', path: 'api/platforms', interactive: true },
+  { show: is_admin.value, label: t('routes.connections'), dataset: 'Connections', arg: '', path: 'api/connections', interactive: true },
   { show: is_admin.value, label: t('routes.credentials'), dataset: 'Credentials', arg: '', path: 'api/credentials', interactive: true },
   { show: is_admin.value, label: t('routes.credentials_audit'), dataset: 'Audit', arg: '', path: 'api/audit/get', interactive: true },
-  { show: is_conso_admin.value || is_admin.value, label: t('routes.users'), dataset: 'Users', arg: '', path: 'api/users', interactive: true },
-  { show: is_conso_admin.value || is_admin.value, label: t('api_docs.user_roles'), dataset: 'Roles', arg: '', path: 'api/roles', interactive: true },
+  { show: is_admin.value, label: t('routes.users'), dataset: 'Users', arg: '', path: 'api/users', interactive: true },
+  { show: is_admin.value, label: t('api_docs.user_roles'), dataset: 'Roles', arg: '', path: 'api/roles', interactive: true },
   { show: true, label: t('api_docs.saved_reports'), dataset: 'SavedReports', arg: '', path: 'api/savedreports/get', interactive: true },
   { show: true, label: t('api_docs.data_for_saved_report'), dataset: '', arg: '', path: 'api/savedreports/execute/<-report_id->', interactive: false },
 ]);
@@ -103,6 +104,7 @@ async function copyToken() {
   }, 2000);
 }
 </script>
+
 
 <template>
   <div>

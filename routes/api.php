@@ -119,11 +119,12 @@ Route::middleware('ccplusAuth')->group(function () {
         Route::post('/usageData', 'usageData')->name('usageData');
     });
 
+    Route::dataset('savedreports', SavedReportController::class, ['only' => ['index', 'store', 'destroy']]);
     Route::controller(SavedReportController::class)->prefix('savedreports')->name('savedreports.')->group(function () {
         Route::delete('/delete/{id}', 'destroy')->name('destroy');
         Route::get('/execute/{id}', 'execute')->name('execute');
-        Route::get('/get', 'index')->name('index');
-        Route::post('/store', 'store')->name('store');
+        Route::get('/get', 'index')->name('legacyIndex');
+        Route::post('/store', 'store')->name('legacyStore');
     });
 
     Route::controller(GlobalSettingController::class)->prefix('settings')->name('settings.')->group(function () {

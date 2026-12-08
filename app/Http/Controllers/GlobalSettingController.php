@@ -91,6 +91,10 @@ class GlobalSettingController extends BaseController
         $consoBreakdown = [];
         $totalHarvestQueue = 0;
         $totalProcessQueue = 0;
+        $consortia = Consortium::where('is_active', 1)->orderBy('name')->get();
+        $consoBreakdown = [];
+        $totalHarvestQueue = 0;
+        $totalProcessQueue = 0;
 
         foreach ($consortia as $conso) {
             config(['database.connections.consodb.database' => 'ccplus_' . $conso->ccp_key]);
@@ -107,11 +111,13 @@ class GlobalSettingController extends BaseController
                 'id'                  => $conso->id,
                 'ccp_key'             => $conso->ccp_key,
                 'name'                => $conso->name,
+                'is_active'           => $conso->is_active,
                 'harvest_queue_count' => $harvestCount,
                 'process_queue_count' => $processCount,
                 'processor_running'   => $procRunning,
             ];
         }
+
 
         return response()->json([
             'result'              => true,
