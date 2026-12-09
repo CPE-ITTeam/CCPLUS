@@ -482,7 +482,6 @@ onMounted(() => {
           <div v-if="loadingReports" class="py-6 text-center">
             <v-progress-circular indeterminate color="primary" size="28" />
           </div>
-
           <v-list v-else-if="savedReports.length > 0" :border="false" lines="two">
             <v-list-item
               v-for="report in savedReports.slice(0, 6)"
@@ -503,7 +502,8 @@ onMounted(() => {
                   icon="mdi-play-circle-outline"
                   size="small"
                   variant="text"
-                  @click.stop="openSavedReport"
+                  :title="$t('reports.run_saved_report', 'Run Saved Report')"
+                  @click.stop="router.push({ name: 'CreateReport', query: { saved: report.id } })"
                 />
               </template>
             </v-list-item>

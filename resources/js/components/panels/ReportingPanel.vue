@@ -1,6 +1,7 @@
 <!-- resources/js/components/panels/ReportingPanel.vue -->
 <script setup>
-import { ref, reactive, watch, computed, onBeforeMount } from 'vue';
+import { ref, reactive, watch, computed, nextTick, onBeforeMount } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/useAuthStore.js';
 import api from '@/services/api.js';
@@ -16,6 +17,8 @@ defineOptions({ name: 'ReportingPanel', inheritAttrs: false });
 
 const { t } = useI18n();
 const authStore = useAuthStore();
+const route = useRoute();
+const router = useRouter();
 
 const emit = defineEmits(['updateConso']);
 
@@ -40,6 +43,9 @@ const report_items = ref([]);
 const reportColumns = ref([]);
 const itemsPerPageOptions = [10, 20, 50, 100];
 const savedReport = ref(null);
+const isBuildMode = ref(false);
+const isEditingSaved = ref(false);
+const showBuilder = computed(() => isBuildMode.value || isEditingSaved.value);
 const selectedView = ref(null);
 const masterReport = ref({});
 const optionsKey = ref(0);
@@ -68,8 +74,48 @@ const selectedFields = reactive({
   accessmethod: [],
 });
 const selectedMetrics = reactive({ usage: [], search: [], turnaway: [] });
-const dataFields = ref(['datatype', 'sectiontype', 'accesstype', 'accessmethod']);
+const dataFields = ref(['Dbase', 'datatype', 'sectiontype', 'accesstype', 'accessmethod']);
 const enabledInfoFields = ref([]);
+
+function resetBuilder() {
+  savedReport.value = null;
+  savedTitle.value = '';
+  selectedView.value = null;
+  masterReport.value = {};
+  useInstGroups.value = false;
+  consoPlatformFilter.value = 'All';
+  dateRange.value = 'fYTD';
+  reportFormat.value = 'COUNTER';
+  zeroRecs.value = 'Active';
+  RPTonly.value = 'Active';
+  enabledInfoFields.value = [];
+  hasPreview.value = false;
+  report_items.value = [];
+  reportColumns.value = [];
+  success.value = '';
+  failure.value = '';
+  Object.keys(selectedFields).forEach((key) => {
+    selectedFields[key] = [];
+  });
+  Object.keys(selectedMetrics).forEach((key) => {
+    selectedMetrics[key] = [];
+  });
+  optionsKey.value++;
+}
+
+function onBuildModeChange(val) {
+  isBuildMode.value = Boolean(val);
+  isEditingSaved.value = false;
+  resetBuilder();
+}
+function onSavedReportChange(val) {
+  isEditingSaved.value = false;
+  if (!val) {
+    resetBuilder();
+    return;
+  }
+  loadPreset('saved');
+}
 
 const consoPlatformFilter = ref('All');
 
@@ -117,8 +163,6 @@ const filteredPlatformOptions = computed(() => {
   });
 });
 
-
-
 function onScopeModeChange(isGroups) {
   if (isGroups) {
     selectedFields.institution = [];
@@ -139,6 +183,8 @@ const initializeOptions = async () => {
     optionItems.accesstype = [...(data.records.access_types || [])];
     optionItems.accessmethod = [...(data.records.access_methods || [])];
     savedReports.value = [...(data.records.saved_reports || [])];
+    isBuildMode.value = savedReports.value.length === 0;
+    isEditingSaved.value = false;
     masterReports.value = [...(data.records.master_reports || [])];
     reportViews.value = [...(data.records.report_views || [])];
     fyMo.value = data.records.fyMo ?? null;
@@ -300,6 +346,9 @@ const formattingColOffset = computed(() => {
 });
 
 function selectMaster() {
+  if (!isBuildMode.value && !isEditingSaved.value) {
+    isBuildMode.value = true;
+  }
   Object.keys(selectedMetrics).forEach((type) => {
     selectedMetrics[type] = metricItems.value[type].map((m) => m.id);
   });
@@ -312,7 +361,6 @@ function selectMaster() {
   optionsKey.value++;
 }
 
-
 function loadPreset(loadType) {
   Object.keys(selectedMetrics).forEach((type) => {
     selectedMetrics[type] = [];
@@ -323,8 +371,9 @@ function loadPreset(loadType) {
       : savedReports.value.find((sr) => sr.id === savedReport.value);
   if (typeof theReport === 'undefined') return;
   const reportFieldIds = theReport.report_fields.map((fld) => fld.id);
-
   if (loadType === 'saved') {
+    isBuildMode.value = false;
+    isEditingSaved.value = false;
     savedTitle.value = theReport.title;
     dateRange.value = theReport.date_range;
     reportDates.value = { fromYM: theReport.ym_from || '', toYM: theReport.ym_to || '' };
@@ -336,7 +385,9 @@ function loadPreset(loadType) {
     if (typeof theMaster === 'undefined') {
       failure.value = `Record is corrupt - master report ID: ${theReport.master_id} not found!`;
       return;
-    } masterReport.value = { ...theMaster };
+    }
+
+    masterReport.value = { ...theMaster };
     if (theReport.master_id !== theReport.report_id) {
       const theView = reportViews.value.find((rv) => rv.id === theReport.report_id);
       if (typeof theView === 'undefined') {
@@ -366,6 +417,7 @@ function loadPreset(loadType) {
   useInstGroups.value = selectedFields.institutiongroup.length > 0;
   optionsKey.value++;
 }
+
 
 async function saveConfig(data) {
   if ((!data.title || data.title.trim() === '') && (!data.id || data.id === 0)) {
@@ -404,6 +456,8 @@ async function saveConfig(data) {
       if (savedRec?.id) {
         savedReport.value = savedRec.id;
       }
+      isBuildMode.value = false;
+      isEditingSaved.value = false;
       savedTitle.value = savedRec?.title || data.title;
       success.value = response.msg;
     } else {
@@ -450,7 +504,11 @@ async function getReportData(runType) {
         report_items.value = [...response.usage];
         if (typeof response.db_options !== 'undefined') {
           optionItems.Dbase = [...response.db_options];
+          if (selectedFields.Dbase.length === 0) {
+            selectedFields.Dbase = optionItems.Dbase.map((db) => db.id);
+          }
         }
+
         hasPreview.value = true;
         dtKey.value++;
       } else {
@@ -485,9 +543,25 @@ watch(
   }
 );
 
-onBeforeMount(() => {
-  initializeOptions();
+async function loadSavedFromQuery() {
+  const savedId = Number(route.query.saved || 0);
+  if (!savedId) return;
+  const match = savedReports.value.find((sr) => Number(sr.id) === savedId);
+  if (!match) return;
+
+  savedReport.value = match.id;
+  loadPreset('saved');
+  await nextTick();
+  if (previewButtonEnabled.value) {
+    await getReportData('preview');
+  }
+}
+
+onBeforeMount(async () => {
+  await initializeOptions();
+  await loadSavedFromQuery();
 });
+
 </script>
 
 <!-- resources/js/components/panels/ReportingPanel.vue -->
@@ -498,151 +572,182 @@ onBeforeMount(() => {
       <v-alert v-if="!consoKey" type="error" variant="tonal" :text="$t('reports.conso_undefined')" />
 
       <template v-else>
-        <!-- Saved Report Preset Loader -->
-        <v-row v-if="savedReports.length > 0">
-          <v-col cols="12" md="4">
+        <!-- Mode Toggles & Saved Report Selector -->
+        <v-row align="center" class="mb-2">
+          <!-- Toggle 1: Load Saved vs Build New (shown whenever saved reports exist) -->
+          <v-col v-if="savedReports.length > 0" cols="12" sm="auto" class="d-flex align-center">
+            <v-switch :model-value="isBuildMode" :color="isBuildMode ? 'success' : 'primary'"
+              :base-color="isBuildMode ? 'success' : 'primary'"
+              :label="isBuildMode ? $t('reports.mode_build_new', 'Build New Report') : $t('reports.mode_load_saved', 'Load Saved Report')"
+              false-icon="mdi-folder-open-outline" true-icon="mdi-plus-circle-outline" hide-details
+              @update:model-value="onBuildModeChange" />
+          </v-col>
+
+          <!-- Saved Report Dropdown (when in Load mode) -->
+          <v-col v-if="savedReports.length > 0 && !isBuildMode" cols="12" sm="5" md="4">
             <v-autocomplete v-model="savedReport" :label="$t('reports.load_saved_report')" :items="savedReports"
-              item-title="title" item-value="id" @update:model-value="loadPreset('saved')" />
+              item-title="title" item-value="id" clearable hide-details="auto"
+              @update:model-value="onSavedReportChange" />
+          </v-col>
+
+          <!-- Toggle 2: Run vs Edit Filters (visible as soon as a saved report is selected) -->
+          <v-col v-if="!isBuildMode && savedReport" cols="12" sm="auto" class="d-flex align-center">
+            <v-switch v-model="isEditingSaved" :color="isEditingSaved ? 'warning' : 'primary'"
+              :base-color="isEditingSaved ? 'warning' : 'primary'"
+              :label="isEditingSaved ? $t('reports.mode_edit_filters', 'Edit Filters & Columns') : $t('reports.mode_run_report', 'Run Report')"
+              false-icon="mdi-play-circle-outline" true-icon="mdi-pencil-outline" hide-details />
+          </v-col>
+
+          <!-- Clear All shortcut when building from scratch -->
+          <v-col v-if="isBuildMode && masterReportId > 0" cols="12" sm="auto" class="ms-sm-auto d-flex align-center">
+            <v-btn size="small" variant="tonal" color="secondary" prepend-icon="mdi-refresh" @click="resetBuilder">
+              {{ $t('common.clear_all', 'Clear All') }}
+            </v-btn>
           </v-col>
         </v-row>
 
-        <!-- Section 1: Scope & Date Range -->
-        <SectionHeading class="mb-2">
-          <v-icon start size="20" class="me-2" aria-hidden="true">mdi-filter-outline</v-icon>
-          {{ $t('reports.scope_criteria') }}
-        </SectionHeading>
+        <v-expand-transition>
+          <div v-show="showBuilder">
+            <v-divider class="my-4" />
 
-        <v-row class="mt-0">
-          <!-- Column 1: Platforms, then Institutions / Institution Groups -->
-          <v-col cols="12" md="4" class="d-flex flex-column ga-3">
-            <div class="text-label-medium text-uppercase font-weight-bold text-medium-emphasis">
-              {{ $t('harvest.scope_and_platforms') }}
-            </div>
+            <!-- Section 1: Scope & Date Range -->
+            <SectionHeading class="mb-2">
+              <v-icon start size="20" class="me-2" aria-hidden="true">mdi-filter-outline</v-icon>
+              {{ $t('reports.scope_criteria') }}
+            </SectionHeading>
 
-            <PlatformScopeSwitch v-model="consoPlatformFilter" class="mb-n2" />
+            <v-row class="mt-0">
+              <!-- Column 1: Platforms, then Institutions / Institution Groups -->
+              <v-col cols="12" md="4" class="d-flex flex-column ga-3">
+                <div class="text-label-medium text-uppercase font-weight-bold text-medium-emphasis">
+                  {{ $t('harvest.scope_and_platforms') }}
+                </div>
 
-            <MultiSelectCombobox v-model="selectedFields.provider" :label="$t('routes.platforms')"
-              :items="filteredPlatformOptions" item-title="name" item-value="id" />
+                <PlatformScopeSwitch v-model="consoPlatformFilter" class="mb-n2" />
 
-            <template v-if="homeInst === ''">
-              <InstitutionScopeSwitch v-if="optionItems.institutiongroup.length > 0" v-model="useInstGroups"
-                class="mb-n2" @update:model-value="onScopeModeChange" />
+                <MultiSelectCombobox v-model="selectedFields.provider" :label="$t('routes.platforms')"
+                  :items="filteredPlatformOptions" item-title="name" item-value="id" />
 
-              <MultiSelectCombobox v-if="!useInstGroups" v-model="selectedFields.institution"
-                :label="$t('routes.institutions')" item-title="name" item-value="id" :items="optionItems.institution" />
+                <template v-if="homeInst === ''">
+                  <InstitutionScopeSwitch v-if="optionItems.institutiongroup.length > 0" v-model="useInstGroups"
+                    class="mb-n2" @update:model-value="onScopeModeChange" />
 
-              <MultiSelectCombobox v-else v-model="selectedFields.institutiongroup"
-                :label="$t('routes.institution_groups')" group-by="type_name" item-title="name" item-value="id"
-                :items="optionItems.institutiongroup" />
-            </template>
+                  <MultiSelectCombobox v-if="!useInstGroups" v-model="selectedFields.institution"
+                    :label="$t('routes.institutions')" item-title="name" item-value="id"
+                    :items="optionItems.institution" />
 
-            <v-text-field v-else :model-value="homeInst" :label="$t('fields.institution')" readonly />
-          </v-col>
+                  <MultiSelectCombobox v-else v-model="selectedFields.institutiongroup"
+                    :label="$t('routes.institution_groups')" group-by="type_name" item-title="name" item-value="id"
+                    :items="optionItems.institutiongroup" />
+                </template>
 
-          <!-- Column 2: Report Type & Standard View -->
-          <v-col cols="12" md="4" class="d-flex flex-column ga-3">
-            <div class="text-label-medium text-uppercase font-weight-bold text-medium-emphasis">
-              {{ $t('reports.select_report_type') }}
-            </div>
+                <v-text-field v-else :model-value="homeInst" :label="$t('fields.institution')" readonly />
+              </v-col>
 
-            <v-radio-group v-model="masterReport" return-object inline hide-details @update:model-value="selectMaster">
-              <v-radio v-for="report in masterReports" :key="report.id" :label="report.legend" :value="report" />
-            </v-radio-group>
+              <!-- Column 2: Report Type & Standard View -->
+              <v-col cols="12" md="4" class="d-flex flex-column ga-3">
+                <div class="text-label-medium text-uppercase font-weight-bold text-medium-emphasis">
+                  {{ $t('reports.select_report_type') }}
+                </div>
 
-            <v-expand-transition>
-              <div v-if="masterReportId > 0 && masterReports[masterReportId - 1]?.children?.length">
-                <v-radio-group v-model="selectedView" :label="$t('reports.standard_view')" inline hide-details
-                  @update:model-value="loadPreset('view')">
-                  <v-radio v-for="view in masterReports[masterReportId - 1].children" :key="view.id" :label="view.name"
-                    :value="view.id" />
+                <v-radio-group v-model="masterReport" return-object inline hide-details
+                  @update:model-value="selectMaster">
+                  <v-radio v-for="report in masterReports" :key="report.id" :label="report.legend" :value="report" />
                 </v-radio-group>
-              </div>
-            </v-expand-transition>
-          </v-col>
 
-          <!-- Column 3: Report Dates -->
-          <v-col cols="12" md="4" class="d-flex flex-column ga-3">
-            <div class="text-label-medium text-uppercase font-weight-bold text-medium-emphasis">
-              {{ $t('reports.report_dates') }}
-            </div>
-            <YmRangeSelector v-model="reportDates" :fy-start="fyMo" default-preset="fYTD"
-              @update:preset="dateRange = $event" />
-          </v-col>
+                <v-expand-transition>
+                  <div v-if="masterReportId > 0 && masterReports[masterReportId - 1]?.children?.length">
+                    <v-radio-group v-model="selectedView" :label="$t('reports.standard_view')" inline hide-details
+                      @update:model-value="loadPreset('view')">
+                      <v-radio v-for="view in masterReports[masterReportId - 1].children" :key="view.id"
+                        :label="view.name" :value="view.id" />
+                    </v-radio-group>
+                  </div>
+                </v-expand-transition>
+              </v-col>
 
-        </v-row>
+              <!-- Column 3: Report Dates -->
+              <v-col cols="12" md="4" class="d-flex flex-column ga-3">
+                <div class="text-label-medium text-uppercase font-weight-bold text-medium-emphasis">
+                  {{ $t('reports.report_dates') }}
+                </div>
+                <YmRangeSelector v-model="reportDates" :fy-start="fyMo" default-preset="fYTD"
+                  @update:preset="dateRange = $event" />
+              </v-col>
+            </v-row>
 
-        <v-divider class="my-5" />
+            <v-divider class="my-5" />
 
-        <!-- Section 2: COUNTER Metrics, Filters & Formatting -->
-        <SectionHeading class="mb-2">
-          <v-icon start size="20" class="me-2" aria-hidden="true">mdi-tune-variant</v-icon>
-          {{ $t('reports.metrics_and_options') }}
-        </SectionHeading>
+            <!-- Section 2: COUNTER Metrics, Filters & Formatting -->
+            <SectionHeading class="mb-2">
+              <v-icon start size="20" class="me-2" aria-hidden="true">mdi-tune-variant</v-icon>
+              {{ $t('reports.metrics_and_options') }}
+            </SectionHeading>
 
-        <v-row class="mt-0">
-          <!-- Column 1: Usage Metrics -->
-          <v-col v-if="hasMetricColumns" cols="12" md="4" class="d-flex flex-column ga-3">
-            <div class="text-label-medium text-uppercase font-weight-bold text-medium-emphasis">
-              {{ $t('reports.usage_metrics') }}
-            </div>
-            <MultiSelectCombobox v-if="metricItems.usage.length > 0" v-model="selectedMetrics.usage"
-              :label="$t('reports.investigations_requests')" :items="metricItems.usage" item-title="legend"
-              item-value="id" :key="'us_' + optionsKey" />
-            <MultiSelectCombobox v-if="metricItems.search.length > 0" v-model="selectedMetrics.search"
-              :label="$t('reports.metric_searches')" :items="metricItems.search" item-title="legend" item-value="id"
-              :key="'ss_' + optionsKey" />
-            <MultiSelectCombobox v-if="metricItems.turnaway.length > 0" v-model="selectedMetrics.turnaway"
-              :label="$t('reports.turnaways')" :items="metricItems.turnaway" item-title="legend" item-value="id"
-              :key="'ts_' + optionsKey" />
-          </v-col>
+            <v-row class="mt-0">
+              <!-- Column 1: Usage Metrics -->
+              <v-col v-if="hasMetricColumns" cols="12" md="4" class="d-flex flex-column ga-3">
+                <div class="text-label-medium text-uppercase font-weight-bold text-medium-emphasis">
+                  {{ $t('reports.usage_metrics') }}
+                </div>
+                <MultiSelectCombobox v-if="metricItems.usage.length > 0" v-model="selectedMetrics.usage"
+                  :label="$t('reports.investigations_requests')" :items="metricItems.usage" item-title="legend"
+                  item-value="id" :key="'us_' + optionsKey" />
+                <MultiSelectCombobox v-if="metricItems.search.length > 0" v-model="selectedMetrics.search"
+                  :label="$t('reports.metric_searches')" :items="metricItems.search" item-title="legend" item-value="id"
+                  :key="'ss_' + optionsKey" />
+                <MultiSelectCombobox v-if="metricItems.turnaway.length > 0" v-model="selectedMetrics.turnaway"
+                  :label="$t('reports.turnaways')" :items="metricItems.turnaway" item-title="legend" item-value="id"
+                  :key="'ts_' + optionsKey" />
+              </v-col>
 
-          <!-- Column 2: Access & Data Filters -->
-          <v-col v-if="hasAccessDataColumns" cols="12" md="4" class="d-flex flex-column ga-3">
-            <div class="text-label-medium text-uppercase font-weight-bold text-medium-emphasis">
-              {{ $t('reports.access_and_data') }}
-            </div>
-            <MultiSelectCombobox v-if="showAccessMethods" v-model="selectedFields.accessmethod"
-              :label="$t('reports.access_methods')" :items="optionItems.accessmethod" item-title="name" item-value="id"
-              :key="'am_' + optionsKey" />
-            <MultiSelectCombobox v-if="showAccessTypes" v-model="selectedFields.accesstype"
-              :label="$t('reports.access_types')" :items="optionItems.accesstype" item-title="name" item-value="id"
-              :key="'at_' + optionsKey" />
-            <MultiSelectCombobox v-if="showDataTypes" v-model="selectedFields.datatype"
-              :label="$t('reports.data_types')" :items="optionItems.datatype" item-title="name" item-value="id"
-              :key="'dt_' + optionsKey" />
-            <MultiSelectCombobox v-if="showSectionTypes" v-model="selectedFields.sectiontype"
-              :label="$t('reports.section_types')" :items="optionItems.sectiontype" item-title="name" item-value="id"
-              :key="'st_' + optionsKey" />
-          </v-col>
+              <!-- Column 2: Access & Data Filters -->
+              <v-col v-if="hasAccessDataColumns" cols="12" md="4" class="d-flex flex-column ga-3">
+                <div class="text-label-medium text-uppercase font-weight-bold text-medium-emphasis">
+                  {{ $t('reports.access_and_data') }}
+                </div>
+                <MultiSelectCombobox v-if="showAccessMethods" v-model="selectedFields.accessmethod"
+                  :label="$t('reports.access_methods')" :items="optionItems.accessmethod" item-title="name"
+                  item-value="id" :key="'am_' + optionsKey" />
+                <MultiSelectCombobox v-if="showAccessTypes" v-model="selectedFields.accesstype"
+                  :label="$t('reports.access_types')" :items="optionItems.accesstype" item-title="name" item-value="id"
+                  :key="'at_' + optionsKey" />
+                <MultiSelectCombobox v-if="showDataTypes" v-model="selectedFields.datatype"
+                  :label="$t('reports.data_types')" :items="optionItems.datatype" item-title="name" item-value="id"
+                  :key="'dt_' + optionsKey" />
+                <MultiSelectCombobox v-if="showSectionTypes" v-model="selectedFields.sectiontype"
+                  :label="$t('reports.section_types')" :items="optionItems.sectiontype" item-title="name"
+                  item-value="id" :key="'st_' + optionsKey" />
+              </v-col>
+              <!-- Column 3: Information Columns (pinned to Col 3 even before a report is picked) -->
+              <v-col cols="12" md="4" :offset-md="formattingColOffset" class="d-flex flex-column ga-3">
+                <div class="text-label-medium text-uppercase font-weight-bold text-medium-emphasis">
+                  {{ $t('reports.information_columns') }}
+                </div>
+                <MultiSelectCombobox v-model="enabledInfoFields" :label="$t('reports.selectable_columns')"
+                  :items="infoFields" item-title="legend" item-value="id" :key="'sc_' + optionsKey" />
+              </v-col>
+            </v-row>
 
-          <!-- Column 3: Information Columns (pinned to Col 3 even before a report is picked) -->
-          <v-col cols="12" md="4" :offset-md="formattingColOffset" class="d-flex flex-column ga-3">
-            <div class="text-label-medium text-uppercase font-weight-bold text-medium-emphasis">
-              {{ $t('reports.information_columns') }}
-            </div>
-            <MultiSelectCombobox v-model="enabledInfoFields" :label="$t('reports.selectable_columns')"
-              :items="infoFields" item-title="legend" item-value="id" :key="'sc_' + optionsKey" />
-          </v-col>
-        </v-row>
+            <!-- Bottom Row: Formatting Switches (all 3 defaulted ON) + Database Selector -->
+            <v-row align="center" class="mt-2 pt-2 border-t">
+              <v-col cols="12" md="8" class="d-flex flex-wrap align-center ga-6 py-1">
+                <v-switch v-model="reportFormat"
+                  :label="reportFormat === 'COUNTER' ? $t('reports.counter_format') : $t('reports.compact_format')"
+                  true-value="COUNTER" false-value="Compact" hide-details />
+                <v-switch v-model="zeroRecs" :label="$t('reports.exclude_zeros')" true-value="Active"
+                  false-value="Inactive" hide-details />
+                <v-switch v-model="RPTonly" :label="$t('reports.limit_rp_totals')" true-value="Active"
+                  false-value="Inactive" hide-details />
+              </v-col>
 
-        <!-- Bottom Row: Formatting Switches (all 3 defaulted ON) + Database Selector -->
-        <v-row align="center" class="mt-2 pt-2 border-t">
-          <v-col cols="12" md="8" class="d-flex flex-wrap align-center ga-6 py-1">
-            <v-switch v-model="reportFormat"
-              :label="reportFormat === 'COUNTER' ? $t('reports.counter_format') : $t('reports.compact_format')"
-              true-value="COUNTER" false-value="Compact" hide-details />
-            <v-switch v-model="zeroRecs" :label="$t('reports.exclude_zeros')" true-value="Active" false-value="Inactive"
-              hide-details />
-
-            <v-switch v-model="RPTonly" :label="$t('reports.limit_rp_totals')" true-value="Active"
-              false-value="Inactive" hide-details />
-          </v-col>
-
-          <v-col v-if="showDatabases" cols="12" md="4" class="py-1">
-            <MultiSelectCombobox v-model="selectedFields.Dbase" :label="$t('reports.databases')" item-title="name"
-              item-value="id" :items="optionItems.Dbase" />
-          </v-col>
-        </v-row>
+              <v-col v-if="showDatabases" cols="12" md="4" class="py-1">
+                <MultiSelectCombobox v-model="selectedFields.Dbase" :label="$t('reports.databases')" item-title="name"
+                  item-value="id" :items="optionItems.Dbase" :key="'db_' + optionsKey" />
+              </v-col>
+            </v-row>
+          </div>
+        </v-expand-transition>
       </template>
 
       <template v-if="previewButtonEnabled" #actions>

@@ -212,39 +212,41 @@ function handleClear() {
     </template>
 
     <template #prepend-item>
-      <v-list-item @click.stop="toggleSelectAll">
-        <template #prepend>
-          <v-checkbox-btn
-            :model-value="allSelected"
-            :indeterminate="model.length > 0 && !allSelected"
-            color="primary"
-            class="me-3"
-            style="pointer-events: none;"
-            tabindex="-1"
-          />
-        </template>
-        <v-list-item-title class="font-weight-medium">
-          {{ selectAllLabel }}
-        </v-list-item-title>
-        <template v-if="model.length > 0 || showSelectedOnly" #append>
-          <v-tooltip :text="showSelectedOnly ? $t('tables.show_all') : $t('tables.show_selected_only')">
-            <template #activator="{ props: tooltipProps }">
-              <v-chip
-                v-bind="tooltipProps"
-                size="x-small"
-                color="primary"
-                :variant="showSelectedOnly ? 'flat' : 'tonal'"
-                :prepend-icon="showSelectedOnly ? 'mdi-filter-off' : 'mdi-filter'"
-                class="font-weight-bold ms-2 cursor-pointer"
-                @click.stop="showSelectedOnly = !showSelectedOnly"
-              >
-                {{ model.length }}
-              </v-chip>
-            </template>
-          </v-tooltip>
-        </template>
-      </v-list-item>
-      <v-divider class="mt-1" />
+      <div class="position-sticky top-0 bg-surface" style="z-index: 2;">
+        <v-list-item @click.stop="toggleSelectAll">
+          <template #prepend>
+            <v-checkbox-btn
+              :model-value="allSelected"
+              :indeterminate="model.length > 0 && !allSelected"
+              color="primary"
+              class="me-3"
+              style="pointer-events: none;"
+              tabindex="-1"
+            />
+          </template>
+          <v-list-item-title class="font-weight-medium">
+            {{ selectAllLabel }}
+          </v-list-item-title>
+          <template v-if="model.length > 0 || showSelectedOnly" #append>
+            <v-tooltip :text="showSelectedOnly ? $t('tables.show_all') : $t('tables.show_selected_only')">
+              <template #activator="{ props: tooltipProps }">
+                <v-chip
+                  v-bind="tooltipProps"
+                  size="x-small"
+                  color="primary"
+                  :variant="showSelectedOnly ? 'flat' : 'tonal'"
+                  :prepend-icon="showSelectedOnly ? 'mdi-filter-off' : 'mdi-filter'"
+                  class="font-weight-bold ms-2 cursor-pointer"
+                  @click.stop="showSelectedOnly = !showSelectedOnly"
+                >
+                  {{ model.length }}
+                </v-chip>
+              </template>
+            </v-tooltip>
+          </template>
+        </v-list-item>
+        <v-divider class="mt-1" />
+      </div>
     </template>
 
     <template #item="{ props: itemProps, item }">

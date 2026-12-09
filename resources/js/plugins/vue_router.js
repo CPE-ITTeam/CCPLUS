@@ -451,9 +451,11 @@ const routes = [
         show: 1,
         role: "Viewer",
         level: 2,
-        titleKey: "routes.create_report",
+        titleKey: "routes.run_build_report",
+        titleFallback: "Run / Build Report",
         component: Reporting,
       }),
+
       authRoute({
         path: "saved",
         name: "SavedReports",
