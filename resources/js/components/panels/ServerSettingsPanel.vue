@@ -2,7 +2,7 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { setAppLocale } from '@/plugins/i18n.js';
+import { setAppLocale, SUPPORTED_LANGUAGES } from '@/plugins/i18n.js';
 import api from '@/services/api.js';
 import { useValidationRules } from '@/composables/useValidationRules.js';
 import { fyMonths, timeZones } from '@/stores/useCCPlusStore.js';
@@ -36,14 +36,10 @@ const configSettings = ref({
 });
 const formValid = ref(true);
 
-const languageOptions = [
-  { title: 'English', value: 'en' },
-  { title: 'Suomi', value: 'fi' },
-  { title: 'Español', value: 'es' },
-  { title: 'Français', value: 'fr' },
-  { title: 'Deutsch', value: 'de' },
-  { title: 'Magyar', value: 'hu' },
-];
+const languageOptions = SUPPORTED_LANGUAGES.map((lang) => ({
+  title: lang.label,
+  value: lang.code,
+}));
 
 const localizedFyMonths = computed(() => {
   const formatter = new Intl.DateTimeFormat(locale.value || 'en', { month: 'short' });
@@ -108,6 +104,7 @@ onMounted(() => {
   getSettings();
 });
 </script>
+
 
 
 <template>

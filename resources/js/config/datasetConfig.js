@@ -1,6 +1,5 @@
 // resources/js/config/datasetConfig.js
-import i18n from "@/plugins/i18n.js";
-import { fyMonths } from "@/stores/useCCPlusStore.js";
+import i18n, { SUPPORTED_LANGUAGES } from "@/plugins/i18n.js";
 import { CONSORTIUM_THEMES } from "@/plugins/vuetify.js";
 
 const t = (key) => i18n.global.t(key);
@@ -440,6 +439,7 @@ const rawTableSetup = {
         options: "fromURL",
         addValue: "Active",
         editableBy: ["ServerAdmin"],
+        tableOrder: 1,
       },
       {
         name: "name",
@@ -447,6 +447,7 @@ const rawTableSetup = {
           return t("fields.consortium_name");
         },
         cols: 7,
+        tableOrder: 2,
       },
       {
         name: "ccp_key",
@@ -455,6 +456,7 @@ const rawTableSetup = {
         },
         cols: 5,
         editable: ["Add"],
+        tableOrder: 3,
       },
       {
         name: "admin_name",
@@ -462,6 +464,7 @@ const rawTableSetup = {
           return t("fields.admin_contact");
         },
         cols: 6,
+        tableOrder: 4,
       },
       {
         name: "email",
@@ -470,6 +473,7 @@ const rawTableSetup = {
         },
         type: "email",
         cols: 6,
+        tableOrder: 5,
       },
       {
         name: "fiscalYr",
@@ -479,6 +483,7 @@ const rawTableSetup = {
         optVal: "id",
         optTxt: "name",
         cols: 4,
+        tableOrder: 6,
       },
       {
         name: "language",
@@ -486,13 +491,15 @@ const rawTableSetup = {
           return t("fields.default_language");
         },
         type: "select",
-        options: ["en", "de", "es", "fi", "fr", "hu"].map((code) => ({
-          id: code,
-          name: code.toUpperCase(),
+        options: SUPPORTED_LANGUAGES.map((lang) => ({
+          id: lang.code,
+          name: lang.label,
         })),
         optVal: "id",
         optTxt: "name",
         cols: 4,
+        tableOrder: 7,
+        header: "center",
       },
       {
         name: "theme",
@@ -510,6 +517,7 @@ const rawTableSetup = {
         optTxt: "name",
         addValue: "light",
         cols: 4,
+        tableOrder: 8,
       },
       {
         name: "admin_pass",
@@ -519,6 +527,7 @@ const rawTableSetup = {
         type: "password",
         visible: ["Add"],
         cols: 6,
+        tableOrder: 9,
       },
       {
         name: "admin_confirm_pass",
@@ -528,6 +537,7 @@ const rawTableSetup = {
         type: "passconf",
         visible: ["Add"],
         cols: 6,
+        tableOrder: 10,
       },
     ],
     static: ["status_switch"],

@@ -1,6 +1,6 @@
 <!-- components/ui/LanguageSwitcher.vue -->
 <script setup>
-import { setAppLocale } from '@/plugins/i18n.js';
+import { setAppLocale, SUPPORTED_LANGUAGES as languages } from '@/plugins/i18n.js';
 
 defineProps({
   variant: {
@@ -8,15 +8,6 @@ defineProps({
     default: 'menu', // 'menu' for desktop header bar | 'drawer' for mobile v-list-group
   },
 });
-
-const languages = [
-  { code: 'en', label: 'English' },
-  { code: 'fi', label: 'Suomi' },
-  { code: 'es', label: 'Español' },
-  { code: 'fr', label: 'Français' },
-  { code: 'de', label: 'Deutsch' },
-  { code: 'hu', label: 'Magyar' },
-];
 </script>
 
 <template>

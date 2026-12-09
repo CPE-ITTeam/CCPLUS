@@ -1,10 +1,127 @@
 // resources/js/utils/excelJsExporter.js
 import ExcelJS from 'exceljs';
+import { getImportSchema } from '@/config/importSchemas.js';
+
+/**
+ * Programmatically builds a clean, consistently styled "How to Import" cover sheet
+ * from importSchemas.js (eliminating brittle static .xlsx template files).
+ */
+export function buildHowToImportSheet(workbook, datasetKey, title) {
+  const schema = getImportSchema(datasetKey);
+  if (!schema) return;
+
+  const sheet = workbook.addWorksheet('How to Import');
+  sheet.views = [{ showGridLines: false }];
+
+  sheet.columns = [
+    { width: 26 }, // Column Header
+    { width: 16 }, // Data Type
+    { width: 14 }, // Required
+    { width: 16 }, // Default
+    { width: 58 }, // Notes & Accepted Values
+  ];
+
+  // Title Banner
+  const titleRow = sheet.addRow([`CC-Plus ${title || schema.sheetName} — Import & Formatting Guide`]);
+  titleRow.height = 28;
+  titleRow.getCell(1).font = { size: 14, bold: true, color: { argb: 'FF1E3A8A' } };
+  sheet.mergeCells('A1:E1');
+
+  const subRow = sheet.addRow([
+    `Edit the "${schema.sheetName}" tab and upload this .xlsx workbook (or a UTF-8 .csv export of that tab) in CC-Plus.`,
+  ]);
+  subRow.height = 20;
+  subRow.getCell(1).font = { italic: true, color: { argb: 'FF475569' } };
+  sheet.mergeCells('A2:E2');
+
+  sheet.addRow();
+
+  // General Guidelines Section
+  const guideHeader = sheet.addRow(['Import Guidelines']);
+  guideHeader.height = 22;
+  guideHeader.getCell(1).font = { size: 11, bold: true, color: { argb: 'FF0F172A' } };
+  sheet.mergeCells(`A${guideHeader.number}:E${guideHeader.number}`);
+
+  schema.notes.forEach((note) => {
+    const r = sheet.addRow([`•  ${note}`]);
+    r.getCell(1).alignment = { wrapText: true, vertical: 'top' };
+    r.height = note.length > 95 ? 32 : 20;
+    sheet.mergeCells(`A${r.number}:E${r.number}`);
+  });
+
+  sheet.addRow();
+
+  // Column Reference Table Header
+  const tableHeaderRow = sheet.addRow(['Column Header', 'Data Type', 'Required', 'Default', 'Notes & Accepted Values']);
+  tableHeaderRow.height = 24;
+  tableHeaderRow.eachCell((cell) => {
+    cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
+    cell.alignment = { vertical: 'middle', horizontal: 'left' };
+  });
+
+  // Column Reference Rows
+  schema.columns.forEach((col, idx) => {
+    const row = sheet.addRow([col.header, col.type, col.required, col.defaultVal, col.notes]);
+    row.height = 22;
+    const bgArgb = idx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+    row.eachCell((cell, colNum) => {
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
+      cell.alignment = { vertical: 'middle', wrapText: true };
+      cell.border = {
+        bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+      };
+      if (colNum === 1) cell.font = { bold: true };
+      if (colNum === 3 && String(col.required).startsWith('Yes')) {
+        cell.font = { bold: true, color: { argb: 'FFB91C1C' } };
+      }
+    });
+  });
+}
+
+async function triggerWorkbookDownload(workbook, fileName) {
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  const url = window.URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = fileName;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  window.URL.revokeObjectURL(url);
+}
+
+/**
+ * Generates and downloads a blank two-tab .xlsx import template
+ * (How to Import guide + empty data tab with live column headers).
+ */
+export async function downloadImportTemplate(datasetKey, title = '') {
+  const schema = getImportSchema(datasetKey);
+  if (!schema) return;
+
+  const workbook = new ExcelJS.Workbook();
+  buildHowToImportSheet(workbook, datasetKey, title || schema.sheetName);
+
+  const dataSheet = workbook.addWorksheet(schema.sheetName);
+  dataSheet.views = [{ showGridLines: true, state: 'frozen', ySplit: 1 }];
+  dataSheet.columns = schema.columns.map((col) => ({
+    header: col.header,
+    key: col.field,
+    width: Math.max(col.header.length + 5, 16),
+  }));
+
+  const headerRow = dataSheet.getRow(1);
+  headerRow.font = { bold: true };
+  headerRow.height = 22;
+
+  await triggerWorkbookDownload(workbook, `CCplus_${schema.sheetName.replace(/\s+/g, '')}_Template.xlsx`);
+}
 
 /**
  * Modernized Export Utility for CCplus datasets using ExcelJS.
- * Handles template layout preservation, data sanitization, column auto-fitting, 
- * and explicit hidden gridline view configurations.
  */
 export async function exportDatasetToExcel({
   datasetKey,
@@ -15,118 +132,67 @@ export async function exportDatasetToExcel({
   filterOptions,
   exportInstScope,
   exportPlatScope,
-  exportStatus
+  exportStatus,
 }) {
-  let fileName = "CCplus_" + consoKey;
+  let fileName = 'CCplus_' + consoKey;
 
-  // 1. Determine dynamic file naming constraints
   if (datasetKey === 'connections') {
     if (filterOptions && filterOptions.results && filterOptions.results['value'] && filterOptions.results['value'].length <= 1) {
-      let _val = (filterOptions.results['value'].length == 1) ? "_" + filterOptions.results['value'] : "";
+      const _val = filterOptions.results['value'].length == 1 ? '_' + filterOptions.results['value'] : '';
       fileName += _val.replaceAll(' ', '');
     } else {
-      fileName += "_SomeResults";
+      fileName += '_SomeResults';
     }
   } else {
-    fileName += (exportInstScope != '') ? exportInstScope : '';
-    fileName += (exportPlatScope != '') ? exportPlatScope : '';
-    fileName += (exportStatus != '') ? exportStatus : '';
+    fileName += exportInstScope != '' ? exportInstScope : '';
+    fileName += exportPlatScope != '' ? exportPlatScope : '';
+    fileName += exportStatus != '' ? exportStatus : '';
   }
 
-  let sheet_name = (title == 'Credentials') ? 'Credentials' : title + 's';
+  let sheet_name = title == 'Credentials' ? 'Credentials' : title + 's';
   const workbook = new ExcelJS.Workbook();
 
-    // 2. Process blueprints / instruction template tabs natively
   if (datasetKey == 'audit') {
-    fileName += "_COUNTERAudit.xlsx";
+    fileName += '_COUNTERAudit.xlsx';
     sheet_name = 'Credentials Audit';
   } else {
-    let publicPath = '/templates/' + datasetKey + '.xlsx';
-    try {
-      const response = await fetch(publicPath);
-      if (!response.ok) throw new Error('Network response was not ok');
-      const arrayBuffer = await response.arrayBuffer();
-      
-      // Load the template layout cleanly into a temporary workspace
-      const templateBook = new ExcelJS.Workbook();
-      await templateBook.xlsx.load(arrayBuffer);
-      
-      const sourceSheet = templateBook.getWorksheet('HowToImport');
-      if (!sourceSheet) throw new Error(`HowToImport Sheet not found for: ${datasetKey}`);
-      
-      // Clone the template worksheet structure into our output workbook
-      const howToSheet = workbook.addWorksheet('How to Import');
-      
-      // Explicitly hide gridlines on the instruction tab
-      howToSheet.views = [{ showGridLines: false }];
-
-      // ─── FIX: PRESERVE ORIGINAL COLUMN WIDTHS ───
-      if (sourceSheet.columns) {
-        howToSheet.columns = sourceSheet.columns.map(col => ({
-          width: col.width // Carries over the exact width you set in Excel
-        }));
-      }
-
-      // Copy values, styles, and dimensions row by row
-      sourceSheet.eachRow({ includeEmpty: true }, (row, rowNumber) => {
-        const newRow = howToSheet.getRow(rowNumber);
-        newRow.height = row.height;
-        
-        row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-          const newCell = newRow.getCell(colNumber);
-          newCell.value = cell.value;
-          if (cell.style) {
-            newCell.style = JSON.parse(JSON.stringify(cell.style)); // Deep clone stylistic tokens safely
-          }
-        });
-      });
-    } catch (error) {
-      console.error("Error during template file layout replication: ", error);
-    }
-    fileName += "_" + capDataset + ".xlsx";
+    buildHowToImportSheet(workbook, datasetKey, title);
+    fileName += '_' + capDataset + '.xlsx';
   }
 
-
-  // 3. Generate dynamic data tab
   const itemsSheet = workbook.addWorksheet(sheet_name);
-  
-  // Keep gridlines visible on the data sheet for readability, or set to false if desired
-  itemsSheet.views = [{ showGridLines: true }];
+  itemsSheet.views = [{ showGridLines: true, state: 'frozen', ySplit: 1 }];
 
-  // Sanitize input rows and handle header layouts cleanly
   const safeDataRows = Array.isArray(exportDataRows) ? exportDataRows : [];
-  
+
   if (safeDataRows.length > 0) {
-    // Extract column keys from the computed map structure
     const headers = Object.keys(safeDataRows[0]);
-    
-    // Configure columns array with header names (automatically populates Row 1)
-    itemsSheet.columns = headers.map(header => ({
-      header: header,
-      key: header
+
+    itemsSheet.columns = headers.map((header) => ({
+      header,
+      key: header,
     }));
+
+    const headerRow = itemsSheet.getRow(1);
+    headerRow.font = { bold: true };
 
     const isTemplateOnly =
       safeDataRows.length === 1 &&
-      headers.every(key => safeDataRows[0][key] === '' || safeDataRows[0][key] == null);
+      headers.every((key) => safeDataRows[0][key] === '' || safeDataRows[0][key] == null);
 
-    // Append data rows only when real records exist (leave header row alone for empty import templates)
     if (!isTemplateOnly) {
-      safeDataRows.forEach(row => {
+      safeDataRows.forEach((row) => {
         const rowData = {};
-        headers.forEach(key => {
-          rowData[key] = (row[key] === null || row[key] === undefined) ? "" : row[key];
+        headers.forEach((key) => {
+          rowData[key] = row[key] === null || row[key] === undefined ? '' : row[key];
         });
         itemsSheet.addRow(rowData);
       });
     }
 
-
-    // ─── SAFE AUTO-SIZING BLOCK ───
     try {
-      itemsSheet.columns.forEach(column => {
+      itemsSheet.columns.forEach((column) => {
         let maxCharacterLength = column.header ? String(column.header).length : 0;
-        
         column.eachCell({ includeEmpty: true }, (cell) => {
           if (cell && cell.value !== undefined && cell.value !== null) {
             const cellLength = String(cell.value).length;
@@ -135,30 +201,17 @@ export async function exportDatasetToExcel({
             }
           }
         });
-        
-        // Apply width padding
-        column.width = maxCharacterLength < 10 ? 12 : maxCharacterLength + 3;
+        column.width = maxCharacterLength < 10 ? 12 : Math.min(maxCharacterLength + 3, 55);
       });
     } catch (autosizeError) {
-      console.warn("Auto-sizing column calculation bypassed safely:", autosizeError);
+      console.warn('Auto-sizing column calculation bypassed safely:', autosizeError);
     }
-    // ─── END OF SAFE AUTO-SIZING BLOCK ───
   }
 
-  // 4. Generate native stream buffer and trigger SPA download pipeline
   try {
-    const buffer = await workbook.xlsx.writeBuffer();
-    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    const url = window.URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = fileName;
-    document.body.appendChild(anchor);
-    anchor.click();
-    document.body.removeChild(anchor);
-    window.URL.revokeObjectURL(url);
+    await triggerWorkbookDownload(workbook, fileName);
   } catch (writeError) {
-    console.error("Failed executing workbook compilation or download stream:", writeError);
+    console.error('Failed executing workbook compilation or download stream:', writeError);
   }
 }
 
@@ -174,7 +227,6 @@ export async function exportUsageReportToExcel(headerRows, usageRows, fileName, 
       ? Object.values(usageRows)
       : [];
 
-  // 1. Write COUNTER header metadata rows + column header row
   safeHeaderRows.forEach((hRow, idx) => {
     const added = sheet.addRow(Array.isArray(hRow) ? hRow : Object.values(hRow || {}));
     if (idx === safeHeaderRows.length - 1) {
@@ -182,7 +234,6 @@ export async function exportUsageReportToExcel(headerRows, usageRows, fileName, 
     }
   });
 
-  // 2. Write every usage data row
   safeRows.forEach((row) => {
     if (Array.isArray(row)) {
       sheet.addRow(row);
@@ -191,7 +242,6 @@ export async function exportUsageReportToExcel(headerRows, usageRows, fileName, 
     }
   });
 
-  // 3. Auto-size columns safely
   sheet.columns.forEach((column) => {
     let maxLen = 0;
     column.eachCell({ includeEmpty: true }, (cell) => {
@@ -202,20 +252,8 @@ export async function exportUsageReportToExcel(headerRows, usageRows, fileName, 
     column.width = maxLen < 10 ? 12 : Math.min(maxLen + 3, 60);
   });
 
-  // 4. Trigger download (converting .csv extension from backend to .xlsx)
   const cleanName = (fileName || 'CCPlus_Usage.xlsx').replace(/\.csv$/i, '.xlsx');
   const finalName = cleanName.endsWith('.xlsx') ? cleanName : `${cleanName}.xlsx`;
 
-  const buffer = await workbook.xlsx.writeBuffer();
-  const blob = new Blob([buffer], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  });
-  const url = window.URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = finalName;
-  document.body.appendChild(anchor);
-  anchor.click();
-  document.body.removeChild(anchor);
-  window.URL.revokeObjectURL(url);
+  await triggerWorkbookDownload(workbook, finalName);
 }

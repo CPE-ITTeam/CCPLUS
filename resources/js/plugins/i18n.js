@@ -6,7 +6,16 @@ import fr from '@/locales/fr.js';
 import de from '@/locales/de.js';
 import hu from '@/locales/hu.js';
 
-const supportedLocales = ['en', 'fi', 'es', 'fr', 'de', 'hu'];
+export const SUPPORTED_LANGUAGES = [
+  { code: 'en', label: 'English' },
+  { code: 'fi', label: 'Suomi' },
+  { code: 'es', label: 'Español' },
+  { code: 'fr', label: 'Français' },
+  { code: 'de', label: 'Deutsch' },
+  { code: 'hu', label: 'Magyar' },
+];
+
+const supportedLocales = SUPPORTED_LANGUAGES.map((l) => l.code);
 
 function detectLocale() {
   const saved = localStorage.getItem('ccplus_locale');

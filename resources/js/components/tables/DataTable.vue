@@ -4,6 +4,7 @@
 // Core & Plugins
 import { ref, computed, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { SUPPORTED_LANGUAGES } from '@/plugins/i18n.js';
 
 // Config & Utils
 import { tableSetup } from '@/config/datasetConfig.js';
@@ -31,6 +32,7 @@ import IconCell from '@/components/tables/cells/IconCell.vue';
 import ThemeCell from './cells/ThemeCell.vue';
 import TableRowActions from '@/components/tables/cells/TableRowActions.vue';
 import TableSelectionMenu from '@/components/tables/cells/TableSelectionMenu.vue';
+import HeaderAlignSwitch from '@/components/ui/HeaderAlignSwitch.vue';
 
 const { t } = useI18n();
 const { openUrl, openRegistryPlatform } = useExternalLinks();
@@ -44,12 +46,11 @@ const {
   formatTruncatedDisplay,
 } = useDataTableHelpers();
 
-
-const HEADER_ALIGN_ICONS = {
-  start: 'mdi-format-horizontal-align-left',
-  center: 'mdi-format-horizontal-align-center',
-  end: 'mdi-format-horizontal-align-right',
-};
+function formatLanguageCell(code) {
+  if (!code) return '';
+  const match = SUPPORTED_LANGUAGES.find((l) => l.code === String(code).toLowerCase());
+  return match ? match.label : String(code).toUpperCase();
+}
 
 const {
   isTesting,
@@ -322,9 +323,8 @@ function closeErrorDialog() {
     <v-data-table v-model:page="currentPage" v-model:items-per-page="itemsPerPage" v-model:sort-by="sortBy"
       :density="['tableConfig', 'formConfig'].includes(props.dataset) ? 'compact' : 'comfortable'"
       :headers="computedHeaders" :header-props="{ class: `bg-${props.loadingColor} text-white` }" :items="filteredItems"
-      :row-props="getConfigRowProps"
-      item-key="id" item-value="id" :loading="props.isLoading ? props.loadingColor : false"
-      :custom-key-sort="customKeySort"
+      :row-props="getConfigRowProps" item-key="id" item-value="id"
+      :loading="props.isLoading ? props.loadingColor : false" :custom-key-sort="customKeySort"
       class="elevation-4 bg-surface rounded-lg overflow-hidden w-100"
       @update:current-items="currentPageItems = $event.map((e) => e?.raw ?? e)">
 
@@ -396,6 +396,10 @@ function closeErrorDialog() {
 
       <template #item.theme="{ value }">
         <ThemeCell :value="value" />
+      </template>
+
+      <template #item.language="{ value }">
+        <span>{{ formatLanguageCell(value) }}</span>
       </template>
 
       <template v-for="col in ['error', 'result']" :key="col" #[`item.${col}`]="{ item }">
@@ -506,25 +510,16 @@ function closeErrorDialog() {
       </template>
 
       <!-- Inline Alignment Dropdown (tableConfig) -->
+      <!-- Inline 3-Way Alignment Switch (tableConfig) -->
       <template #item.header="{ item, value }">
-        <template v-if="props.dataset === 'tableConfig'">
-          <v-select v-if="editingCell?.id === item.id && editingCell?.key === 'header'" :model-value="value || null"
-            :items="getFieldOptions('header')" item-title="title" item-value="value" density="compact" variant="plain"
-            hide-details autofocus menu style="min-width: 115px;"
-            @update:modelValue="(v) => { cancelInlineEdit(); saveInlinePatch(item, 'header', v ?? ''); }"
-            @blur="cancelInlineEdit" />
-          <span v-else class="cursor-pointer" @click="startInlineEdit(item, 'header')">
-            <IconCell :icon="HEADER_ALIGN_ICONS[value] || 'mdi-eye-off-outline'"
-              :color-class="isConfigDefault(item, 'header') ? 'text-disabled' : 'text-primary'"
-              :label="value || 'hidden'" />
-          </span>
-        </template>
+        <HeaderAlignSwitch v-if="props.dataset === 'tableConfig'" :model-value="value || ''"
+          @update:model-value="(v) => saveInlinePatch(item, 'header', v, 250)" />
         <span v-else>{{ value }}</span>
       </template>
 
       <!-- Dynamic Truncated Interceptor Loop -->
       <template v-for="header in truncatedHeaders.filter(
-        (h) => !['cols', 'type', 'header', 'truncate', 'shortLabel', 'order', 'tableOrder', 'breakBefore', 'visible', 'editable', 'required', 'searchable', 'isFilter'].includes(h.key)
+        (h) => !['language', 'theme', 'cols', 'type', 'header', 'truncate', 'shortLabel', 'order', 'tableOrder', 'breakBefore', 'visible', 'editable', 'required', 'searchable', 'isFilter'].includes(h.key)
       )" :key="header.key" #[`item.${header.key}`]="{ item, value }">
         <IconCell v-if="value === '-required-'" icon="mdi-asterisk" color-class="text-warning"
           :label="$t('fields.required', 'Required')" />
