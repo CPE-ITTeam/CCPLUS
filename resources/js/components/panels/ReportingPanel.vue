@@ -1,7 +1,7 @@
 <!-- resources/js/components/panels/ReportingPanel.vue -->
 <script setup>
 import { ref, reactive, watch, computed, nextTick, onBeforeMount } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/useAuthStore.js';
 import api from '@/services/api.js';
@@ -15,10 +15,9 @@ import { exportUsageReportToExcel } from '@/utils/excelJsExporter.js';
 
 defineOptions({ name: 'ReportingPanel', inheritAttrs: false });
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const authStore = useAuthStore();
 const route = useRoute();
-const router = useRouter();
 
 const emit = defineEmits(['updateConso']);
 
@@ -115,9 +114,15 @@ async function onSavedReportChange(val) {
     resetBuilder();
     return;
   }
-  await loadPreset('saved');
+  loadPreset('saved');
   await nextTick();
-  if (!isEditingSaved.value && savedReport.value === val) {
+  if (
+    !isEditingSaved.value &&
+    savedReport.value === val &&
+    masterReportId.value > 0 &&
+    reportDates.value.fromYM !== '' &&
+    reportDates.value.toYM !== ''
+  ) {
     getReportData('preview');
   }
 }
@@ -130,40 +135,6 @@ function onPreviewToggleChange(isPreview) {
 }
 
 const consoPlatformFilter = ref('All');
-
-const consoPlatformSwitch = computed(() => {
-  if (consoPlatformFilter.value === 'Active') {
-    return {
-      modelValue: true,
-      indeterminate: false,
-      color: 'primary',
-      label: t('fields.limit_to_consortial', 'Limit to Consortial'),
-    };
-  }
-  if (consoPlatformFilter.value === 'NonConso') {
-    return {
-      modelValue: false,
-      indeterminate: false,
-      color: 'secondary',
-      label: t('fields.exclude_consortial', 'Exclude Consortial'),
-    };
-  }
-  return {
-    modelValue: false,
-    indeterminate: true,
-    color: 'success',
-    label: t('fields.all_platforms', 'All Platforms'),
-  };
-});
-
-function cycleConsoPlatformFilter() {
-  consoPlatformFilter.value =
-    consoPlatformFilter.value === 'All'
-      ? 'Active'
-      : consoPlatformFilter.value === 'Active'
-        ? 'NonConso'
-        : 'All';
-}
 
 const filteredPlatformOptions = computed(() => {
   if (consoPlatformFilter.value === 'All') {
@@ -327,13 +298,51 @@ const all_fields = computed(() => {
 });
 
 
-const filteredHeaders = computed(() => {
-  if (RPTonly.value === 'Active') {
-    return reportFormat.value === 'Compact'
-      ? reportColumns.value.filter((h) => h.active && (h.key.substr(0, 3) === 'RP_' || h.is_metric === 0))
-      : reportColumns.value.filter((h) => h.active && (h.key === 'Reporting_Period_Total' || h.is_metric === 0));
+function getPreviewColAlign(col) {
+  if (col.align) return col.align;
+  if (
+    col.key === 'Reporting_Period_Total' ||
+    col.key?.startsWith('RP_') ||
+    col.is_metric === 1
+  ) {
+    return 'center';
   }
-  return reportColumns.value.filter((h) => h.active);
+  return 'start';
+}
+function isPreviewMetricCol(col) {
+  return (
+    col.key === 'Reporting_Period_Total' ||
+    col.key?.startsWith('RP_') ||
+    col.is_metric === 1
+  );
+}
+
+function formatPreviewMetric(val) {
+  if (val === null || val === undefined || val === '') return '';
+  const num = Number(val);
+  if (!Number.isFinite(num)) return val;
+  return new Intl.NumberFormat(locale.value || 'en').format(num);
+}
+
+const filteredHeaders = computed(() => {
+  let cols;
+  if (RPTonly.value === 'Active') {
+    cols =
+      reportFormat.value === 'Compact'
+        ? reportColumns.value.filter(
+            (h) => h.active && (h.key.substr(0, 3) === 'RP_' || h.is_metric === 0)
+          )
+        : reportColumns.value.filter(
+            (h) => h.active && (h.key === 'Reporting_Period_Total' || h.is_metric === 0)
+          );
+  } else {
+    cols = reportColumns.value.filter((h) => h.active);
+  }
+
+  return cols.map((col) => ({
+    ...col,
+    align: col.align || (isPreviewMetricCol(col) ? 'end' : 'start'),
+  }));
 });
 
 const showDatabases = computed(() =>
@@ -499,57 +508,83 @@ async function getReportData(runType) {
     rpt_only: RPTonly.value === 'Active' ? 1 : 0,
     zeros: zeroRecs.value === 'Active' ? 1 : 0,
   };
-  if (runType !== 'export') {
-    loading.value = true;
-    const { data: resp } = await api.post('/api/reports/updateColumns', args);
-    if (resp.result) {
-      reportColumns.value = [...resp.columns];
-    }
-  } else {
+
+  if (runType === 'export') {
     exporting.value = true;
+  } else {
+    loading.value = true;
   }
 
-  previewTitle.value = savedTitle.value !== '' ? savedTitle.value : `${consoKey.value} : ${masterReport.value.name}`;
-  previewTitle.value += ` - From: ${reportDates.value.fromYM} To: ${reportDates.value.toYM}`;
-
-  if (runType === 'preview') {
-    args.preview = 100;
-    try {
-      const { data: response } = await api.post('/api/reports/usageData', args);
-      if (response.result) {
-        report_items.value = [...response.usage];
-        if (typeof response.db_options !== 'undefined') {
-          optionItems.Dbase = [...response.db_options];
-          if (selectedFields.Dbase.length === 0) {
-            selectedFields.Dbase = optionItems.Dbase.map((db) => db.id);
-          }
-        }
-
-        hasPreview.value = true;
-        dtKey.value++;
-      } else {
-        failure.value = response.msg;
+  try {
+    if (runType !== 'export') {
+      const { data: resp } = await api.post('/api/reports/updateColumns', args);
+      if (resp.result) {
+        reportColumns.value = [...resp.columns];
       }
-    } catch (error) {
-      console.error('Error getting preview data:', error);
-    } finally {
+    }
+
+    previewTitle.value =
+      savedTitle.value !== ''
+        ? savedTitle.value
+        : `${consoKey.value} : ${masterReport.value.name}`;
+    previewTitle.value += ` - From: ${reportDates.value.fromYM} To: ${reportDates.value.toYM}`;
+
+    if (runType === 'preview') {
+      args.preview = 100;
+    }
+
+    const { data: response } = await api.post('/api/reports/usageData', args);
+    if (!response.result) {
+      failure.value = response.msg;
+      return;
+    }
+
+    if (runType === 'preview') {
+      const metricKeys = reportColumns.value
+        .filter(isPreviewMetricCol)
+        .map((col) => col.key);
+
+      report_items.value = (response.usage || []).map((row) => {
+        const next = { ...row };
+        metricKeys.forEach((key) => {
+          const raw = next[key];
+          if (raw !== null && raw !== undefined && raw !== '') {
+            const num = Number(raw);
+            if (Number.isFinite(num)) next[key] = num;
+          }
+        });
+        return next;
+      });
+
+      if (typeof response.db_options !== 'undefined') {
+        optionItems.Dbase = [...response.db_options];
+        if (selectedFields.Dbase.length === 0) {
+          selectedFields.Dbase = optionItems.Dbase.map((db) => db.id);
+        }
+      }
+
+      hasPreview.value = true;
+      dtKey.value++;
+    } else if (runType === 'export') {
+      await exportUsageReportToExcel(
+        response.headers,
+        response.usage,
+        response.filename,
+        'CCPlus_Usage',
+      );
+    }
+  } catch (error) {
+    console.error(
+      runType === 'export' ? 'Error exporting data:' : 'Error getting preview data:',
+      error,
+    );
+  } finally {
+    if (runType === 'export') {
+      exporting.value = false;
+    } else {
       loading.value = false;
     }
-  } else if (runType === 'export') {
-    try {
-      const { data: response } = await api.post('/api/reports/usageData', args);
-      if (response.result) {
-        await exportUsageReportToExcel(response.headers, response.usage, response.filename, 'CCPlus_Usage');
-      } else {
-        failure.value = response.msg;
-      }
-    } catch (error) {
-      console.error('Error exporting data:', error);
-    } finally {
-      exporting.value = false;
-    }
   }
-
 }
 
 watch(
@@ -568,7 +603,11 @@ async function loadSavedFromQuery() {
   savedReport.value = match.id;
   loadPreset('saved');
   await nextTick();
-  if (previewButtonEnabled.value) {
+  if (
+    masterReportId.value > 0 &&
+    reportDates.value.fromYM !== '' &&
+    reportDates.value.toYM !== ''
+  ) {
     await getReportData('preview');
   }
 }
