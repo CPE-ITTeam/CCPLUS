@@ -166,8 +166,23 @@ export function useDatasetLoader({
     }
   }
 
+  function appendOption(key, item, idKey = 'id') {
+    if (!Array.isArray(allOptions[key])) {
+      allOptions[key] = [];
+    }
+    const id = item?.[idKey];
+    const exists =
+      id !== undefined &&
+      allOptions[key].some((opt) => opt && opt[idKey] === id);
+
+    if (!exists) {
+      allOptions[key].push(item);
+    }
+  }
+
   return {
     loadDataset,
     refreshData,
+    appendOption,
   };
 }

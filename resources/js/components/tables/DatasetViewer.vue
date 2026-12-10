@@ -148,8 +148,7 @@ const { applySchema, syncLocaleLabels } = useDatasetSchema({
   isConsoAdmin: is_conso_admin,
 });
 
-const { loadDataset, refreshData } = useDatasetLoader({
-  datasetConfig,
+const { loadDataset, refreshData, appendOption } = useDatasetLoader({  datasetConfig,
   consoKey,
   isAdmin: is_admin,
   dtLoading,
@@ -257,7 +256,6 @@ const {
   datasetConfig,
   allItems,
   filteredItems,
-  allOptions,
   formSchema,
   saveItem,
   loadDataset,
@@ -269,6 +267,7 @@ const {
   onAddConnection: addConnection,
 });
 
+
 const {
   handleToggleUpdate,
   handleDelete,
@@ -277,7 +276,7 @@ const {
   datasetKey: () => props.datasetKey,
   allItems,
   filteredItems,
-  allOptions,
+  appendOption,
   filterOptions,
   dtLoading,
   dtKey,
@@ -289,6 +288,7 @@ const {
   ccPlusStore,
   t,
 });
+
 
 
 // ============================================================================

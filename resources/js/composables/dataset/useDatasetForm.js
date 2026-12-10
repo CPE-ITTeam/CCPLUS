@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { fyMonths } from '@/components/ui/YmInput.vue';
 import { setAppLocale } from '@/plugins/i18n.js';
+import { buildFiscalYearOptions } from '@/composables/dataset/useDatasetSchema.js';
 import {
   hydrateEditItem,
   buildNewItemDefaults,
@@ -14,7 +15,6 @@ export function useDatasetForm({
   datasetConfig,
   allItems,
   filteredItems,
-  allOptions,
   formSchema,
   saveItem,
   loadDataset,
@@ -44,7 +44,12 @@ export function useDatasetForm({
     } else {
       formDialogTitle.value = t('dialogs.edit_item', { item: config.title });
     }
-    editingItem.value = hydrateEditItem(item, activeKey, config, allOptions.fiscalYr);
+    editingItem.value = hydrateEditItem(
+      item,
+      activeKey,
+      config,
+      buildFiscalYearOptions(),
+    );
     formDialogOpen.value = true;
   }
 

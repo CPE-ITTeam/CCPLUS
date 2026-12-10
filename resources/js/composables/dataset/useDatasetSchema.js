@@ -214,8 +214,9 @@ export function useDatasetSchema({
     });
 
     config.fields.forEach((fld, idx) => {
+      let fiscalYrOptions;
       if (fld.name === "fiscalYr") {
-        allOptions.fiscalYr = buildFiscalYearOptions();
+        fiscalYrOptions = buildFiscalYearOptions();
         fld.optVal = "label";
         fld.optTxt = "label";
       }
@@ -223,8 +224,10 @@ export function useDatasetSchema({
       if (fld.name === "conso" && !isConsoAdmin) return;
       config.fields[idx].static = config.static.includes(fld.name);
 
+      const rawFieldOptions =
+        fld.name === "fiscalYr" ? fiscalYrOptions : allOptions[fld.name];
       const fallbackOptions = fld.options ?? [];
-      const sourceOptions = allOptions[fld.name] ?? fallbackOptions;
+      const sourceOptions = rawFieldOptions ?? fallbackOptions;
       const isSelectLike = [
         "select",
         "mselect",
@@ -233,14 +236,14 @@ export function useDatasetSchema({
       ].includes(fld.type);
       if (
         isSelectLike &&
-        (fld.options === "fromURL" || fld.name === "fiscalYr") &&
-        allOptions[fld.name] !== undefined
+        (fld.options === "fromLoader" || fld.name === "fiscalYr") &&
+        rawFieldOptions !== undefined
       ) {
-        const urlOptions = Array.isArray(allOptions[fld.name])
-          ? allOptions[fld.name].filter((opt) =>
+        const urlOptions = Array.isArray(rawFieldOptions)
+          ? rawFieldOptions.filter((opt) =>
               isActiveFilterOption(opt, fld.name),
             )
-          : allOptions[fld.name];
+          : rawFieldOptions;
         const isMultiTypeFilter =
           fld.name === "type" ||
           fld.name === "types" ||
@@ -297,7 +300,6 @@ export function useDatasetSchema({
               ? []
               : null,
         };
-
       } else if (
         fld.type === "toggle" &&
         fld.isFilter &&
@@ -318,7 +320,7 @@ export function useDatasetSchema({
         (fld.type === "text" || fld.type === "mtext")
       ) {
         const items =
-          fld.options === "fromURL" && Array.isArray(allOptions[fld.name])
+          fld.options === "fromLoader" && Array.isArray(allOptions[fld.name])
             ? allOptions[fld.name].filter((opt) =>
                 isActiveFilterOption(opt, fld.name),
               )
@@ -376,7 +378,6 @@ export function useDatasetSchema({
               : null,
         };
       }
-
     });
 
     const instFilter =

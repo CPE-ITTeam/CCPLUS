@@ -10,6 +10,7 @@ import { useI18n } from 'vue-i18n';
 import StatusAlerts from '@/components/ui/StatusAlerts.vue';
 import NumberStepper from '@/components/ui/NumberStepper.vue';
 import ThemeCell from '@/components/tables/cells/ThemeCell.vue';
+import { buildFiscalYearOptions } from '@/composables/dataset/useDatasetSchema.js';
 
 
 const { t } = useI18n();
@@ -187,9 +188,12 @@ function toggleChanged(fieldName) {
   }
 }
 function getSelectItems(field) {
-  const raw = Array.isArray(field.options)
-    ? field.options
-    : (m_schema.options?.[field.name] || []);
+  const raw =
+    field.name === 'fiscalYr'
+      ? buildFiscalYearOptions()
+      : Array.isArray(field.options)
+        ? field.options
+        : (m_schema.options?.[field.name] || []);
   const valKey = field.optVal || 'value';
   const txtKey = field.optTxt || 'title';
   const current = formValues[field.name];
@@ -207,7 +211,6 @@ function getSelectItems(field) {
   }
   return raw;
 }
-
 
 async function selectChanged(fieldName) {
   if (m_schema.dataset == 'credentials') {

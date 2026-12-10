@@ -1,5 +1,3 @@
-// resources/js/composablesdataset/useDatasetMutations.js
-
 // resources/js/composables/dataset/useDatasetMutations.js
 import { syncRecordInPools } from '@/utils/datasetHelpers.js';
 
@@ -7,7 +5,7 @@ export function useDatasetMutations({
   datasetKey,
   allItems,
   filteredItems,
-  allOptions,
+  appendOption,
   filterOptions,
   dtLoading,
   dtKey,
@@ -19,8 +17,7 @@ export function useDatasetMutations({
   ccPlusStore,
   t,
 }) {
-
-async function handleToggleUpdate(id, field, value) {
+  async function handleToggleUpdate(id, field, value) {
     const currentItem = allItems.find((item) => item.id === id);
     if (!currentItem) return;
 
@@ -32,7 +29,6 @@ async function handleToggleUpdate(id, field, value) {
       ccPlusStore.notifyError(result.msg);
     }
   }
-
 
   async function handleDelete(id) {
     const result = await deleteItem(id);
@@ -70,7 +66,6 @@ async function handleToggleUpdate(id, field, value) {
     }
   }
 
-
   async function handleBulk(data) {
     dtLoading.value = true;
     ccPlusStore.clearAlerts();
@@ -80,21 +75,15 @@ async function handleToggleUpdate(id, field, value) {
     if (result && result.success) {
       if (result.delegateGroupUi) {
         const { resData, data: originalData } = result;
-
-        if (!allOptions.groups) {
-          allOptions.groups = [];
-        }
-
         const newGroupObj = { id: resData.group.id, name: resData.group.name };
 
         if (originalData.action === 'Create New Group') {
           if (filterOptions.groups && Array.isArray(filterOptions.groups.items)) {
             filterOptions.groups.items.push(newGroupObj);
           }
-          if (Array.isArray(allOptions.groups)) {
-            allOptions.groups.push(newGroupObj);
-          }
+          appendOption('groups', newGroupObj);
         }
+
         allItems
           .filter((aitm) => resData.affectedIds.includes(aitm.id))
           .forEach((itm) => {
@@ -128,7 +117,6 @@ async function handleToggleUpdate(id, field, value) {
               itm.groups = [{ id: groupId, name: groupName }];
             }
           });
-
       }
 
       updateItems();

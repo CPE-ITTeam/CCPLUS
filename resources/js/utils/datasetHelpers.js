@@ -1,4 +1,5 @@
 // resources/js/utils/datasetHelpers.js
+import { buildFiscalYearOptions } from '@/composables/dataset/useDatasetSchema.js';
 
 export function parseIdList(raw) {
   if (!raw) return [];
@@ -116,9 +117,20 @@ export function buildNewItemDefaults(config, options = {}, defaultFiscalYr = 1) 
         'extra_args',
       ]);
     } else if (fld.name === 'fiscalYr') {
-      const fyOptions = options.fiscalYr || [];
-      const matchedOpt = fyOptions.find((opt) => opt.id == defaultFiscalYr || opt.name === defaultFiscalYr);
-      item[fld.name] = matchedOpt ? matchedOpt.id : (fyOptions?.id ?? null);
+      const fyOptions =
+        Array.isArray(options.fiscalYr) && options.fiscalYr.length > 0
+          ? options.fiscalYr
+          : buildFiscalYearOptions();
+      const matchedOpt = fyOptions.find(
+        (opt, idx) =>
+          opt.id == defaultFiscalYr ||
+          opt.name === defaultFiscalYr ||
+          opt.label === defaultFiscalYr ||
+          idx + 1 == defaultFiscalYr,
+      );
+      item[fld.name] = matchedOpt
+        ? matchedOpt.label
+        : normalizeFiscalYearInput(defaultFiscalYr, fyOptions);
     } else {
       item[fld.name] = null;
     }
