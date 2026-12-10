@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Dev;
 
 use App\Http\Controllers\Controller;
 use App\Services\Dev\DatasetConfigPatcher;
+use App\Services\Dev\LocalePatcher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -13,6 +14,7 @@ class DatasetConfigController extends Controller
         'order',
         'tableOrder',
         'label',
+        'labelKey',
         'shortLabel',
         'type',
         'header',
@@ -49,8 +51,10 @@ class DatasetConfigController extends Controller
         'helperText' => '',
     ];
 
-    public function __construct(private DatasetConfigPatcher $patcher)
-    {
+    public function __construct(
+        private DatasetConfigPatcher $patcher,
+        private LocalePatcher $localePatcher
+    ) {
     }
 
     public function update(Request $request): JsonResponse
@@ -64,6 +68,10 @@ class DatasetConfigController extends Controller
             return response()->json(['result' => false, 'msg' => 'Missing dataset or field name'], 422);
         }
 
+        $labelKey = trim((string) ($request->input('labelKey') ?? ''));
+        if ($labelKey === '' && $request->exists('label')) {
+            $labelKey = $this->patcher->extractLabelKey($dataset, $name) ?? '';
+        }
         $rawKvPairs = [];
         foreach (self::EDITABLE_KEYS as $key) {
             if ($request->exists($key)) {
@@ -71,15 +79,32 @@ class DatasetConfigController extends Controller
             }
         }
 
-        $res = $this->patcher->patch($dataset, $name, $rawKvPairs, self::FIELD_DEFAULTS);
+        $localeMsg = '';
+        if ($labelKey !== '' && array_key_exists('label', $rawKvPairs)) {
+            $newLabel = trim((string) ($rawKvPairs['label'] ?? ''));
+            if ($newLabel !== '') {
+                $locRes = $this->localePatcher->upsertKey($labelKey, $newLabel);
+                if (isset($locRes['error'])) {
+                    return response()->json(['result' => false, 'msg' => $locRes['error']], $locRes['code']);
+                }
+                $localeMsg = !empty($locRes['seeded_others'])
+                    ? " + added {$labelKey} to en.js & seeded " . implode(', ', $locRes['seeded_others'])
+                    : " + updated {$labelKey} in en.js";
+            }
+            unset($rawKvPairs['label']);
+        }
 
-        if (isset($res['error'])) {
-            return response()->json(['result' => false, 'msg' => $res['error']], $res['code']);
+        if (!empty($rawKvPairs)) {
+            $res = $this->patcher->patch($dataset, $name, $rawKvPairs, self::FIELD_DEFAULTS);
+
+            if (isset($res['error'])) {
+                return response()->json(['result' => false, 'msg' => $res['error']], $res['code']);
+            }
         }
 
         return response()->json([
             'result' => true,
-            'msg'    => "Updated {$dataset}.{$name} in datasetConfig.js",
+            'msg'    => "Updated {$dataset}.{$name}" . ($localeMsg ?: ' in datasetConfig.js'),
             'record' => $request->all(),
         ]);
     }

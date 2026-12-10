@@ -519,7 +519,7 @@ function closeErrorDialog() {
 
       <!-- Dynamic Truncated Interceptor Loop -->
       <template v-for="header in truncatedHeaders.filter(
-        (h) => !['language', 'theme', 'cols', 'type', 'header', 'truncate', 'shortLabel', 'order', 'tableOrder', 'breakBefore', 'visible', 'editable', 'required', 'searchable', 'isFilter'].includes(h.key)
+        (h) => !['result', 'error', 'language', 'theme', 'cols', 'type', 'header', 'truncate', 'shortLabel', 'order', 'tableOrder', 'breakBefore', 'visible', 'editable', 'required', 'searchable', 'isFilter'].includes(h.key)
       )" :key="header.key" #[`item.${header.key}`]="{ item, value }">
         <IconCell v-if="value === '-required-'" icon="mdi-asterisk" color-class="text-warning"
           :label="$t('fields.required', 'Required')" />

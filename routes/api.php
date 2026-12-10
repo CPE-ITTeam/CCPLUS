@@ -61,7 +61,8 @@ Route::middleware('ccplusAuth')->group(function () {
     Route::dataset('harvests', HarvestLogController::class, ['only' => ['index', 'store', 'destroy'], 'bulk' => true]);
     Route::controller(HarvestLogController::class)->prefix('harvests')->name('harvests.')->group(function () {
         Route::post('/getItems', 'index')->name('items');
-        Route::get('/bad-credentials/get', 'badCredentials')->name('badCredentials');
+        Route::get('/bad-credentials', 'badCredentials')->name('badCredentials');
+        Route::get('/bad-credentials/get', 'badCredentials')->name('badCredentialsLegacy');
         Route::get('/options', 'create')->name('options');
         Route::get('/raw/{harvest}', 'downloadRaw')->name('downloadRaw');
     });
@@ -145,6 +146,7 @@ Route::middleware('ccplusAuth')->group(function () {
     // Local-only dev tools
     if (app()->environment('local')) {
         Route::controller(DatasetConfigController::class)->prefix('config')->name('dev.config.')->group(function () {
+            Route::patch('/{id}', 'update')->name('updateDirect');
             Route::patch('/update/{id}', 'update')->name('update');
             Route::post('/reorder', 'reorder')->name('reorder');
         });

@@ -71,14 +71,14 @@ export function hydrateEditItem(item, datasetKey, config, fiscalYrOptions = []) 
   const localizedItem = { ...item };
 
   config.fields.forEach((fld) => {
-    if (fld.type === 'select' && fld.name === 'types') {
+    if (fld.type === 'select' && fld.name === 'types' && localizedItem.type_id !== undefined) {
       localizedItem.types = localizedItem.type_id;
       localizedItem.reset_type = false;
     }
-    if (fld.type === 'select' && fld.name === 'type') {
+    if (fld.type === 'select' && fld.name === 'type' && localizedItem.type_id !== undefined) {
       localizedItem.type = localizedItem.type_id;
     }
-    if (fld.type === 'select' && fld.name === 'institutions') {
+    if (fld.type === 'select' && fld.name === 'institutions' && localizedItem.inst_id !== undefined) {
       localizedItem.institutions = localizedItem.inst_id;
     }
   });

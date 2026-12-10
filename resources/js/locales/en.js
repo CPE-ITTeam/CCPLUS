@@ -266,7 +266,7 @@ export default {
     filter_refresh_result: "Filter Refresh Result",
     filter_status: "Filter Status",
     first_name: "First Name",
-    fiscal_year_start: "Fiscal Year Start",
+    fiscal_year_start: "FY Start",
     format: "Format",
     from: "From",
     fte: "FTE",

@@ -52,6 +52,7 @@ export function useSchemaConfigEditor({ dataset, items, headers }) {
         const { data } = await axios.patch(`/api/config/update/${item.id}`, {
           dataset: item.dataset,
           name: item.name,
+          labelKey: item.labelKey ?? '',
           [key]: newVal,
         });
         if (!data?.result) {

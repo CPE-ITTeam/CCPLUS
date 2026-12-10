@@ -20,7 +20,7 @@ class DatasetConfigPatcher
 
         $result = $this->patchFieldInSource($src, $dataset, $name, $parsedKv, $fieldDefaults);
 
-        if (isset($result['src'])) {
+        if (isset($result['src']) && $result['src'] !== $src) {
             file_put_contents($path, $result['src']);
         }
 
@@ -60,6 +60,48 @@ class DatasetConfigPatcher
         }
 
         return $val;
+    }
+
+    public function extractLabelKey(string $dataset, string $name): ?string
+    {
+        $path = resource_path('js/config/datasetConfig.js');
+        $src = is_file($path) ? file_get_contents($path) : '';
+        if ($src === '') {
+            return null;
+        }
+
+        $setupPos = strpos($src, 'rawTableSetup');
+        if ($setupPos === false) {
+            return null;
+        }
+
+        if (!preg_match('/\b' . preg_quote($dataset, '/') . '\s*:\s*\{/', $src, $dsMatch, PREG_OFFSET_CAPTURE, $setupPos)) {
+            return null;
+        }
+
+        $dsStart = $dsMatch[0][1];
+        $dsEnd = $this->findClosingBrace($src, strpos($src, '{', $dsStart));
+        if ($dsEnd === -1) {
+            return null;
+        }
+
+        $dsSlice = substr($src, $dsStart, $dsEnd - $dsStart + 1);
+        if (!preg_match('/\bname\s*:\s*(["\'])' . preg_quote($name, '/') . '\1/', $dsSlice, $nameMatch, PREG_OFFSET_CAPTURE)) {
+            return null;
+        }
+
+        $fieldOpen = strrpos(substr($dsSlice, 0, $nameMatch[0][1]), '{');
+        $fieldClose = $this->findClosingBrace($dsSlice, $fieldOpen);
+        if ($fieldOpen === false || $fieldClose === -1) {
+            return null;
+        }
+
+        $fieldObj = substr($dsSlice, $fieldOpen, $fieldClose - $fieldOpen + 1);
+        if (preg_match('/get\s+label\s*\(\s*\)\s*\{[^}]*\bt\(\s*["\']([a-zA-Z0-9_]+\.[a-zA-Z0-9_]+)["\']/', $fieldObj, $m)) {
+            return $m[1];
+        }
+
+        return null;
     }
 
     private function patchFieldInSource(string $src, string $dataset, string $name, array $kvPairs, array $fieldDefaults): array
@@ -104,7 +146,36 @@ class DatasetConfigPatcher
             $existsInObj = $hasGetter || preg_match($keyPattern, $fieldObj);
             $activePattern = $hasGetter ? $getterPattern : $keyPattern;
 
-            if ((array_key_exists($k, $fieldDefaults) && $parsed === $fieldDefaults[$k]) || $parsed === null) {
+            // Write `get label() { return t("..."); }` when assigning a translation key
+            if ($k === 'labelKey') {
+                $labelGetterPattern = '/(^|\n)([ \t]*)get\s+label\s*\(\s*\)\s*\{[^\}]*\}\s*,?/m';
+                $labelPlainPattern = '/(^|\n)([ \t]*)label\s*:\s*[^,\n\{]+\s*,?/m';
+                if ($parsed === null || $parsed === '') {
+                    continue;
+                }
+                $keyLiteral = json_encode((string) $parsed, JSON_UNESCAPED_SLASHES);
+                $getterReplacement = "\n{$indent}get label() {\n{$indent}  return t({$keyLiteral});\n{$indent}},";
+                if (preg_match($labelGetterPattern, $fieldObj)) {
+                    $fieldObj = preg_replace($labelGetterPattern, $getterReplacement, $fieldObj, 1);
+                } elseif (preg_match($labelPlainPattern, $fieldObj)) {
+                    $fieldObj = preg_replace($labelPlainPattern, $getterReplacement, $fieldObj, 1);
+                } else {
+                    $closingIndent = preg_match('/\n([ \t]*)\}\s*$/', $fieldObj, $cMatch) ? $cMatch[1] : '      ';
+                    $fieldObj = preg_replace('/\n?[ \t]*\}\s*$/', "{$getterReplacement}\n{$closingIndent}}", $fieldObj, 1);
+                }
+                continue;
+            }
+
+            if ($k === 'label' && $hasGetter) {
+                continue;
+            }
+
+            if ($k === 'type' && ($parsed === null || $parsed === '')) {
+                continue;
+            }
+
+            if ((array_key_exists($k, $fieldDefaults) && $parsed === $fieldDefaults[$k]) || ($parsed === null && $k !== 'header')) {
+
                 if ($existsInObj) {
                     $fieldObj = preg_replace($activePattern, '$1', $fieldObj, 1);
                 }
@@ -166,6 +237,7 @@ class DatasetConfigPatcher
 
     private function formatJsVal(mixed $val): string
     {
+        if ($val === null) return 'null';
         if (is_bool($val)) return $val ? 'true' : 'false';
         if (is_int($val) || is_float($val)) return (string) $val;
         if (is_array($val)) return json_encode(array_values($val), JSON_UNESCAPED_SLASHES);

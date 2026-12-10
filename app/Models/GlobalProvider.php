@@ -193,9 +193,12 @@ class GlobalProvider extends Model
     */
     public function lastHarvest()
     {
-        return HarvestLog::join('credentials', 'harvestlogs.credentials_id', '=', 'credentials.id')
-                         ->where('credentials.prov_id', $this->id)
-                         ->orderBy('harvestlogs.created_at', 'DESC')->limit(1)->first();
+        return HarvestLog::select('harvestlogs.*')
+            ->with(['lastError', 'failedHarvests'])
+            ->join('credentials', 'harvestlogs.credentials_id', '=', 'credentials.id')
+            ->where('credentials.prov_id', $this->id)
+            ->orderBy('harvestlogs.created_at', 'DESC')
+            ->first();
     }
 
     // Return an array of directly connected institution IDs (excluding group connections)

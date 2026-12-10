@@ -52,16 +52,15 @@ class ConnectionController extends BaseController
             ];
 
             $lastHarvest = $global->lastHarvest();
-            if ($lastHarvest) {
-                $rec['result'] = ($lastHarvest->status === 'Success' || $lastHarvest->error_id == 0)
-                    ? 'Success'
-                    : $lastHarvest->error_id;
-                if ($lastHarvest->error_id > 0 && !in_array($lastHarvest->error_id, $seen_codes)) {
-                    $seen_codes[] = $lastHarvest->error_id;
-                }
-            } else {
+            $rec['result'] = $this->formatLastHarvestResult($lastHarvest);
+            if (!$lastHarvest) {
                 $nh_count++;
-                $rec['result'] = 'No Harvests';
+            } elseif (
+                is_array($rec['result']) &&
+                ($rec['result']['id'] ?? 0) > 0 &&
+                !in_array($rec['result']['id'], $seen_codes)
+            ) {
+                $seen_codes[] = $rec['result']['id'];
             }
 
             if ($global->connections->count() > 0) {
@@ -130,7 +129,7 @@ class ConnectionController extends BaseController
             $options['results'][] = ['result' => 'No Harvests'];
         }
 
-        $mapGroup = fn ($g) => [
+        $mapGroup = fn($g) => [
             'id'        => $g->id,
             'name'      => $g->name,
             'type_name' => $g->typeRestriction ? $g->typeRestriction->name : null,
@@ -315,7 +314,6 @@ class ConnectionController extends BaseController
             : __('connections.deleted_multiple', ['count' => $num_deleted]);
 
         return $this->respondSuccess($msg);
-
     }
 
     /**
@@ -516,13 +514,7 @@ class ConnectionController extends BaseController
         ];
 
         $lastHarvest = $global->lastHarvest();
-        if ($lastHarvest) {
-            $rec['result'] = ($lastHarvest->status === 'Success' || $lastHarvest->error_id == 0)
-                ? 'Success'
-                : $lastHarvest->error_id;
-        } else {
-            $rec['result'] = 'No Harvests';
-        }
+        $rec['result'] = $this->formatLastHarvestResult($lastHarvest);
 
         if ($global->connections->count() > 0) {
             if ($consoAdmin) {
@@ -658,9 +650,45 @@ class ConnectionController extends BaseController
                 'affectedItems' => $affected,
             ]);
         }
-
         return $this->respondError(__('messages.invalid_bulk_action'));
     }
 
+    /**
+     * Build the unified `result` payload expected by HarvestResultCell.vue.
+     */
+    private function formatLastHarvestResult(?\App\Models\HarvestLog $lastHarvest): mixed
+    {
+        if (!$lastHarvest) {
+            return 'No Harvests';
+        }
+        if ($lastHarvest->status === 'Success' || (int) ($lastHarvest->error_id ?? 0) === 0) {
+            return 'Success';
+        }
 
+        $errorId = (int) $lastHarvest->error_id;
+        $lastFailed = $lastHarvest->failedHarvests?->sortByDesc('created_at')->first();
+        $err = $lastHarvest->lastError ? $lastHarvest->lastError->toArray() : [];
+        $err['id'] = $errorId;
+        $err['detail'] = $lastFailed->detail ?? '';
+        $err['help_url'] = $lastFailed->help_url ?? '';
+        $err['process_step'] = $lastFailed->process_step ?? '';
+        $err['noretries'] = ($lastHarvest->status === 'NoRetries');
+        $err['counter_url'] = ($lastHarvest->release === '5.1')
+            ? 'https://countermetrics.org'
+            : 'https://projectcounter.org';
+
+        if (in_array($errorId, [3030, 3050, 3060, 3061, 3062, 3063, 9030], true)) {
+            $err['color'] = 'success';
+        } elseif (in_array($errorId, [1030, 2000, 2010, 2020, 9100], true)) {
+            $err['color'] = 'warning';
+        } elseif (in_array($errorId, [1000, 1010, 1011, 1020, 3031], true)) {
+            $err['color'] = 'info';
+        } elseif (in_array($errorId, [9200, 9300], true)) {
+            $err['color'] = 'secondary';
+        } else {
+            $err['color'] = 'error';
+        }
+
+        return $err;
+    }
 }

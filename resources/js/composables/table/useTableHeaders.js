@@ -14,6 +14,7 @@ const NON_TEXT_TRUNCATE_KEYS = new Set([
   'refreshable',
   'harvest_id',
   'error',
+  'result',
   'theme',
   'header',
   'PR',
@@ -24,7 +25,7 @@ const NON_TEXT_TRUNCATE_KEYS = new Set([
 
 function resultSortRank(item) {
   if (!item) return Number.MAX_SAFE_INTEGER;
-  const errId = Number(item.error?.id);
+  const errId = Number(item.result?.id ?? item.error?.id);
   if (Number.isFinite(errId) && errId > 0) return errId;
   if (item.status === 'Success' || item.result === 'Success') return -1;
   if (!item.result || item.result === 'No Harvests') return Number.MAX_SAFE_INTEGER;

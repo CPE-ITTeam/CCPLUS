@@ -1,17 +1,17 @@
 <!-- components/tables/cells/HarvestResultCell.vue -->
 <template>
   <span
-    v-if="item.error?.id > 0"
+    v-if="errorObj"
     class="d-inline-flex align-center justify-center ga-1"
-    :class="`text-${item.error.color || 'error'}`"
+    :class="`text-${errorObj.color || 'error'}`"
   >
-    {{ item.error.id }}
+    {{ errorObj.id }}
     <v-btn
       icon="mdi-dots-vertical"
-      :color="item.error.color"
+      :color="errorObj.color || 'error'"
       :title="$t('tables.view_error_details')"
       :aria-label="$t('tables.view_error_details')"
-      @click="$emit('viewDetails', item.error)"
+      @click="$emit('viewDetails', errorObj)"
     />
   </span>
 
@@ -42,9 +42,21 @@
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue';
+
+const props = defineProps({
   item: { type: Object, required: true },
 });
 
 defineEmits(['viewDetails']);
+
+const errorObj = computed(() => {
+  if (props.item?.result && typeof props.item.result === 'object' && Number(props.item.result.id) > 0) {
+    return props.item.result;
+  }
+  if (props.item?.error && typeof props.item.error === 'object' && Number(props.item.error.id) > 0) {
+    return props.item.error;
+  }
+  return null;
+});
 </script>
