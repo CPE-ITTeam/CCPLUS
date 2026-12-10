@@ -402,6 +402,20 @@ function closeErrorDialog() {
         <span>{{ formatLanguageCell(value) }}</span>
       </template>
 
+      <template #item.groups="{ item }">
+        <span v-if="typeof item.group_string === 'string' && item.group_string.trim() !== ''">
+          {{ item.group_string }}
+        </span>
+        <span v-else-if="Array.isArray(item.groups)">
+          {{
+            item.groups
+              .map((g) => (typeof g === 'object' && g !== null ? (g.name ?? g.title ?? g.id) : g))
+              .filter(Boolean)
+              .join(', ')
+          }}
+        </span>
+      </template>
+
       <template v-for="col in ['error', 'result']" :key="col" #[`item.${col}`]="{ item }">
         <HarvestResultCell :item="item" @viewDetails="enableErrorDialog" />
       </template> <!-- Dynamic Date Interceptor Loop -->
@@ -519,7 +533,7 @@ function closeErrorDialog() {
 
       <!-- Dynamic Truncated Interceptor Loop -->
       <template v-for="header in truncatedHeaders.filter(
-        (h) => !['result', 'error', 'language', 'theme', 'cols', 'type', 'header', 'truncate', 'shortLabel', 'order', 'tableOrder', 'breakBefore', 'visible', 'editable', 'required', 'searchable', 'isFilter'].includes(h.key)
+        (h) => !['result', 'error', 'language', 'theme', 'groups', 'cols', 'type', 'header', 'truncate', 'shortLabel', 'order', 'tableOrder', 'breakBefore', 'visible', 'editable', 'required', 'searchable', 'isFilter'].includes(h.key)
       )" :key="header.key" #[`item.${header.key}`]="{ item, value }">
         <IconCell v-if="value === '-required-'" icon="mdi-asterisk" color-class="text-warning"
           :label="$t('fields.required', 'Required')" />
@@ -528,6 +542,7 @@ function closeErrorDialog() {
           {{ formatTruncatedDisplay(value, header.truncate) }}
         </span>
       </template>
+
 
       <!-- Row Level Operations Action Matrix Column -->
       <template #item.actions="{ item }">

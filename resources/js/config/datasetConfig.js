@@ -1570,7 +1570,7 @@ const rawTableSetup = {
       {
         name: "groups",
         label: "Groups",
-
+        type: "mselect",
         options: "fromLoader",
         optVal: "id",
         optTxt: "name",
@@ -2512,7 +2512,6 @@ const rawTableSetup = {
         tableOrder: 6,
         header: "start",
       },
-
       {
         name: "password",
         get label() {

@@ -174,8 +174,7 @@ class DatasetConfigPatcher
                 continue;
             }
 
-            if ((array_key_exists($k, $fieldDefaults) && $parsed === $fieldDefaults[$k]) || ($parsed === null && $k !== 'header')) {
-
+            if ((array_key_exists($k, $fieldDefaults) && $parsed === $fieldDefaults[$k] && $k !== 'type') || ($parsed === null && $k !== 'header')) {
                 if ($existsInObj) {
                     $fieldObj = preg_replace($activePattern, '$1', $fieldObj, 1);
                 }
