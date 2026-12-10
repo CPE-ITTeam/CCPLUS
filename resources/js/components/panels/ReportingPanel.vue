@@ -108,13 +108,25 @@ function onBuildModeChange(val) {
   isEditingSaved.value = false;
   resetBuilder();
 }
-function onSavedReportChange(val) {
+
+async function onSavedReportChange(val) {
   isEditingSaved.value = false;
   if (!val) {
     resetBuilder();
     return;
   }
-  loadPreset('saved');
+  await loadPreset('saved');
+  await nextTick();
+  if (!isEditingSaved.value && savedReport.value === val) {
+    getReportData('preview');
+  }
+}
+
+function onPreviewToggleChange(isPreview) {
+  isEditingSaved.value = !isPreview;
+  if (isPreview && savedReport.value) {
+    getReportData('preview');
+  }
 }
 
 const consoPlatformFilter = ref('All');
@@ -201,8 +213,12 @@ const masterReportId = computed(() =>
   typeof masterReport.value.id !== 'undefined' ? masterReport.value.id : -1
 );
 
-const previewButtonEnabled = computed(() =>
-  masterReportId.value > 0 && reportDates.value.fromYM !== '' && reportDates.value.toYM !== ''
+const previewButtonEnabled = computed(
+  () =>
+    showBuilder.value &&
+    masterReportId.value > 0 &&
+    reportDates.value.fromYM !== '' &&
+    reportDates.value.toYM !== '',
 );
 
 const metricItems = computed(() => {
@@ -574,28 +590,40 @@ onBeforeMount(async () => {
       <template v-else>
         <!-- Mode Toggles & Saved Report Selector -->
         <v-row align="center" class="mb-2">
-          <!-- Toggle 1: Load Saved vs Build New (shown whenever saved reports exist) -->
+          <!-- Toggle 1: ON = Load Saved Report, OFF = Build New Report -->
           <v-col v-if="savedReports.length > 0" cols="12" sm="auto" class="d-flex align-center">
-            <v-switch :model-value="isBuildMode" :color="isBuildMode ? 'success' : 'primary'"
-              :base-color="isBuildMode ? 'success' : 'primary'"
+            <v-switch
+              :model-value="!isBuildMode"
+              color="primary"
               :label="isBuildMode ? $t('reports.mode_build_new', 'Build New Report') : $t('reports.mode_load_saved', 'Load Saved Report')"
-              false-icon="mdi-folder-open-outline" true-icon="mdi-plus-circle-outline" hide-details
-              @update:model-value="onBuildModeChange" />
+              hide-details
+              @update:model-value="onBuildModeChange(!$event)"
+            />
           </v-col>
 
           <!-- Saved Report Dropdown (when in Load mode) -->
           <v-col v-if="savedReports.length > 0 && !isBuildMode" cols="12" sm="5" md="4">
-            <v-autocomplete v-model="savedReport" :label="$t('reports.load_saved_report')" :items="savedReports"
-              item-title="title" item-value="id" clearable hide-details="auto"
-              @update:model-value="onSavedReportChange" />
+            <v-autocomplete
+              v-model="savedReport"
+              :label="$t('reports.load_saved_report')"
+              :items="savedReports"
+              item-title="title"
+              item-value="id"
+              clearable
+              hide-details="auto"
+              @update:model-value="onSavedReportChange"
+            />
           </v-col>
 
-          <!-- Toggle 2: Run vs Edit Filters (visible as soon as a saved report is selected) -->
+          <!-- Toggle 2: ON = Preview Report, OFF = Edit Report -->
           <v-col v-if="!isBuildMode && savedReport" cols="12" sm="auto" class="d-flex align-center">
-            <v-switch v-model="isEditingSaved" :color="isEditingSaved ? 'warning' : 'primary'"
-              :base-color="isEditingSaved ? 'warning' : 'primary'"
-              :label="isEditingSaved ? $t('reports.mode_edit_filters', 'Edit Filters & Columns') : $t('reports.mode_run_report', 'Run Report')"
-              false-icon="mdi-play-circle-outline" true-icon="mdi-pencil-outline" hide-details />
+            <v-switch
+              :model-value="!isEditingSaved"
+              color="primary"
+              :label="isEditingSaved ? $t('reports.mode_edit_report', 'Edit Report') : $t('reports.mode_preview_report', 'Preview Report')"
+              hide-details
+              @update:model-value="onPreviewToggleChange($event)"
+            />
           </v-col>
 
           <!-- Clear All shortcut when building from scratch -->
