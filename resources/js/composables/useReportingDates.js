@@ -1,19 +1,6 @@
 // resources/js/composables/useReportingDates.js
 import { useAuthStore } from '@/stores/useAuthStore';
-
-const MONTH_NAMES = [
-  'january', 'february', 'march', 'april', 'may', 'june',
-  'july', 'august', 'september', 'october', 'november', 'december',
-];
-
-export function normalizeFiscalStartMonth(val) {
-  if (val === undefined || val === null || val === '') return null;
-  if (Array.isArray(val)) return normalizeFiscalStartMonth(val[0]);
-  const asNum = Number(val);
-  if (!Number.isNaN(asNum) && asNum >= 1 && asNum <= 12) return asNum;
-  const idx = MONTH_NAMES.indexOf(String(val).trim().toLowerCase());
-  return idx >= 0 ? idx + 1 : null;
-}
+import { parseFiscalMonth } from '@/utils/fiscalMonths.js';
 
 export function useReportingDates() {
   const authStore = useAuthStore();
@@ -33,8 +20,8 @@ export function useReportingDates() {
 
     // Use explicit override if provided, otherwise fall back to authStore user FY
     const fiscalStartMonth =
-      normalizeFiscalStartMonth(overrideFyStart) ??
-      normalizeFiscalStartMonth(authStore.user?.user_FYmm || authStore.user_FYmm) ??
+      parseFiscalMonth(overrideFyStart) ??
+      parseFiscalMonth(authStore.user?.user_FYmm || authStore.user_FYmm) ??
       7;
 
     if (range === 'cYTD') {
@@ -68,5 +55,5 @@ export function useReportingDates() {
     return { from: startDate, to: endDate };
   }
 
-  return { fromToDates, normalizeFiscalStartMonth };
+  return { fromToDates };
 }

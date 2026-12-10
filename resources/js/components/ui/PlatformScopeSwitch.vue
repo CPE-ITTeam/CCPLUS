@@ -1,17 +1,16 @@
 <!-- resources/js/components/ui/PlatformScopeSwitch.vue -->
 <template>
   <v-switch
-    :model-value="switchState.modelValue"
-    :indeterminate="switchState.indeterminate"
-    :color="switchState.color"
-    :base-color="switchState.color"
-    :label="switchState.label"
-    indeterminate-icon="mdi-home-circle"
-    false-icon="mdi-star-circle"
-    :disabled="disabled"
-    hide-details
-    @click.prevent="cycleMode"
-  />
+ :model-value="switchState.modelValue"
+ :indeterminate="switchState.indeterminate"
+ :color="switchState.color"
+ :base-color="switchState.color"
+ :label="switchState.label"
+ indeterminate-icon="mdi-home-circle"
+ false-icon="mdi-star-circle"
+ :disabled="disabled"
+ @click.prevent="cycleMode"
+ />
 </template>
 
 <script setup>

@@ -84,7 +84,6 @@ export default createVuetify({
     VRadio: { color: "primary" },
     VRadioGroup: { ...sharedInputDefaults, color: "primary" },
     VSelect: { ...sharedInputDefaults, class: "flex-grow-0" },
-
     VSwitch: {
       ...sharedInputDefaults,
       density: "compact",
@@ -93,9 +92,8 @@ export default createVuetify({
       class: "flex-grow-0 px-1",
       style: "transform: scale(0.78); transform-origin: center;",
     },
-
-    VTextField: { ...sharedInputDefaults, clearable: true },
     VTextarea: { ...sharedInputDefaults, clearable: true },
+    VTextField: { ...sharedInputDefaults, clearable: true },
 
     // ─── FORM LAYOUT SPACING ───
     VForm: {
@@ -136,7 +134,6 @@ export default createVuetify({
         },
       },
     },
-
     VAppBar: {
       color: "surface",
       flat: true,
@@ -160,10 +157,6 @@ export default createVuetify({
     },
     VCardActions: {
       class: "px-5 pb-4 pt-3 justify-start",
-      VBtn: {
-        variant: "tonal",
-        color: "primary",
-      },
     },
     VCardItem: {
       // Modal header strips stay solid dark blue and force inner text templates to pure white
@@ -180,10 +173,14 @@ export default createVuetify({
     VCardText: {
       class: "pt-3 px-5 pb-5", // Trims top padding below card/dialog headers while keeping side & bottom breathing room
     },
-
     VCardTitle: {
       color: "primary",
       class: "text-h6 font-weight-semibold pa-0",
+    },
+    VChip: {
+      size: "small",
+      variant: "tonal",
+      color: "primary",
     },
     VDataTable: {
       hover: true,
@@ -199,7 +196,6 @@ export default createVuetify({
         size: 20,
       },
     },
-
     VDialog: {
       maxWidth: "600px",
       scrollable: true,
@@ -218,12 +214,14 @@ export default createVuetify({
       rounded: "lg",
       class: "py-0",
     },
+    VProgressCircular: {
+      color: "primary",
+    },
     VTabs: {
       color: "primary",
       bgColor: "surface",
       class: "border-b",
     },
-    VTabsWindow: {},
     VTabsWindowItem: {
       transition: false,
       reverseTransition: false,
@@ -243,6 +241,7 @@ export default createVuetify({
       contentClass: "bg-primary text-white",
     },
   },
+
 
   theme: {
     defaultTheme: "light",

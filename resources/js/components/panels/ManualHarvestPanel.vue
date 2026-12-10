@@ -326,7 +326,7 @@ onBeforeMount(() => {
     <SettingsPanelShell v-if="consoKey !== ''" class="mt-4" :title="$t('routes.manual_harvest')"
         icon="mdi-cloud-download-outline" :loading="loading" :success="success" :failure="failure" @submit="formSubmit">
         <div v-if="!optionsLoaded" class="d-flex justify-center align-center py-8">
-            <v-progress-circular indeterminate color="primary" />
+            <v-progress-circular indeterminate />
         </div>
         <v-alert v-else-if="institution_options.length === 0" type="warning" variant="tonal"
             :text="$t('harvest.no_institutions')" />

@@ -521,6 +521,10 @@ export default {
     compact_format: "CC+ Compact",
     conso_undefined:
       "Current consortium is not properly defined. Check system installation or try logging out and back in.",
+    corrupt_master_not_found:
+      "Record is corrupt - master report ID: {id} not found!",
+    corrupt_view_not_found:
+      "Record is corrupt - Report View ID: {id} not found!",
     counter_format: "COUNTER-R5",
     custom: "Custom Range",
     data_types: "Data Types",
@@ -537,6 +541,10 @@ export default {
     load_saved_report: "Load a Saved Report",
     metric_searches: "Metric Type: Searches",
     metrics_and_options: "Metrics, Filters & Format",
+    mode_build_new: "Build New Report",
+    mode_edit_report: "Edit Report",
+    mode_load_saved: "Load Saved Report",
+    mode_preview_report: "Preview Report",
     name_required: "A name is required to save the configuration.",
     prior_cy: "Prior Calendar Year",
     prior_fy: "Prior Fiscal Year",
@@ -556,6 +564,7 @@ export default {
     turnaways: "Turnaways",
     usage_metrics: "Usage Metrics",
   },
+
   routes: {
     account_settings: "Account Settings",
     api_management: "API Management",

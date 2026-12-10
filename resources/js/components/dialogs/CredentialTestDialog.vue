@@ -30,7 +30,7 @@ const open = defineModel({ type: Boolean, default: false });
 
       <v-card-text>
         <div v-if="isTesting" class="d-flex align-center ga-3 py-4">
-          <v-progress-circular indeterminate color="primary" size="24" />
+          <v-progress-circular indeterminate size="24" />
           <span>{{ $t('credentials.testing_connection', 'Testing COUNTER endpoint...') }}</span>
         </div>
 

@@ -231,7 +231,7 @@ X-Tenant: {{ ccpKey }}</pre>
                   <v-chip
                     size="x-small"
                     :color="ep.interactive ? 'success' : 'secondary'"
-                    variant="tonal"
+
                     label
                     class="font-weight-bold me-3"
                   >
@@ -247,7 +247,7 @@ X-Tenant: {{ ccpKey }}</pre>
                 </v-list-item-title>
 
                 <template v-if="ep.interactive" #append>
-                  <v-chip size="small" color="primary" variant="text" append-icon="mdi-play-circle-outline">
+                  <v-chip variant="text" append-icon="mdi-play-circle-outline">
                     {{ $t('api_docs.try_it') }}
                   </v-chip>
                 </template>
@@ -264,7 +264,7 @@ X-Tenant: {{ ccpKey }}</pre>
       <v-card>
         <v-card-title class="pa-4 bg-info text-white d-flex justify-space-between align-center">
           <div class="d-flex align-center ga-2">
-            <v-chip size="small" color="white" variant="flat" label class="font-weight-bold text-info">
+            <v-chip color="white" variant="flat" label class="font-weight-bold text-info">
               {{ action }}
             </v-chip>
             <span class="text-title-medium font-weight-bold">{{ title }}</span>

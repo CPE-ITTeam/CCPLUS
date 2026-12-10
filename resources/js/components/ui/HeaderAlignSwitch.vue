@@ -4,19 +4,18 @@
     <v-tooltip :text="tooltipText" location="top">
       <template #activator="{ props: tooltipProps }">
         <v-switch
-          v-bind="tooltipProps"
-          :model-value="switchState.modelValue"
-          :indeterminate="switchState.indeterminate"
-          :color="switchState.color"
-          :base-color="switchState.color"
-          false-icon="mdi-format-horizontal-align-left"
-          indeterminate-icon="mdi-format-horizontal-align-center"
-          true-icon="mdi-format-horizontal-align-right"
-          density="compact"
-          hide-details
-          :disabled="disabled"
-          @click.stop.prevent="cycleAlignment"
-        />
+ v-bind="tooltipProps"
+ :model-value="switchState.modelValue"
+ :indeterminate="switchState.indeterminate"
+ :color="switchState.color"
+ :base-color="switchState.color"
+ false-icon="mdi-format-horizontal-align-left"
+ indeterminate-icon="mdi-format-horizontal-align-center"
+ true-icon="mdi-format-horizontal-align-right"
+          
+ :disabled="disabled"
+ @click.stop.prevent="cycleAlignment"
+ />
       </template>
     </v-tooltip>
 

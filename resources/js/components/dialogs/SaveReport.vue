@@ -69,7 +69,7 @@ function saveConfig() {
       <v-container class="pa-0">
         <v-row class="d-flex" no-gutters>
           <v-col class="d-flex">
-            <v-radio-group :label="$t('dialogs.save_type')" v-model="saveType" inline hide-details="auto">
+            <v-radio-group :label="$t('dialogs.save_type')" v-model="saveType" inline>
               <v-radio :label="$t('dialogs.create_new_saved_report')" value="Create" />
               <v-radio
                 v-if="props.saved_reports.length > 0"

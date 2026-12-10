@@ -224,7 +224,6 @@ onMounted(() => {
           :rules="[requiredRule]"
           item-title="name"
           item-value="id"
-          hide-details="auto"
         />
 
         <!-- Platform Service URL Hint -->
@@ -257,7 +256,6 @@ onMounted(() => {
           :rules="[requiredRule]"
           item-title="name"
           item-value="id"
-          hide-details="auto"
         />
       </div>
 
@@ -292,7 +290,7 @@ onMounted(() => {
       <v-sheet v-if="showTest" border rounded="lg" class="pa-3 bg-grey-lighten-5">
         <div class="d-flex align-center justify-space-between mb-2">
           <div class="d-flex align-center ga-2">
-            <v-progress-circular v-if="testingType !== ''" indeterminate size="18" width="2" color="primary" />
+            <v-progress-circular v-if="testingType !== ''" indeterminate size="18" width="2" />
             <v-icon v-else-if="testPassed === true" color="success" size="20">
               mdi-check-circle-outline
             </v-icon>

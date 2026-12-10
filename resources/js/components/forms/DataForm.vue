@@ -404,7 +404,7 @@ onUnmounted(() => {
 
             <!-- Read-Only Chip -->
             <div v-if="field.type === 'chip'" class="d-flex align-center h-100">
-              <v-chip size="small" color="primary" variant="tonal" :prepend-icon="field.icon || undefined">
+              <v-chip :prepend-icon="field.icon || undefined">
                 {{ formValues[field.name] ?? 0 }} {{ field.label }}
               </v-chip>
             </div>
@@ -493,31 +493,31 @@ onUnmounted(() => {
 
             <!-- Boolean Switch -->
             <v-switch v-else-if="field.type === 'boolean'" :model-value="field.name === 'readOnlyFormat'
-              ? formValues[field.name] === 'lines' || formValues[field.name] === true
-              : formValues[field.name] === true ||
-              formValues[field.name] === 'true' ||
-              formValues[field.name] === 'Add' ||
-              formValues[field.name] === 'Edit'
-              " :label="field.label" color="primary" hide-details @update:modelValue="
-                formValues[field.name] =
-                field.name === 'readOnlyFormat'
-                  ? ($event ? 'lines' : '')
-                  : ($event ? 'true' : 'false')
-                " />
+ ? formValues[field.name] === 'lines' || formValues[field.name] === true
+ : formValues[field.name] === true ||
+ formValues[field.name] === 'true' ||
+ formValues[field.name] === 'Add' ||
+ formValues[field.name] === 'Edit'
+ " :label="field.label" @update:modelValue="
+ formValues[field.name] =
+ field.name === 'readOnlyFormat'
+ ? ($event ? 'lines' : '')
+ : ($event ? 'true' : 'false')
+ " />
 
             <!-- Adaptive Default on Add (formConfig) -->
             <template v-else-if="m_schema.dataset === 'formConfig' && field.name === 'addValue'">
               <v-switch v-if="formValues.type === 'toggle' || formValues.type === 'boolean'"
-                :model-value="formValues.addValue === 'Active' || formValues.addValue === 'true' || formValues.addValue === true"
-                :label="`${field.label}: ${formValues.addValue === 'Active' || formValues.addValue === 'true' || formValues.addValue === true
-                  ? (formValues.type === 'toggle' ? 'Active' : 'true')
-                  : (formValues.type === 'toggle' ? 'Inactive' : 'false')
-                  }`" color="primary" hide-details @update:modelValue="
-                    formValues.addValue =
-                    formValues.type === 'toggle'
-                      ? ($event ? 'Active' : 'Inactive')
-                      : ($event ? 'true' : 'false')
-                    " />
+ :model-value="formValues.addValue === 'Active' || formValues.addValue === 'true' || formValues.addValue === true"
+ :label="`${field.label}: ${formValues.addValue === 'Active' || formValues.addValue === 'true' || formValues.addValue === true
+ ? (formValues.type === 'toggle' ? 'Active' : 'true')
+ : (formValues.type === 'toggle' ? 'Inactive' : 'false')
+ }`" @update:modelValue="
+ formValues.addValue =
+ formValues.type === 'toggle'
+ ? ($event ? 'Active' : 'Inactive')
+ : ($event ? 'true' : 'false')
+ " />
               <NumberStepper v-else-if="formValues.type === 'number'" v-model="formValues.addValue"
                 :label="field.label" />
               <v-text-field v-else v-model="formValues.addValue" :label="field.label" clearable />
@@ -559,9 +559,9 @@ onUnmounted(() => {
       <Teleport v-if="dialogFooterTarget" :to="dialogFooterTarget">
         <div v-if="showBottomStatus" class="d-flex align-center">
           <v-switch v-if="canEditStatus" :model-value="isStatusActive"
-            :label="`${statusField.label}: ${isStatusActive ? $t('status.active', 'Active') : $t('status.inactive', 'Inactive')}`"
-            color="success" class="px-0" style="transform-origin: left center;" hide-details
-            @update:modelValue="toggleBottomStatus" />
+ :label="`${statusField.label}: ${isStatusActive ? $t('status.active', 'Active') : $t('status.inactive', 'Inactive')}`"
+ color="success" class="px-0" style="transform-origin: left center;" 
+ @update:modelValue="toggleBottomStatus" />
           <div v-else class="text-body-2">
             <strong>{{ statusField.label }}:</strong>
             <span class="ms-1 text-medium-emphasis">{{ formValues.status }}</span>

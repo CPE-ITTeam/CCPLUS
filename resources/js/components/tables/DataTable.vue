@@ -307,7 +307,7 @@ function closeErrorDialog() {
         class="align-self-start ms-4">
         <v-tooltip :text="props.showSelectedOnly ? $t('tables.show_all') : $t('tables.show_selected_only')">
           <template #activator="{ props: tooltipProps }">
-            <v-chip v-bind="tooltipProps" color="primary" :variant="props.showSelectedOnly ? 'flat' : 'tonal'"
+            <v-chip v-bind="tooltipProps" :variant="props.showSelectedOnly ? 'flat' : 'tonal'"
               prepend-icon="mdi-check-circle" :append-icon="props.showSelectedOnly ? 'mdi-filter-off' : 'mdi-filter'"
               class="font-weight-bold cursor-pointer"
               :aria-label="props.showSelectedOnly ? $t('tables.show_all') : $t('tables.show_selected_only')"

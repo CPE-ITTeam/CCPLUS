@@ -192,12 +192,11 @@ async function submitForm() {
 
             <div class="d-flex flex-wrap align-center ga-4">
               <v-switch
-                v-if="isConsoAdmin"
-                v-model="state.conso"
-                :label="$t('fields.entire_consortium')"
-                color="primary"
-                hide-details
-              />
+ v-if="isConsoAdmin"
+ v-model="state.conso"
+ :label="$t('fields.entire_consortium')"
+                
+ />
 
               <InstitutionScopeSwitch
                 v-if="!state.conso && groupOptions.length > 0"

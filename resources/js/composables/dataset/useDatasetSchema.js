@@ -243,23 +243,17 @@ export function useDatasetSchema({
               isActiveFilterOption(opt, fld.name),
             )
           : rawFieldOptions;
-        const isMultiTypeFilter =
-          fld.name === "type" ||
-          fld.name === "types" ||
-          (activeKey === "users" &&
-            (fld.name === "institutions" || fld.name === "uroles")) ||
-          (activeKey === "roles" &&
-            ["role", "user", "institution", "group"].includes(fld.name));
 
         const isPrimitiveArray =
           Array.isArray(urlOptions) &&
           urlOptions.length > 0 &&
-          typeof urlOptions[0] !== "object";
-        const effectiveType = isMultiTypeFilter
-          ? isPrimitiveArray
-            ? "mtext"
-            : "mselect"
-          : fld.type;
+          typeof urlOptions.at(0) !== "object";
+        const effectiveType =
+          fld.filterType === "multi"
+            ? isPrimitiveArray
+              ? "mtext"
+              : "mselect"
+            : fld.type;
 
         const isSinglePrimitive =
           Array.isArray(urlOptions) &&
@@ -356,10 +350,8 @@ export function useDatasetSchema({
               )
             : fld.options;
 
-        const isConfigMultiType =
-          (activeKey === "formConfig" || activeKey === "tableConfig") &&
-          fld.name === "type";
-        const effectiveType = isConfigMultiType ? "mselect" : fld.type;
+        const effectiveType =
+          fld.filterType === "multi" ? "mselect" : fld.type;
 
         filterOptions[fld.name] = {
           name: fld.name,
@@ -378,6 +370,7 @@ export function useDatasetSchema({
         };
       }
     });
+
 
     const instFilter =
       filterOptions.institutions ||

@@ -120,6 +120,7 @@ const rawTableSetup = {
       },
       {
         name: "type",
+        filterType: "multi",
         label: "Type",
         shortLabel: "Type",
         type: "select",
@@ -308,6 +309,7 @@ const rawTableSetup = {
       },
       {
         name: "type",
+        filterType: "multi",
         label: "Type",
         shortLabel: "Type",
         type: "select",
@@ -1416,6 +1418,7 @@ const rawTableSetup = {
       },
       {
         name: "types",
+        filterType: "multi",
         get label() {
           return t("fields.inst_type_restriction");
         },
@@ -1513,6 +1516,7 @@ const rawTableSetup = {
       // Row 3: Type & FTE
       {
         name: "type",
+        filterType: "multi",
         get label() {
           return t("fields.type");
         },
@@ -2563,6 +2567,7 @@ const rawTableSetup = {
       // ─── FORM SELECTS & TOOLBAR FILTERS ───
       {
         name: "institutions",
+        filterType: "multi",
         get label() {
           return t("fields.home_institution");
         },
@@ -2578,6 +2583,7 @@ const rawTableSetup = {
       },
       {
         name: "uroles",
+        filterType: "multi",
         get label() {
           return t("fields.role");
         },

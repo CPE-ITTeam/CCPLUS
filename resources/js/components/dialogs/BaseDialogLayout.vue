@@ -14,7 +14,7 @@
       <template #append>
         <div class="d-flex align-center ga-2">
           <slot name="badge">
-            <v-chip v-if="idBadge !== null && idBadge !== undefined && idBadge !== ''" size="small" variant="flat"
+            <v-chip v-if="idBadge !== null && idBadge !== undefined && idBadge !== ''" variant="flat"
               color="white" prepend-icon="mdi-target" class="font-weight-semibold text-primary">
               {{ idLabel }}: {{ idBadge }}
             </v-chip>

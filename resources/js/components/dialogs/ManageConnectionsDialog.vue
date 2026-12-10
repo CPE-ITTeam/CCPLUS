@@ -192,14 +192,12 @@ onBeforeUnmount(() => {
   <v-form ref="formRef" @submit.prevent="submitForm">
     <div class="d-flex flex-column ga-3">
       <v-switch
-        v-if="is_conso_admin"
-        v-model="consoEnabled"
-        :label="$t('connections.enable_for_consortium')"
-        color="primary"
-        class="px-0"
-        hide-details
-        @update:model-value="onConsoSwitchChange"
-      />
+ v-if="is_conso_admin"
+ v-model="consoEnabled"
+ :label="$t('connections.enable_for_consortium')"
+ class="px-0"
+ @update:model-value="onConsoSwitchChange"
+ />
 
       <v-autocomplete
         v-if="props.item.type === 'Add'"

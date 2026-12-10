@@ -11,9 +11,8 @@ import { CONSORTIUM_THEMES } from '@/plugins/vuetify.js';
 // 2. Services, Stores & Config
 import api from '@/services/api.js';
 import { useAuthStore } from '@/stores/useAuthStore.js';
-import { normalizeFiscalStartMonth } from '@/composables/useReportingDates.js';
 import { tableSetup } from '@/config/datasetConfig.js';
-import { buildLocalizedFyMonths } from '@/utils/fiscalMonths.js';
+import { buildLocalizedFyMonths, parseFiscalMonth } from '@/utils/fiscalMonths.js';
 
 // 3. Components
 import UserSettingsPanel from '@/components/panels/UserSettingsPanel.vue';
@@ -124,7 +123,7 @@ const getSettings = async () => {
     const resData = response?.data !== undefined ? response.data : response;
     const records = resData?.records;
     if (records) {
-      inheritedFy.value = normalizeFiscalStartMonth(resData?.defaultFiscalYr);
+      inheritedFy.value = parseFiscalMonth(resData?.defaultFiscalYr);
       inheritedLang.value = resData?.defaultLanguage || 'en';
       if (resData?.defaultTheme) {
         inheritedTheme.value = resData.defaultTheme;
@@ -134,7 +133,7 @@ const getSettings = async () => {
       }
       acctSettings.value = {
         ...records,
-        fiscalYr: normalizeFiscalStartMonth(records.fiscalYr),
+        fiscalYr: parseFiscalMonth(records.fiscalYr),
         language: records.language || null,
         theme: records.theme || null,
         session_timeout: records.session_timeout ?? null,

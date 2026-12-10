@@ -37,6 +37,7 @@ export function buildLocalizedFyMonths(locale = 'en', values = null, width = 'sh
 }
 
 export function parseFiscalMonth(rawVal) {
+  if (Array.isArray(rawVal)) return parseFiscalMonth(rawVal.at(0));
   if (rawVal === undefined || rawVal === null || rawVal === '') return null;
   const asNum = Number(rawVal);
   if (Number.isInteger(asNum) && asNum >= 1 && asNum <= 12) {

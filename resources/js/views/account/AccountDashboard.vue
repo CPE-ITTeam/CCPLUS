@@ -431,7 +431,7 @@ onMounted(() => {
                 <td class="font-weight-medium">{{ conso.name }}</td>
                 <td class="text-caption text-medium-emphasis">{{ conso.ccp_key }}</td>
                 <td>
-                  <v-chip size="x-small" variant="tonal">
+                  <v-chip size="x-small">
                     {{ conso.theme || 'light' }}
                   </v-chip>
                 </td>
@@ -440,7 +440,7 @@ onMounted(() => {
                     v-if="conso.ccp_key === authStore.ccp_key"
                     size="x-small"
                     color="success"
-                    variant="tonal"
+
                   >
                     Active
                   </v-chip>
@@ -480,7 +480,7 @@ onMounted(() => {
           icon="mdi-file-chart-outline"
         >
           <div v-if="loadingReports" class="py-6 text-center">
-            <v-progress-circular indeterminate color="primary" size="28" />
+            <v-progress-circular indeterminate size="28" />
           </div>
           <v-list v-else-if="savedReports.length > 0" :border="false" lines="two">
             <v-list-item
@@ -538,7 +538,7 @@ onMounted(() => {
           icon="mdi-cloud-download-outline"
         >
           <div v-if="loadingHarvests" class="py-6 text-center">
-            <v-progress-circular indeterminate color="primary" size="28" />
+            <v-progress-circular indeterminate size="28" />
           </div>
 
           <v-table v-else-if="recentHarvests.length > 0" density="compact">
@@ -565,7 +565,7 @@ onMounted(() => {
                   <v-chip
                     size="x-small"
                     :color="harvestStatusColor(item)"
-                    variant="tonal"
+
                   >
                     {{ harvestStatusLabel(item) }}
                   </v-chip>
@@ -623,7 +623,7 @@ onMounted(() => {
 
         <v-card-text class="pa-4">
           <div v-if="jsonLoading" class="py-8 text-center">
-            <v-progress-circular indeterminate color="primary" size="32" />
+            <v-progress-circular indeterminate size="32" />
           </div>
           <pre
             v-else

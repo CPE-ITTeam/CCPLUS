@@ -418,8 +418,11 @@ class UserController extends BaseController
 
         if (isset($input['roles'])) {
             $new_roles = $input['roles'];
-        } elseif (!empty($input['uroles']) && $input['uroles'] !== 'None') {
+        } elseif (array_key_exists('uroles', $input) && $input['uroles'] === 'None') {
+            $new_roles = [];
+        } elseif (!empty($input['uroles'])) {
             $rawRoles = is_array($input['uroles']) ? $input['uroles'] : [$input['uroles']];
+
             $new_roles = [];
             foreach ($rawRoles as $rawRole) {
                 $matched = null;
@@ -478,15 +481,19 @@ class UserController extends BaseController
                 }
             }
             foreach ($current_user_roles as $role) {
-                $stillPresent = collect($new_roles)->first(function ($r) use ($role) {
+                $stillPresent = collect($new_roles)->first(function ($r) use ($role, $targetInstId) {
                     $rId = $r['role_id'] ?? $r['id'] ?? $r['role']['id'] ?? null;
-                    $rInstId = $r['inst_id'] ?? null;
+                    $rInstId = $r['inst_id'] ?? (int) $targetInstId;
                     $rGroupId = $r['group_id'] ?? null;
                     return ((int) $rId === (int) $role->role_id && $rInstId == $role->inst_id && $rGroupId == $role->group_id);
                 });
-                if (!$stillPresent && !in_array($role->inst_id, $skipped_insts)) {
-                    UserRole::where('id', $role->id)->delete();
+                if ($stillPresent || in_array($role->inst_id, $skipped_insts)) {
+                    continue;
                 }
+                if (!$thisUser->isConsoAdmin() && ($role->group_id !== null || $thisUser->maxRole($role->inst_id) < $role->role_id)) {
+                    continue;
+                }
+                UserRole::where('id', $role->id)->delete();
             }
         }
 

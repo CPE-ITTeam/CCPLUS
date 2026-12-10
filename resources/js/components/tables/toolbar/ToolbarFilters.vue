@@ -268,19 +268,19 @@ const { state: connectionsSwitchState, cycle: cycleConnectionsSwitch } = createT
       <div class="d-flex flex-column align-start ga-2 w-100 col-switch-stack">
         <div class="d-flex flex-wrap align-center ga-x-4 ga-y-1">
           <v-switch v-if="props.filters.status_switch && !isCredentialsStatus" :key="props.filters.status_switch?.value"
-            :model-value="statusSwitchState.modelValue" :indeterminate="statusSwitchState.indeterminate"
-            :color="statusSwitchState.color" :base-color="statusSwitchState.color" :label="statusSwitchState.label"
-            hide-details @click.prevent="cycleStatusSwitch" />
+ :model-value="statusSwitchState.modelValue" :indeterminate="statusSwitchState.indeterminate"
+ :color="statusSwitchState.color" :base-color="statusSwitchState.color" :label="statusSwitchState.label"
+ @click.prevent="cycleStatusSwitch" />
 
           <v-switch v-if="props.filters.releases" :key="props.filters.releases?.value"
-            :model-value="releaseSwitchState.modelValue" :indeterminate="releaseSwitchState.indeterminate"
-            :color="releaseSwitchState.color" :base-color="releaseSwitchState.color" :label="releaseSwitchState.label"
-            hide-details @click.prevent="cycleReleaseSwitch" />
+ :model-value="releaseSwitchState.modelValue" :indeterminate="releaseSwitchState.indeterminate"
+ :color="releaseSwitchState.color" :base-color="releaseSwitchState.color" :label="releaseSwitchState.label"
+ @click.prevent="cycleReleaseSwitch" />
 
           <v-switch v-if="props.filters.connections_switch" :key="props.filters.connections_switch?.value"
-            :model-value="connectionsSwitchState.modelValue" :indeterminate="connectionsSwitchState.indeterminate"
-            :color="connectionsSwitchState.color" :base-color="connectionsSwitchState.color"
-            :label="connectionsSwitchState.label" hide-details @click.prevent="cycleConnectionsSwitch" />
+ :model-value="connectionsSwitchState.modelValue" :indeterminate="connectionsSwitchState.indeterminate"
+ :color="connectionsSwitchState.color" :base-color="connectionsSwitchState.color"
+ :label="connectionsSwitchState.label" @click.prevent="cycleConnectionsSwitch" />
         </div>
       </div>
     </v-col>
@@ -295,20 +295,20 @@ const { state: connectionsSwitchState, cycle: cycleConnectionsSwitch } = createT
           class="d-flex flex-column align-start ga-1 w-100">
           <div class="d-flex flex-wrap align-center ga-x-4 ga-y-1">
             <v-switch v-if="props.filters.status_switch && !isCredentialsStatus"
-              :key="props.filters.status_switch?.value" :model-value="statusSwitchState.modelValue"
-              :indeterminate="statusSwitchState.indeterminate" :color="statusSwitchState.color"
-              :base-color="statusSwitchState.color" :label="statusSwitchState.label" hide-details
-              @click.prevent="cycleStatusSwitch" />
+ :key="props.filters.status_switch?.value" :model-value="statusSwitchState.modelValue"
+ :indeterminate="statusSwitchState.indeterminate" :color="statusSwitchState.color"
+ :base-color="statusSwitchState.color" :label="statusSwitchState.label" 
+ @click.prevent="cycleStatusSwitch" />
 
             <v-switch v-if="props.filters.releases" :key="props.filters.releases?.value"
-              :model-value="releaseSwitchState.modelValue" :indeterminate="releaseSwitchState.indeterminate"
-              :color="releaseSwitchState.color" :base-color="releaseSwitchState.color" :label="releaseSwitchState.label"
-              hide-details @click.prevent="cycleReleaseSwitch" />
+ :model-value="releaseSwitchState.modelValue" :indeterminate="releaseSwitchState.indeterminate"
+ :color="releaseSwitchState.color" :base-color="releaseSwitchState.color" :label="releaseSwitchState.label"
+ @click.prevent="cycleReleaseSwitch" />
 
             <v-switch v-if="props.filters.connections_switch" :key="props.filters.connections_switch?.value"
-              :model-value="connectionsSwitchState.modelValue" :indeterminate="connectionsSwitchState.indeterminate"
-              :color="connectionsSwitchState.color" :base-color="connectionsSwitchState.color"
-              :label="connectionsSwitchState.label" hide-details @click.prevent="cycleConnectionsSwitch" />
+ :model-value="connectionsSwitchState.modelValue" :indeterminate="connectionsSwitchState.indeterminate"
+ :color="connectionsSwitchState.color" :base-color="connectionsSwitchState.color"
+ :label="connectionsSwitchState.label" @click.prevent="cycleConnectionsSwitch" />
           </div>
         </div>
       </div>
@@ -333,9 +333,9 @@ const { state: connectionsSwitchState, cycle: cycleConnectionsSwitch } = createT
             <InstitutionScopeSwitch v-if="scopeModeFilter" :model-value="Boolean(scopeModeFilter.value)"
               @update:modelValue="handleFilter('scope_mode', $event)" />
             <v-switch v-if="instActiveFilter && !Boolean(scopeModeFilter?.value)"
-              :model-value="instActiveFilter.value === 'Active'" color="success"
-              :label="$t('fields.active_institutions_only', 'Active institutions only')" hide-details
-              @click.prevent="handleFilter('inst_active_only', instActiveFilter.value === 'Active' ? 'All' : 'Active')" />
+ :model-value="instActiveFilter.value === 'Active'" color="success"
+ :label="$t('fields.active_institutions_only', 'Active institutions only')" 
+ @click.prevent="handleFilter('inst_active_only', instActiveFilter.value === 'Active' ? 'All' : 'Active')" />
           </div>
           <MultiSelectCombobox v-if="entry.filter.type == 'mselect'" v-model="props.filters[entry.name].value"
             :label="entry.filter.label" multiple :items="entry.filter.items" :item-title="entry.filter.txt"
@@ -350,9 +350,9 @@ const { state: connectionsSwitchState, cycle: cycleConnectionsSwitch } = createT
         <!-- Toggle filter case -->
         <div v-else-if="entry.filter.type == 'toggle'" class="d-flex align-center pl-1 flex-grow-0">
           <v-switch
-            :model-value="props.filters[entry.name].value === 'Active' || props.filters[entry.name].value === true"
-            :label="formatToggleLabel(entry)" color="warning" base-color="success"
-            @update:modelValue="handleFilter(entry.name, $event ? 'Active' : 'Inactive')" />
+ :model-value="props.filters[entry.name].value === 'Active' || props.filters[entry.name].value === true"
+ :label="formatToggleLabel(entry)" color="warning" base-color="success"
+ @update:modelValue="handleFilter(entry.name, $event ? 'Active' : 'Inactive')" />
         </div>
 
         <!-- Multi-select combobox case -->

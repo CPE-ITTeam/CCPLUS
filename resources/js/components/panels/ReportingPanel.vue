@@ -18,9 +18,6 @@ defineOptions({ name: 'ReportingPanel', inheritAttrs: false });
 const { t, locale } = useI18n();
 const authStore = useAuthStore();
 const route = useRoute();
-
-const emit = defineEmits(['updateConso']);
-
 const consoKey = computed(() => authStore.ccp_key);
 const masterReports = ref([]);
 const reportViews = ref([]);
@@ -116,13 +113,7 @@ async function onSavedReportChange(val) {
   }
   loadPreset('saved');
   await nextTick();
-  if (
-    !isEditingSaved.value &&
-    savedReport.value === val &&
-    masterReportId.value > 0 &&
-    reportDates.value.fromYM !== '' &&
-    reportDates.value.toYM !== ''
-  ) {
+  if (!isEditingSaved.value && savedReport.value === val && canRunReport.value) {
     getReportData('preview');
   }
 }
@@ -184,12 +175,15 @@ const masterReportId = computed(() =>
   typeof masterReport.value.id !== 'undefined' ? masterReport.value.id : -1
 );
 
-const previewButtonEnabled = computed(
+const canRunReport = computed(
   () =>
-    showBuilder.value &&
     masterReportId.value > 0 &&
     reportDates.value.fromYM !== '' &&
     reportDates.value.toYM !== '',
+);
+
+const previewButtonEnabled = computed(
+  () => showBuilder.value && canRunReport.value,
 );
 
 const metricItems = computed(() => {
@@ -297,18 +291,6 @@ const all_fields = computed(() => {
   return returnFields;
 });
 
-
-function getPreviewColAlign(col) {
-  if (col.align) return col.align;
-  if (
-    col.key === 'Reporting_Period_Total' ||
-    col.key?.startsWith('RP_') ||
-    col.is_metric === 1
-  ) {
-    return 'center';
-  }
-  return 'start';
-}
 function isPreviewMetricCol(col) {
   return (
     col.key === 'Reporting_Period_Total' ||
@@ -317,11 +299,15 @@ function isPreviewMetricCol(col) {
   );
 }
 
+const metricFormatter = computed(
+  () => new Intl.NumberFormat(locale.value || 'en'),
+);
+
 function formatPreviewMetric(val) {
   if (val === null || val === undefined || val === '') return '';
   const num = Number(val);
   if (!Number.isFinite(num)) return val;
-  return new Intl.NumberFormat(locale.value || 'en').format(num);
+  return metricFormatter.value.format(num);
 }
 
 const filteredHeaders = computed(() => {
@@ -330,11 +316,11 @@ const filteredHeaders = computed(() => {
     cols =
       reportFormat.value === 'Compact'
         ? reportColumns.value.filter(
-            (h) => h.active && (h.key.substr(0, 3) === 'RP_' || h.is_metric === 0)
-          )
+          (h) => h.active && (h.key.substr(0, 3) === 'RP_' || h.is_metric === 0)
+        )
         : reportColumns.value.filter(
-            (h) => h.active && (h.key === 'Reporting_Period_Total' || h.is_metric === 0)
-          );
+          (h) => h.active && (h.key === 'Reporting_Period_Total' || h.is_metric === 0)
+        );
   } else {
     cols = reportColumns.value.filter((h) => h.active);
   }
@@ -344,6 +330,7 @@ const filteredHeaders = computed(() => {
     align: col.align || (isPreviewMetricCol(col) ? 'end' : 'start'),
   }));
 });
+
 
 const showDatabases = computed(() =>
   masterReportId.value <= 0 ? false : masterReport.value.report_fields.some((fld) => fld.qry_as === 'Dbase')
@@ -406,17 +393,19 @@ function loadPreset(loadType) {
     reportFormat.value = theReport.format;
     RPTonly.value = theReport.rpt_only === 1 ? 'Active' : 'Inactive';
     zeroRecs.value = theReport.exclude_zeros === 1 ? 'Active' : 'Inactive';
+
     const theMaster = masterReports.value.find((mr) => mr.id === theReport.master_id);
     if (typeof theMaster === 'undefined') {
-      failure.value = `Record is corrupt - master report ID: ${theReport.master_id} not found!`;
+      failure.value = t('reports.corrupt_master_not_found', { id: theReport.master_id });
       return;
     }
 
     masterReport.value = { ...theMaster };
+    selectedView.value = null;
     if (theReport.master_id !== theReport.report_id) {
       const theView = reportViews.value.find((rv) => rv.id === theReport.report_id);
       if (typeof theView === 'undefined') {
-        failure.value = `Record is corrupt - Report View ID: ${theReport.report_id} not found!`;
+        failure.value = t('reports.corrupt_view_not_found', { id: theReport.report_id });
         return;
       }
       selectedView.value = { ...theView };
@@ -442,7 +431,6 @@ function loadPreset(loadType) {
   useInstGroups.value = selectedFields.institutiongroup.length > 0;
   optionsKey.value++;
 }
-
 
 async function saveConfig(data) {
   if ((!data.title || data.title.trim() === '') && (!data.id || data.id === 0)) {
@@ -493,7 +481,6 @@ async function saveConfig(data) {
   }
   saveDialog.value = false;
 }
-
 
 async function getReportData(runType) {
   success.value = '';
@@ -603,11 +590,7 @@ async function loadSavedFromQuery() {
   savedReport.value = match.id;
   loadPreset('saved');
   await nextTick();
-  if (
-    masterReportId.value > 0 &&
-    reportDates.value.fromYM !== '' &&
-    reportDates.value.toYM !== ''
-  ) {
+  if (canRunReport.value) {
     await getReportData('preview');
   }
 }
@@ -631,38 +614,23 @@ onBeforeMount(async () => {
         <v-row align="center" class="mb-2">
           <!-- Toggle 1: ON = Load Saved Report, OFF = Build New Report -->
           <v-col v-if="savedReports.length > 0" cols="12" sm="auto" class="d-flex align-center">
-            <v-switch
-              :model-value="!isBuildMode"
-              color="primary"
+            <v-switch :model-value="!isBuildMode" color="primary"
               :label="isBuildMode ? $t('reports.mode_build_new', 'Build New Report') : $t('reports.mode_load_saved', 'Load Saved Report')"
-              hide-details
-              @update:model-value="onBuildModeChange(!$event)"
-            />
+              hide-details @update:model-value="onBuildModeChange(!$event)" />
           </v-col>
 
           <!-- Saved Report Dropdown (when in Load mode) -->
           <v-col v-if="savedReports.length > 0 && !isBuildMode" cols="12" sm="5" md="4">
-            <v-autocomplete
-              v-model="savedReport"
-              :label="$t('reports.load_saved_report')"
-              :items="savedReports"
-              item-title="title"
-              item-value="id"
-              clearable
-              hide-details="auto"
-              @update:model-value="onSavedReportChange"
-            />
+            <v-autocomplete v-model="savedReport" :label="$t('reports.load_saved_report')" :items="savedReports"
+              item-title="title" item-value="id" clearable
+              @update:model-value="onSavedReportChange" />
           </v-col>
 
           <!-- Toggle 2: ON = Preview Report, OFF = Edit Report -->
           <v-col v-if="!isBuildMode && savedReport" cols="12" sm="auto" class="d-flex align-center">
-            <v-switch
-              :model-value="!isEditingSaved"
-              color="primary"
+            <v-switch :model-value="!isEditingSaved" color="primary"
               :label="isEditingSaved ? $t('reports.mode_edit_report', 'Edit Report') : $t('reports.mode_preview_report', 'Preview Report')"
-              hide-details
-              @update:model-value="onPreviewToggleChange($event)"
-            />
+              hide-details @update:model-value="onPreviewToggleChange($event)" />
           </v-col>
 
           <!-- Clear All shortcut when building from scratch -->
@@ -723,14 +691,15 @@ onBeforeMount(async () => {
                 </v-radio-group>
 
                 <v-expand-transition>
-                  <div v-if="masterReportId > 0 && masterReports[masterReportId - 1]?.children?.length">
+                  <div v-if="masterReportId > 0 && masterReport?.children?.length">
                     <v-radio-group v-model="selectedView" :label="$t('reports.standard_view')" inline hide-details
                       @update:model-value="loadPreset('view')">
-                      <v-radio v-for="view in masterReports[masterReportId - 1].children" :key="view.id"
+                      <v-radio v-for="view in masterReport.children" :key="view.id"
                         :label="view.name" :value="view.id" />
                     </v-radio-group>
                   </div>
                 </v-expand-transition>
+
               </v-col>
 
               <!-- Column 3: Report Dates -->
@@ -817,13 +786,14 @@ onBeforeMount(async () => {
         </v-expand-transition>
       </template>
 
-      <template v-if="previewButtonEnabled" #actions>
-        <v-btn color="primary" class="px-6" prepend-icon="mdi-table-eye" :loading="loading"
+      <template v-if="canRunReport" #actions>
+        <v-btn v-if="previewButtonEnabled" color="primary" class="px-6" prepend-icon="mdi-table-eye" :loading="loading"
           @click="getReportData('preview')">
           {{ $t('reports.load_preview') }}
         </v-btn>
 
-        <v-btn color="secondary" variant="tonal" prepend-icon="mdi-content-save-outline" @click="saveDialog = true">
+        <v-btn v-if="showBuilder" color="secondary" variant="tonal" prepend-icon="mdi-content-save-outline"
+          @click="saveDialog = true">
           {{ $t('reports.save_configuration') }}
         </v-btn>
 
@@ -832,13 +802,20 @@ onBeforeMount(async () => {
           {{ $t('common.export') }}
         </v-btn>
       </template>
+
     </SettingsPanelShell>
 
     <SettingsPanelShell v-if="hasPreview" :title="previewTitle || $t('reports.report_preview')" icon="mdi-table-large"
       class="mt-6">
       <v-data-table :headers="filteredHeaders" :items="report_items" :loading="loading"
-        :items-per-page-options="itemsPerPageOptions" density="compact" :key="dtKey" />
+        :items-per-page-options="itemsPerPageOptions" density="compact" :key="dtKey">
+        <template v-for="col in filteredHeaders.filter(isPreviewMetricCol)" :key="col.key"
+          #[`item.${col.key}`]="{ value }">
+          {{ formatPreviewMetric(value) }}
+        </template>
+      </v-data-table>
     </SettingsPanelShell>
+
 
     <v-dialog v-model="saveDialog">
       <v-card>
