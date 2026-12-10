@@ -104,7 +104,20 @@ const rawTableSetup = {
         tableOrder: 3,
         cols: 6,
       },
-
+      {
+        name: "dataset",
+        label: "Dataset",
+        shortLabel: "Dataset",
+        type: "select",
+        header: null,
+        editable: false,
+        visible: false,
+        options: "fromURL",
+        optVal: "value",
+        optTxt: "title",
+        isFilter: true,
+        filterCol: "dataset",
+      },
       {
         name: "type",
         label: "Type",
@@ -161,7 +174,6 @@ const rawTableSetup = {
         header: null,
         visible: false,
       },
-
       {
         name: "editable",
         label: "Editable",
@@ -232,20 +244,6 @@ const rawTableSetup = {
         hideIfEmpty: true,
         cols: 8,
       },
-      {
-        name: "dataset",
-        label: "Dataset",
-        shortLabel: "Dataset",
-        type: "select",
-        header: null,
-        editable: false,
-        visible: false,
-        options: "fromURL",
-        optVal: "value",
-        optTxt: "title",
-        isFilter: true,
-        filterCol: "dataset",
-      },
     ],
     required: [],
     static: [],
@@ -269,6 +267,7 @@ const rawTableSetup = {
     ],
     sortby: ["dataset"],
   },
+
 
   // ─── /config/tables (TableConfig • key: tableConfig) ───
   tableConfig: {

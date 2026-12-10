@@ -242,7 +242,6 @@ export function useDatasetSchema({
             )
           : allOptions[fld.name];
         const isMultiTypeFilter =
-          fld.name === "dataset" ||
           fld.name === "type" ||
           fld.name === "types" ||
           (activeKey === "users" &&
@@ -293,8 +292,12 @@ export function useDatasetSchema({
           col: fld.filterCol,
           truncate: fld.truncate ?? null,
           groupBy: fld.groupBy ?? null,
-          value: [],
+          value:
+            effectiveType === "mselect" || effectiveType === "mtext"
+              ? []
+              : null,
         };
+
       } else if (
         fld.type === "toggle" &&
         fld.isFilter &&
@@ -352,19 +355,28 @@ export function useDatasetSchema({
               )
             : fld.options;
 
+        const isConfigMultiType =
+          (activeKey === "formConfig" || activeKey === "tableConfig") &&
+          fld.name === "type";
+        const effectiveType = isConfigMultiType ? "mselect" : fld.type;
+
         filterOptions[fld.name] = {
           name: fld.name,
           label: fld.label,
-          type: fld.type,
+          type: effectiveType,
           val: fld.optVal,
           txt: fld.optTxt,
           show: fld.isFilter,
           col: fld.filterCol,
           truncate: fld.truncate ?? null,
           items: [...items],
-          value: null,
+          value:
+            effectiveType === "mselect" || effectiveType === "mtext"
+              ? []
+              : null,
         };
       }
+
     });
 
     const instFilter =
@@ -483,11 +495,18 @@ export function useDatasetSchema({
       try {
         const saved = JSON.parse(sessionStorage.getItem(storageKey) || "{}");
         Object.entries(saved).forEach(([k, val]) => {
-          if (filterOptions[k] && val !== undefined) {
+          if (!filterOptions[k] || val === undefined) return;
+          const wantsArray =
+            filterOptions[k].type === "mselect" ||
+            filterOptions[k].type === "mtext";
+          if (wantsArray) {
+            if (Array.isArray(val)) filterOptions[k].value = val;
+          } else if (!Array.isArray(val)) {
             filterOptions[k].value = val;
           }
         });
       } catch (_) {}
+
 
       watch(
         () =>
