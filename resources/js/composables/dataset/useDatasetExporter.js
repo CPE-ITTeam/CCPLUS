@@ -4,20 +4,19 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { exportDatasetToExcel } from '@/utils/excelJsExporter.js';
 import { sortDatasetItems } from '@/utils/datasetSort.js';
+import { formatFiscalMonth } from '@/utils/fiscalMonths.js';
 
 export function useDatasetExporter({
   props,
   datasetConfig,
   filterOptions,
-  allItems,
   filteredItems,
   platformExportItems,
   selectedRows,
   consoKey,
   capDataset,
-  fyMonths,
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   const exportInstScope = computed(() => {
     if (!filterOptions.institutions && !filterOptions.groups) return '';
@@ -139,8 +138,8 @@ export function useDatasetExporter({
 
         if (col in row) {
           if (col === 'fiscalYr' && typeof row[col] === 'number') {
-            const monthIdx = row[col] - 1;
-            newRow[label] = fyMonths[monthIdx] || row[col];
+            newRow[label] =
+              formatFiscalMonth(row[col], locale.value, 'short') || row[col];
           } else if (Array.isArray(row[col])) {
             newRow[label] = row[col].join();
           } else if (row[col] === '-required-') {

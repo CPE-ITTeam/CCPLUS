@@ -25,12 +25,6 @@ export function normalizeFiscalYearInput(rawVal, fiscalYrOptions = []) {
   return match ? match.label : rawVal;
 }
 
-export function resolveFiscalYearNumber(fiscalYrVal, fyMonths) {
-  if (typeof fiscalYrVal !== 'string') return fiscalYrVal;
-  const idx = fyMonths.indexOf(fiscalYrVal);
-  return idx >= 0 ? idx + 1 : fiscalYrVal;
-}
-
 export function formatDurationMinutes(totalMins) {
   const mins = Number(totalMins) || 0;
   const hours = Math.floor(mins / 60);

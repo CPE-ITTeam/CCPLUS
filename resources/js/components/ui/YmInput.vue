@@ -1,11 +1,8 @@
 <!-- resources/js/components/ui/YmInput.vue -->
-<script>
-export const fyMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-</script>
-
 <script setup>
 import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { buildLocalizedFyMonths } from '@/utils/fiscalMonths.js';
 
 const { locale } = useI18n();
 const modelValue = defineModel({ type: String, required: true, default: '' });
@@ -47,16 +44,9 @@ watch(
   { immediate: true }
 );
 
-const localizedMonths = computed(() => {
-  const formatter = new Intl.DateTimeFormat(locale.value || 'en', { month: 'short' });
-  return Array.from({ length: 12 }, (_, idx) => {
-    const label = formatter.format(new Date(2024, idx, 1));
-    return {
-      num: idx + 1,
-      label: label.charAt(0).toUpperCase() + label.slice(1).replace(/\.$/, ''),
-    };
-  });
-});
+const localizedMonths = computed(() =>
+  buildLocalizedFyMonths(locale.value),
+);
 
 function isMonthDisabled(monthNum) {
   if (pickerYear.value < minBounds.value.yr || pickerYear.value > maxYr) return true;
@@ -96,11 +86,11 @@ function selectMonth(monthNum) {
 
         <v-divider class="mb-2" />
 
-      <v-row density="compact">
-          <v-col v-for="m in localizedMonths" :key="m.num" cols="4">
-            <v-btn block size="small" class="text-none" :color="isMonthSelected(m.num) ? 'primary' : undefined"
-              :variant="isMonthSelected(m.num) ? 'flat' : 'text'" :disabled="isMonthDisabled(m.num)"
-              @click="selectMonth(m.num)">
+        <v-row density="compact">
+          <v-col v-for="m in localizedMonths" :key="m.value" cols="4">
+            <v-btn block size="small" class="text-none" :color="isMonthSelected(m.value) ? 'primary' : undefined"
+              :variant="isMonthSelected(m.value) ? 'flat' : 'text'" :disabled="isMonthDisabled(m.value)"
+              @click="selectMonth(m.value)">
               {{ m.label }}
             </v-btn>
           </v-col>

@@ -1,12 +1,11 @@
 // resources/js/composables/dataset/useDatasetForm.js
 import { ref } from 'vue';
-import { fyMonths } from '@/components/ui/YmInput.vue';
 import { setAppLocale } from '@/plugins/i18n.js';
 import { buildFiscalYearOptions } from '@/composables/dataset/useDatasetSchema.js';
+import { parseFiscalMonth } from '@/utils/fiscalMonths.js';
 import {
   hydrateEditItem,
   buildNewItemDefaults,
-  resolveFiscalYearNumber,
   syncRecordInPools,
 } from '@/utils/datasetHelpers.js';
 
@@ -53,8 +52,6 @@ export function useDatasetForm({
     formDialogOpen.value = true;
   }
 
-
-
   function handleAddItem() {
     const activeKey = datasetKey();
     const config = datasetConfig[activeKey];
@@ -82,7 +79,8 @@ export function useDatasetForm({
     ccPlusStore.clearAlerts();
 
     const rawPayload = JSON.parse(JSON.stringify(updatedValues));
-    rawPayload.fiscalYr = resolveFiscalYearNumber(rawPayload.fiscalYr, fyMonths);
+    rawPayload.fiscalYr =
+      parseFiscalMonth(rawPayload.fiscalYr) ?? rawPayload.fiscalYr;
 
     const isEdit = formDialogType.value === 'Edit';
     const targetId = isEdit ? editingItem.value?.id : undefined;

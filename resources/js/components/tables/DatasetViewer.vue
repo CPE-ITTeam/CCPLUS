@@ -35,7 +35,6 @@ import CredentialsForm from '@/components/forms/CredentialsForm.vue';
 import DataForm from '@/components/forms/DataForm.vue';
 import PlatformForm from '@/components/forms/PlatformForm.vue';
 import RoleForm from '@/components/forms/RoleForm.vue';
-import { fyMonths } from '@/components/ui/YmInput.vue';
 
 // ============================================================================
 // PART 2: ACCOUNT LAYER INITIALIZATION & DECOUPLED BRIDGES
@@ -190,13 +189,11 @@ const { triggerExcelExport } = useDatasetExporter({
   props,
   datasetConfig,
   filterOptions,
-  allItems,
   filteredItems,
   platformExportItems,
   selectedRows,
   consoKey,
   capDataset,
-  fyMonths,
 });
 
 const { isProcessing, saveItem, toggleStatusField, deleteItem } = useDatasetActions(urlRoot);

@@ -1,6 +1,7 @@
 // resources/js/composables/dataset/useDatasetSchema.js
 import { watch } from "vue";
-import { fyMonths } from "@/components/ui/YmInput.vue";
+import i18n from '@/plugins/i18n.js';
+import { FISCAL_MONTHS, formatFiscalMonth } from '@/utils/fiscalMonths.js';
 
 const REFRESHABLE_DATASETS = new Set(["harvests", "jobs", "audit"]);
 const ENTITY_FILTER_FIELDS = new Set([
@@ -25,18 +26,16 @@ export function isActiveFilterOption(opt, fldName) {
   return true;
 }
 
-export function buildFiscalYearOptions() {
-  return fyMonths.map((month, index) => {
-    const fullMonthName = new Date(2000, index, 1).toLocaleString("en-US", {
-      month: "long",
-    });
+export function buildFiscalYearOptions(locale = i18n.global.locale.value || 'en') {
+  return FISCAL_MONTHS.map((m) => {
+    const localizedShort = formatFiscalMonth(m.num, locale, 'short');
     return {
-      id: Number(index + 1),
-      name: month,
-      label: month,
-      fullName: fullMonthName,
-      value: month,
-      title: month,
+      id: m.num,
+      name: m.short,
+      label: m.short,
+      fullName: m.full,
+      value: m.short,
+      title: localizedShort,
     };
   });
 }

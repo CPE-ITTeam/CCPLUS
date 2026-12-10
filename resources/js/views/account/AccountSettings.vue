@@ -13,6 +13,7 @@ import api from '@/services/api.js';
 import { useAuthStore } from '@/stores/useAuthStore.js';
 import { normalizeFiscalStartMonth } from '@/composables/useReportingDates.js';
 import { tableSetup } from '@/config/datasetConfig.js';
+import { buildLocalizedFyMonths } from '@/utils/fiscalMonths.js';
 
 // 3. Components
 import UserSettingsPanel from '@/components/panels/UserSettingsPanel.vue';
@@ -97,16 +98,9 @@ const homePanelSubmitLabel = computed(() =>
     : t('account.save_institution_settings')
 );
 
-const localizedFyMonths = computed(() => {
-  const formatter = new Intl.DateTimeFormat(locale.value || 'en', { month: 'short' });
-  return Array.from({ length: 12 }, (_, idx) => {
-    const formatted = formatter.format(new Date(2024, idx, 1));
-    return {
-      label: formatted.charAt(0).toUpperCase() + formatted.slice(1).replace(/\.$/, ''),
-      value: idx + 1,
-    };
-  });
-});
+const localizedFyMonths = computed(() =>
+  buildLocalizedFyMonths(locale.value),
+);
 
 const languageOptions = computed(() =>
   (availableLocales || ['en', 'de', 'es', 'fi', 'fr', 'hu']).map((code) => ({

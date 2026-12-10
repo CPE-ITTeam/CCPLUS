@@ -2,16 +2,20 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
+
 import { setAppLocale, SUPPORTED_LANGUAGES } from '@/plugins/i18n.js';
 import api from '@/services/api.js';
-import { useValidationRules } from '@/composables/useValidationRules.js';
-import { fyMonths, timeZones } from '@/stores/useCCPlusStore.js';
 import { useAuthStore } from '@/stores/useAuthStore.js';
-import SettingsPanelShell from '@/components/ui/SettingsPanelShell.vue';
-import LockTip from '@/components/ui/LockTip.vue';
-import YmInput from '@/components/ui/YmInput.vue';
-import NumberStepper from '@/components/ui/NumberStepper.vue';
+import { timeZones } from '@/stores/useCCPlusStore.js';
+import { useValidationRules } from '@/composables/useValidationRules.js';
+
 import { formatDurationMinutes } from '@/utils/datasetHelpers.js';
+import { FISCAL_MONTHS, buildLocalizedFyMonths } from '@/utils/fiscalMonths.js';
+
+import LockTip from '@/components/ui/LockTip.vue';
+import NumberStepper from '@/components/ui/NumberStepper.vue';
+import SettingsPanelShell from '@/components/ui/SettingsPanelShell.vue';
+import YmInput from '@/components/ui/YmInput.vue';
 
 
 defineOptions({ name: 'ServerSettingsPanel', inheritAttrs: false });
@@ -41,17 +45,10 @@ const languageOptions = SUPPORTED_LANGUAGES.map((lang) => ({
   value: lang.code,
 }));
 
-const localizedFyMonths = computed(() => {
-  const formatter = new Intl.DateTimeFormat(locale.value || 'en', { month: 'short' });
-  return fyMonths.map((item, idx) => {
-    const val = typeof item === 'object' ? item.value : item;
-    const formatted = formatter.format(new Date(2024, idx, 1));
-    return {
-      label: formatted.charAt(0).toUpperCase() + formatted.slice(1).replace(/\.$/, ''),
-      value: val,
-    };
-  });
-});
+const padValues = FISCAL_MONTHS.map((m) => m.pad);
+const localizedFyMonths = computed(() =>
+  buildLocalizedFyMonths(locale.value, padValues),
+);
 
 const getSettings = async () => {
   try {
