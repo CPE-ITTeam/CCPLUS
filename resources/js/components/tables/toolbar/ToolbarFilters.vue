@@ -142,14 +142,19 @@ const filterColumns = computed(() => {
     }
   });
 
-  const hasPeriodCol =
-    period.length > 0 || (hasCol2Switches.value && (scope.length > 0 || other.length > 0));
+  // When there are no switches in Col 1 and no period filters, spread 3+ scope/other items 1-2-3 across columns
+  if (!hasCol2Switches.value && period.length === 0 && scope.length + other.length >= 3) {
+    return [...scope, ...other].map((entry) => ({
+      key: entry.name,
+      items: [entry],
+    }));
+  }
 
   const cols = [];
   if (scope.length > 0) {
     cols.push({ key: 'scope', items: scope });
   }
-  if (hasPeriodCol) {
+  if (period.length > 0) {
     cols.push({ key: 'period', items: period });
   }
   if (other.length > 0) {
@@ -157,6 +162,7 @@ const filterColumns = computed(() => {
   }
   return cols;
 });
+
 
 // ─── DRY Three-Way Switch Factory ───
 function createThreeWaySwitch(filterKey, states, defaultVal = 'All', onCycle = null) {
@@ -263,56 +269,30 @@ const { state: connectionsSwitchState, cycle: cycleConnectionsSwitch } = createT
 
 <template>
   <v-row v-if="filterColumns.length > 0 || hasCol2Switches" align="start" class="w-100 pt-2 mt-0">
-    <!-- Standalone Switches when no filter columns exist (e.g., Consortia) -->
-    <v-col v-if="filterColumns.length === 0 && hasCol2Switches" cols="12" md="4" class="d-flex flex-column ga-3 pt-1">
+    <!-- Column 1: Pinned Status / Releases / Connections Switches -->
+    <v-col v-if="hasCol2Switches" cols="12" md="4" class="d-flex flex-column ga-3 pt-1">
       <div class="d-flex flex-column align-start ga-2 w-100 col-switch-stack">
         <div class="d-flex flex-wrap align-center ga-x-4 ga-y-1">
           <v-switch v-if="props.filters.status_switch && !isCredentialsStatus" :key="props.filters.status_switch?.value"
- :model-value="statusSwitchState.modelValue" :indeterminate="statusSwitchState.indeterminate"
- :color="statusSwitchState.color" :base-color="statusSwitchState.color" :label="statusSwitchState.label"
- @click.prevent="cycleStatusSwitch" />
+            :model-value="statusSwitchState.modelValue" :indeterminate="statusSwitchState.indeterminate"
+            :color="statusSwitchState.color" :base-color="statusSwitchState.color" :label="statusSwitchState.label"
+            @click.prevent="cycleStatusSwitch" />
 
           <v-switch v-if="props.filters.releases" :key="props.filters.releases?.value"
- :model-value="releaseSwitchState.modelValue" :indeterminate="releaseSwitchState.indeterminate"
- :color="releaseSwitchState.color" :base-color="releaseSwitchState.color" :label="releaseSwitchState.label"
- @click.prevent="cycleReleaseSwitch" />
+            :model-value="releaseSwitchState.modelValue" :indeterminate="releaseSwitchState.indeterminate"
+            :color="releaseSwitchState.color" :base-color="releaseSwitchState.color" :label="releaseSwitchState.label"
+            @click.prevent="cycleReleaseSwitch" />
 
           <v-switch v-if="props.filters.connections_switch" :key="props.filters.connections_switch?.value"
- :model-value="connectionsSwitchState.modelValue" :indeterminate="connectionsSwitchState.indeterminate"
- :color="connectionsSwitchState.color" :base-color="connectionsSwitchState.color"
- :label="connectionsSwitchState.label" @click.prevent="cycleConnectionsSwitch" />
+            :model-value="connectionsSwitchState.modelValue" :indeterminate="connectionsSwitchState.indeterminate"
+            :color="connectionsSwitchState.color" :base-color="connectionsSwitchState.color"
+            :label="connectionsSwitchState.label" @click.prevent="cycleConnectionsSwitch" />
         </div>
       </div>
     </v-col>
 
+    <!-- Column 2+: Filter Dropdown Columns -->
     <v-col v-for="col in filterColumns" :key="col.key" cols="12" md="4" class="d-flex flex-column ga-3 pt-1">
-      <!-- Column 2 Switches (Status / Releases / Connections) -->
-      <div v-if="hasCol2Switches && (col.key === 'period' || filterColumns.length === 1)"
-        class="d-flex flex-column align-start ga-2 w-100 col-switch-stack">
-        <!-- Primary Status / Release / Connections Switches -->
-        <div
-          v-if="(props.filters.status_switch && !isCredentialsStatus) || props.filters.releases || props.filters.connections_switch"
-          class="d-flex flex-column align-start ga-1 w-100">
-          <div class="d-flex flex-wrap align-center ga-x-4 ga-y-1">
-            <v-switch v-if="props.filters.status_switch && !isCredentialsStatus"
- :key="props.filters.status_switch?.value" :model-value="statusSwitchState.modelValue"
- :indeterminate="statusSwitchState.indeterminate" :color="statusSwitchState.color"
- :base-color="statusSwitchState.color" :label="statusSwitchState.label" 
- @click.prevent="cycleStatusSwitch" />
-
-            <v-switch v-if="props.filters.releases" :key="props.filters.releases?.value"
- :model-value="releaseSwitchState.modelValue" :indeterminate="releaseSwitchState.indeterminate"
- :color="releaseSwitchState.color" :base-color="releaseSwitchState.color" :label="releaseSwitchState.label"
- @click.prevent="cycleReleaseSwitch" />
-
-            <v-switch v-if="props.filters.connections_switch" :key="props.filters.connections_switch?.value"
- :model-value="connectionsSwitchState.modelValue" :indeterminate="connectionsSwitchState.indeterminate"
- :color="connectionsSwitchState.color" :base-color="connectionsSwitchState.color"
- :label="connectionsSwitchState.label" @click.prevent="cycleConnectionsSwitch" />
-          </div>
-        </div>
-      </div>
-
       <!-- Column Filter Inputs -->
       <template v-for="entry in col.items" :key="entry.name">
         <!-- Grouped Platform Filter + PlatformScopeSwitch Card -->

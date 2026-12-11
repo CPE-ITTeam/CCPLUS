@@ -269,7 +269,6 @@ const rawTableSetup = {
     sortby: ["dataset"],
   },
 
-
   // ─── /config/tables (TableConfig • key: tableConfig) ───
   tableConfig: {
     urlRoot: "/api/config",
@@ -400,14 +399,15 @@ const rawTableSetup = {
         header: null,
         cols: 6,
       },
+      // ─── TABLE COLUMNS (INLINE EDITABLE + DRAG REORDER) ───
       {
         name: "dataset",
         label: "Dataset",
         shortLabel: "Dataset",
         type: "select",
-        header: null,
+        header: "start",
+        tableOrder: 1,
         editable: false,
-        visible: false,
         options: "fromLoader",
         optVal: "value",
         optTxt: "title",
@@ -434,7 +434,11 @@ const rawTableSetup = {
       "optTxt",
       "groupBy",
     ],
-    sortby: ["dataset"],
+    sortby: [
+      { key: "dataset", order: "asc" },
+      { key: "isFilter", order: "asc" },
+      { key: "tableOrder", order: "asc" },
+    ],
   },
 
   // ─── /consortia (Consortia • key: consortia) ───
@@ -455,6 +459,7 @@ const rawTableSetup = {
         options: "fromLoader",
         addValue: "Active",
         editableBy: ["ServerAdmin"],
+        isFilter: true,
         tableOrder: 1,
       },
       {
@@ -559,7 +564,7 @@ const rawTableSetup = {
         tableOrder: 10,
       },
     ],
-    static: ["status_switch"],
+    static: [],
     bulkOptions: ["Set Active", "Set Inactive", "Delete"],
     sortby: "name",
   },
@@ -1493,6 +1498,7 @@ const rawTableSetup = {
         options: "fromLoader",
         addValue: "Active",
         editableBy: ["ConsoAdmin", "ServerAdmin"],
+        isFilter: true,
         cols: 6,
       },
 
@@ -1882,6 +1888,7 @@ const rawTableSetup = {
         type: "toggle",
         options: "",
         addValue: "Active",
+        isFilter: true,
       },
       {
         name: "is_selected",
@@ -2449,7 +2456,8 @@ const rawTableSetup = {
         },
         editable: false,
         visible: false,
-        tableOrder: 3,
+        searchable: true,
+        tableOrder: 2,
         header: "start",
       },
       {
@@ -2459,9 +2467,8 @@ const rawTableSetup = {
         },
         editable: false,
         visible: false,
-        tableOrder: 11,
+        tableOrder: 6,
       },
-
       // ─── FORM & TABLE FIELDS ───
       {
         name: "status",
@@ -2471,7 +2478,9 @@ const rawTableSetup = {
         type: "toggle",
         options: "fromLoader",
         addValue: "Active",
-        tableOrder: 1,
+        tableOrder: 10,
+        isFilter: true,
+        header: "start",
       },
       {
         name: "name",
@@ -2479,7 +2488,8 @@ const rawTableSetup = {
           return t("fields.user_name");
         },
         cols: 6,
-        tableOrder: 2,
+        tableOrder: 3,
+        editable: false,
       },
       {
         name: "email",
@@ -2497,10 +2507,11 @@ const rawTableSetup = {
         },
         cols: 6,
         header: null,
-        tableOrder: 12,
+        tableOrder: 7,
       },
       {
         name: "fiscalYr",
+        filterType: "multi",
         get label() {
           return t("fields.fiscal_year_start");
         },
@@ -2509,8 +2520,10 @@ const rawTableSetup = {
         optVal: "label",
         optTxt: "label",
         cols: 6,
-        tableOrder: 6,
-        header: "start",
+        tableOrder: 11,
+        header: null,
+        isFilter: true,
+        filterCol: "fiscalYr",
       },
       {
         name: "password",
@@ -2539,7 +2552,7 @@ const rawTableSetup = {
         editable: false,
         visible: ["Edit"],
         cols: 6,
-        tableOrder: 15,
+        tableOrder: 8,
       },
       {
         name: "group_roles",
@@ -2550,7 +2563,7 @@ const rawTableSetup = {
         editable: false,
         visible: ["Edit"],
         cols: 6,
-        tableOrder: 16,
+        tableOrder: 9,
       },
       {
         name: "last_login",
@@ -2560,7 +2573,7 @@ const rawTableSetup = {
         type: "date",
         editable: false,
         visible: ["Edit"],
-        tableOrder: 7,
+        tableOrder: 5,
       },
 
       // ─── FORM SELECTS & TOOLBAR FILTERS ───
@@ -2578,7 +2591,8 @@ const rawTableSetup = {
         filterCol: "inst_id",
         cols: 6,
         header: null,
-        tableOrder: 5,
+        tableOrder: 12,
+        searchable: false,
       },
       {
         name: "uroles",
@@ -2593,7 +2607,8 @@ const rawTableSetup = {
         isFilter: true,
         filterCol: "user_role",
         cols: 6,
-        tableOrder: 8,
+        tableOrder: 1,
+        header: "start",
       },
     ],
 
@@ -2754,9 +2769,21 @@ export function buildConfigRows(mode = "all") {
               !fld.name.includes(".") &&
               !(fld.visible === false && fld.editable === false),
           )
-        : orderedFields;
+        : mode === "tableConfig"
+          ? orderedFields.filter(
+              ({ fld }) =>
+                fld.name !== "id" &&
+                !fld.name.endsWith("_id") &&
+                ![
+                  "password",
+                  "confirm_pass",
+                  "member_ids",
+                  "group_ids",
+                ].includes(fld.name),
+            )
+          : orderedFields;
 
-    visibleConfigFields.forEach(({ fld, idx }) => {
+    visibleConfigFields.forEach(({ fld, idx }, visibleIdx) => {
       const visArr = Array.isArray(fld.visible) ? fld.visible : null;
       const visAdd = visArr ? visArr.includes("Add") : fld.visible !== false;
       const visEdit = visArr ? visArr.includes("Edit") : fld.visible !== false;
@@ -2797,14 +2824,14 @@ export function buildConfigRows(mode = "all") {
         can_edit: import.meta.env.DEV,
         _defaultKeys: defaultKeys,
         dataset: dsKey,
-        order: fld.order ?? idx + 1,
-        tableOrder: fld.tableOrder ?? idx + 1,
+        order: mode === "formConfig" ? visibleIdx + 1 : (fld.order ?? idx + 1),
+        tableOrder:
+          mode === "tableConfig" ? visibleIdx + 1 : (fld.tableOrder ?? idx + 1),
         name: fld.name,
         labelKey: extractedLabelKey,
         shortLabel: fld.shortLabel || "",
         type: formatVal(fld.type),
-        header: formatVal(fld.header),
-        editable: formatVal(fld.editable),
+        header: fld.header === null ? "null" : formatVal(fld.header),
         editableBy: formatVal(fld.editableBy),
         visible: formatVal(fld.visible),
         showOnAdd: visAdd ? "true" : "false",

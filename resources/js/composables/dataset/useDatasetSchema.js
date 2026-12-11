@@ -10,13 +10,6 @@ const ENTITY_FILTER_FIELDS = new Set([
   "platforms",
 ]);
 
-const STATUS_SWITCH_DATASETS = new Set([
-  "consortia",
-  "institutions",
-  "platforms",
-  "credentials",
-]);
-
 export function isActiveFilterOption(opt, fldName) {
   if (!ENTITY_FILTER_FIELDS.has(fldName)) return true;
   if (!opt || typeof opt !== "object") return true;
@@ -191,17 +184,6 @@ export function useDatasetSchema({
     }
 
     const storageKey = `ccplus_schema_filters_${activeKey}`;
-    if (activeKey === "formConfig" || activeKey === "tableConfig") {
-      const currentVals = Object.fromEntries(
-        Object.entries(filterOptions).map(([k, v]) => [
-          k,
-          Array.isArray(v?.value) ? [...v.value] : v?.value,
-        ]),
-      );
-      if (Object.keys(currentVals).length > 0) {
-        sessionStorage.setItem(storageKey, JSON.stringify(currentVals));
-      }
-    }
 
     Object.keys(filterOptions).forEach((key) => {
       delete filterOptions[key];
@@ -212,8 +194,14 @@ export function useDatasetSchema({
       headers.value.push(buildHeaderEntry(fld));
     });
 
-    config.fields.forEach((fld, idx) => {
-      let fiscalYrOptions;
+    [...config.fields]
+      .sort(
+        (a, b) =>
+          Number(a.tableOrder ?? a.order ?? 999) -
+          Number(b.tableOrder ?? b.order ?? 999),
+      )
+      .forEach((fld) => {
+
       if (fld.name === "fiscalYr") {
         fiscalYrOptions = buildFiscalYearOptions();
         fld.optVal = "label";
@@ -221,7 +209,7 @@ export function useDatasetSchema({
       }
 
       if (fld.name === "conso" && !isConsoAdmin) return;
-      config.fields[idx].static = config.static.includes(fld.name);
+      fld.static = config.static.includes(fld.name);
 
       const rawFieldOptions =
         fld.name === "fiscalYr" ? fiscalYrOptions : allOptions[fld.name];
@@ -276,7 +264,6 @@ export function useDatasetSchema({
           items = resolvePresentOptionItems(urlOptions, fld, allItems);
           show = items.length === 0 ? false : fld.isFilter;
         }
-
         filterOptions[fld.name] = {
           name: fld.name,
           label: fld.label,
@@ -285,7 +272,7 @@ export function useDatasetSchema({
           val: fld.optVal,
           txt: fld.optTxt,
           show: isSinglePrimitive ? fld.isFilter : show,
-          col: fld.filterCol,
+          col: fld.filterCol || fld.name,
           truncate: fld.truncate ?? null,
           groupBy: fld.groupBy ?? null,
           value:
@@ -303,7 +290,7 @@ export function useDatasetSchema({
           label: fld.label,
           type: "toggle",
           show: fld.isFilter,
-          col: fld.filterCol,
+          col: fld.filterCol || fld.name,
           truncate: fld.truncate ?? null,
           items: [...sourceOptions],
           value: fld.name === "is_conso" ? "All" : "Inactive",
@@ -317,14 +304,16 @@ export function useDatasetSchema({
             ? allOptions[fld.name].filter((opt) =>
                 isActiveFilterOption(opt, fld.name),
               )
-            : [...fld.options];
+            : Array.isArray(fld.options)
+              ? [...fld.options]
+              : [];
 
         filterOptions[fld.name] = {
           name: fld.name,
           label: fld.label,
           type: fld.type,
           show: true,
-          col: fld.filterCol,
+          col: fld.filterCol || fld.name,
           truncate: fld.truncate ?? null,
           value: fld.type === "text" ? null : [],
           items,
@@ -335,17 +324,18 @@ export function useDatasetSchema({
           label: fld.label,
           type: "ymrange",
           show: true,
-          col: fld.filterCol,
+          col: fld.filterCol || fld.name,
           truncate: null,
           items: [],
           value: { fromYM: "", toYM: "" },
         };
       } else if (Array.isArray(fld.options)) {
+        const targetCol = fld.filterCol || fld.name;
         const items =
           allItems.length > 0
             ? fld.options.filter((opt) =>
                 allItems
-                  .flatMap((itm) => itm[fld.filterCol])
+                  .flatMap((itm) => itm[targetCol])
                   .includes(opt[fld.optVal]),
               )
             : fld.options;
@@ -360,7 +350,7 @@ export function useDatasetSchema({
           val: fld.optVal,
           txt: fld.optTxt,
           show: fld.isFilter,
-          col: fld.filterCol,
+          col: targetCol,
           truncate: fld.truncate ?? null,
           items: [...items],
           value:
@@ -396,8 +386,14 @@ export function useDatasetSchema({
         value: true,
       };
     }
+    const statusField = config.fields.find((f) => f.name === "status");
+    const hasStatusSwitch =
+      activeKey === "credentials" || Boolean(statusField?.isFilter);
 
-    if (STATUS_SWITCH_DATASETS.has(activeKey)) {
+    if (hasStatusSwitch) {
+      if (filterOptions.status) {
+        delete filterOptions.status;
+      }
       if (filterOptions.statuses) {
         filterOptions.statuses.show = false;
       }
@@ -411,6 +407,7 @@ export function useDatasetSchema({
         value: activeKey === "credentials" ? "Enabled" : "Active",
       };
     }
+
 
     if (filterOptions.is_conso) {
       filterOptions.is_conso.show = true;
@@ -477,7 +474,7 @@ export function useDatasetSchema({
       }
     }
     searchFields.value = config.fields
-      .filter((fld) => fld.searchable)
+      .filter((fld) => fld.searchable === true || fld.searchable === "true")
       .map((f) => f.name);
     editableFields.value = config.fields
       .filter((fld) => fld.editable)
@@ -488,29 +485,34 @@ export function useDatasetSchema({
       try {
         const saved = JSON.parse(sessionStorage.getItem(storageKey) || "{}");
         Object.entries(saved).forEach(([k, val]) => {
-          if (!filterOptions[k] || val === undefined) return;
+          if (!filterOptions[k] || val === undefined || val === null) return;
           const wantsArray =
             filterOptions[k].type === "mselect" ||
             filterOptions[k].type === "mtext";
           if (wantsArray) {
-            if (Array.isArray(val)) filterOptions[k].value = val;
-          } else if (!Array.isArray(val)) {
-            filterOptions[k].value = val;
+            filterOptions[k].value = Array.isArray(val) ? val : [val];
+          } else {
+            filterOptions[k].value = Array.isArray(val) ? (val[0] ?? null) : val;
           }
         });
       } catch (_) {}
 
-
-      watch(
-        () =>
-          Object.fromEntries(
-            Object.entries(filterOptions).map(([k, v]) => [k, v?.value]),
-          ),
-        (vals) => {
-          sessionStorage.setItem(storageKey, JSON.stringify(vals));
-        },
-        { deep: true },
-      );
+      if (!filterOptions._schemaWatcherActive) {
+        Object.defineProperty(filterOptions, "_schemaWatcherActive", {
+          value: true,
+          enumerable: false,
+        });
+        watch(
+          () =>
+            Object.fromEntries(
+              Object.entries(filterOptions).map(([k, v]) => [k, v?.value]),
+            ),
+          (vals) => {
+            sessionStorage.setItem(storageKey, JSON.stringify(vals));
+          },
+          { deep: true },
+        );
+      }
     }
   }
 

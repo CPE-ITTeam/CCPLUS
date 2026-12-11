@@ -78,6 +78,9 @@ export function useDatasetFilters({
     const shouldServerRefresh =
       filt.refresh || dsKey === "jobs" || dsKey === "harvests";
     if (filt.key === "reset") {
+      if (dsKey === "formConfig" || dsKey === "tableConfig") {
+        sessionStorage.removeItem(`ccplus_schema_filters_${dsKey}`);
+      }
       selectedRows.value = [];
       for (const key of Object.keys(filterOptions)) {
         const f = filterOptions[key];
@@ -301,8 +304,17 @@ export function useDatasetFilters({
     }
 
     if (filter.type === "toggle") {
-      return filter.value === "Active" ? true : Boolean(item[filter.col]);
+      if (!filter.value || filter.value === "All") return true;
+      const rawVal = item[filter.col];
+      if (filter.value === "Active") {
+        return rawVal === "Active" || rawVal === true || rawVal === 1 || rawVal === "1";
+      }
+      if (filter.value === "Inactive") {
+        return rawVal === "Inactive" || rawVal === false || rawVal === 0 || rawVal === "0" || !rawVal;
+      }
+      return String(rawVal) === String(filter.value);
     }
+
 
     if (filter.type === "mselect" || filter.type === "mtext") {
       const targets = Array.isArray(filter.value)

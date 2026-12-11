@@ -130,8 +130,11 @@ function handleImported(data) {
     </v-row>
 
     <ToolbarFilterSection :filter-options="filter_options" :is-harvest-dataset="isHarvestDataset"
-      :any-filter-set="anyFilterSet" :show-refresh-button="false" @setFilter="handleFilter" @clearAll="clearAllFilters"
+      :any-filter-set="anyFilterSet || props.selectedRows?.length > 0 || Boolean(search)"
+      :show-refresh-button="false" @setFilter="handleFilter"
+      @clearAll="clearAllFilters(); $emit('update:search', '')"
       @refreshRecords="$emit('refreshRecords')" />
+
     <v-expand-transition>
       <div v-if="hasTier2Content">
         <v-divider class="my-3" />

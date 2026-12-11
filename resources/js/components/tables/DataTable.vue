@@ -104,10 +104,13 @@ const filteredItems = computed(() => {
   } else if (searchTerm) {
     list = list.filter((item) =>
       props.searchFields.some((field) => {
-        const value = item[field];
+        const value = field.includes('.')
+          ? field.split('.').reduce((obj, part) => obj?.[part], item)
+          : item[field];
         return typeof value === 'string' && value.toLowerCase().includes(searchTerm);
       })
     );
+
   }
 
   return sortDatasetItems(list, tableSetup[props.dataset]?.sortby);
@@ -135,6 +138,13 @@ function isConfigDefault(item, key) {
     Array.isArray(item?._defaultKeys) &&
     item._defaultKeys.includes(key)
   );
+}
+
+function canToggleFilter(item) {
+  if (!item) return false;
+  if (item.isFilter === 'true' || item.isFilter === true) return true;
+  if (item.name?.includes('.')) return false;
+  return ['toggle', 'ymrange', 'select', 'mselect'].includes(item.type);
 }
 
 
@@ -513,6 +523,7 @@ function closeErrorDialog() {
       <template v-for="header in booleanHeaders" :key="header.key" #[`item.${header.key}`]="{ item, value }">
         <div v-if="isSchemaConfig" class="d-inline-flex align-center justify-center">
           <v-switch :model-value="value === 'true' || value === true || value === 'Add' || value === 'Edit'"
+            :disabled="header.key === 'isFilter' && !canToggleFilter(item)"
             color="primary" density="compact" hide-details @update:modelValue="toggleInlineBoolean(item, header.key)" />
         </div>
         <template v-else>

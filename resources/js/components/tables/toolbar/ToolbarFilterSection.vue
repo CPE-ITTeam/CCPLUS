@@ -1,40 +1,4 @@
 <!-- components/tables/toolbar/ToolbarFilterSection.vue -->
-<template>
-  <div v-if="filterOptions && filterOptions.length > 0" class="w-100">
-    <!-- Row 1: FILTER Heading + Clear All / Refresh Actions -->
-    <div class="d-flex flex-wrap align-center ga-3 mb-1" style="min-height: 28px;">
-      <span class="text-caption text-uppercase font-weight-bold tracking-wider text-medium-emphasis">
-        {{ $t('tables.filter', visibleFilterCount) }}
-      </span>
-
-      <v-chip
-        v-if="anyFilterSet"
-        size="small"
-        color="error"
-        variant="tonal"
-        prepend-icon="mdi-close-circle-outline"
-        class="cursor-pointer font-weight-medium"
-        @click="$emit('clearAll')"
-      >
-        {{ $t('tables.clear_all') }}
-      </v-chip>
-
-      <v-btn
-        v-if="showRefreshButton"
-        size="small"
-        variant="tonal"
-        prepend-icon="mdi-refresh"
-        class="ms-2"
-        @click="$emit('refreshRecords')"
-      >
-        {{ $t('tables.refresh_records') }}
-      </v-btn>
-    </div>
-
-    <!-- 3-Column Filter & Switch Grid -->
-    <ToolbarFilters :filters="mergedVisibleFilters" @setFilter="$emit('setFilter', $event)" />
-  </div>
-</template>
 
 <script setup>
 import { computed } from 'vue';
@@ -102,3 +66,40 @@ const visibleFilterCount = computed(() =>
   ).length
 );
 </script>
+
+<template>
+  <div v-if="filterOptions && filterOptions.length > 0" class="w-100">
+    <!-- Row 1: FILTER Heading + Clear All / Refresh Actions -->
+    <div class="d-flex flex-wrap align-center ga-3 mb-1" style="min-height: 28px;">
+      <span class="text-caption text-uppercase font-weight-bold tracking-wider text-medium-emphasis">
+        {{ $t('tables.filter', visibleFilterCount) }}
+      </span>
+
+      <v-chip
+        v-if="anyFilterSet"
+        size="small"
+        color="error"
+        variant="tonal"
+        prepend-icon="mdi-close-circle-outline"
+        class="cursor-pointer font-weight-medium"
+        @click="$emit('clearAll')"
+      >
+        {{ $t('tables.clear_all') }}
+      </v-chip>
+
+      <v-btn
+        v-if="showRefreshButton"
+        size="small"
+        variant="tonal"
+        prepend-icon="mdi-refresh"
+        class="ms-2"
+        @click="$emit('refreshRecords')"
+      >
+        {{ $t('tables.refresh_records') }}
+      </v-btn>
+    </div>
+
+    <!-- 3-Column Filter & Switch Grid -->
+    <ToolbarFilters :filters="mergedVisibleFilters" @setFilter="$emit('setFilter', $event)" />
+  </div>
+</template>
