@@ -84,6 +84,7 @@ Route::middleware('ccplusAuth')->group(function () {
         Route::post('/bulk', 'bulk')->name('bulk');
         Route::get('/get', 'audit')->name('index');
         Route::post('/getItems', 'auditItems')->name('items');
+        Route::patch('/{credential}', 'setvalidated')->name('updateDirect');
         Route::patch('/update/{credential}', 'setvalidated')->name('update');
     });
 
