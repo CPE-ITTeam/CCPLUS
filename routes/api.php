@@ -80,6 +80,7 @@ Route::middleware('ccplusAuth')->group(function () {
 
     // Prefixed route groups
     Route::controller(CredentialController::class)->prefix('audit')->name('audit.')->group(function () {
+        Route::get('/', 'audit')->name('root');
         Route::post('/bulk', 'bulk')->name('bulk');
         Route::get('/get', 'audit')->name('index');
         Route::post('/getItems', 'auditItems')->name('items');

@@ -436,7 +436,6 @@ const rawTableSetup = {
     ],
     sortby: [
       { key: "dataset", order: "asc" },
-      { key: "isFilter", order: "asc" },
       { key: "tableOrder", order: "asc" },
     ],
   },
@@ -447,7 +446,6 @@ const rawTableSetup = {
     get title() {
       return t("datasets.consortia.title");
     },
-    dataset: "consortia",
     required: ["name", "ccp_key", "email", "admin_pass", "admin_confirm_pass"],
     fields: [
       {
@@ -460,6 +458,7 @@ const rawTableSetup = {
         addValue: "Active",
         editableBy: ["ServerAdmin"],
         isFilter: true,
+        order: 1,
         tableOrder: 1,
       },
       {
@@ -467,6 +466,7 @@ const rawTableSetup = {
         get label() {
           return t("fields.consortium_name");
         },
+        order: 2,
         cols: 7,
         tableOrder: 2,
       },
@@ -475,18 +475,20 @@ const rawTableSetup = {
         get label() {
           return t("fields.database_key");
         },
-        cols: 5,
         editable: ["Add"],
-        tableOrder: 3,
         header: null,
+        order: 3,
+        cols: 5,
+        tableOrder: 8,
       },
       {
         name: "admin_name",
         get label() {
           return t("fields.admin_contact");
         },
+        order: 4,
         cols: 6,
-        tableOrder: 4,
+        tableOrder: 3,
       },
       {
         name: "email",
@@ -494,8 +496,9 @@ const rawTableSetup = {
           return t("fields.consortium_email");
         },
         type: "email",
+        order: 5,
         cols: 6,
-        tableOrder: 5,
+        tableOrder: 4,
       },
       {
         name: "fiscalYr",
@@ -506,8 +509,9 @@ const rawTableSetup = {
         options: "fromLoader",
         optVal: "label",
         optTxt: "label",
+        order: 6,
         cols: 4,
-        tableOrder: 6,
+        tableOrder: 5,
       },
       {
         name: "language",
@@ -521,9 +525,10 @@ const rawTableSetup = {
         })),
         optVal: "id",
         optTxt: "name",
-        cols: 4,
-        tableOrder: 7,
         header: "center",
+        order: 7,
+        cols: 4,
+        tableOrder: 6,
       },
       {
         name: "theme",
@@ -540,8 +545,9 @@ const rawTableSetup = {
         optVal: "id",
         optTxt: "name",
         addValue: "light",
+        order: 8,
         cols: 4,
-        tableOrder: 8,
+        tableOrder: 7,
       },
       {
         name: "admin_pass",
@@ -550,6 +556,7 @@ const rawTableSetup = {
         },
         type: "password",
         visible: ["Add"],
+        order: 9,
         cols: 6,
         tableOrder: 9,
       },
@@ -560,6 +567,7 @@ const rawTableSetup = {
         },
         type: "passconf",
         visible: ["Add"],
+        order: 10,
         cols: 6,
         tableOrder: 10,
       },
@@ -581,6 +589,7 @@ const rawTableSetup = {
           return t("fields.platform");
         },
         editable: false,
+        truncate: 55,
       },
       {
         name: "plat_id",
@@ -589,6 +598,7 @@ const rawTableSetup = {
         },
         type: "number",
         editable: false,
+        header: null,
       },
       {
         name: "plat_valid",
@@ -617,6 +627,7 @@ const rawTableSetup = {
           return t("fields.institution");
         },
         editable: false,
+        truncate: 55,
       },
       {
         name: "inst_id",
@@ -625,6 +636,7 @@ const rawTableSetup = {
         },
         type: "number",
         editable: false,
+        header: null,
       },
       {
         name: "inst_valid",
@@ -822,6 +834,7 @@ const rawTableSetup = {
         type: "toggle",
         options: "",
         addValue: "Enabled",
+        tableOrder: 1,
       },
       {
         name: "institution",
@@ -829,20 +842,14 @@ const rawTableSetup = {
           return t("fields.institution");
         },
         editable: false,
-      },
-      {
-        name: "inst_id",
-        get label() {
-          return t("fields.institution_id");
-        },
-        type: "number",
-        editable: false,
+        tableOrder: 2,
       },
       {
         name: "local_id",
         get label() {
           return t("fields.local_id");
         },
+        tableOrder: 3,
       },
       {
         name: "platform",
@@ -850,43 +857,31 @@ const rawTableSetup = {
           return t("fields.platform");
         },
         editable: false,
-      },
-      {
-        name: "prov_id",
-        get label() {
-          return t("fields.platform_id");
-        },
-        type: "number",
-        editable: false,
-      },
-      {
-        name: "legacy_prov_id",
-        get label() {
-          return t("fields.legacy_platform_id", "Legacy Platform ID");
-        },
-        type: "number",
-        editable: false,
-        visible: false,
+        tableOrder: 4,
       },
       {
         name: "PR",
         label: "PR",
         type: "toggle",
+        tableOrder: 5,
       },
       {
         name: "DR",
         label: "DR",
         type: "toggle",
+        tableOrder: 6,
       },
       {
         name: "TR",
         label: "TR",
         type: "toggle",
+        tableOrder: 7,
       },
       {
         name: "IR",
         label: "IR",
         type: "toggle",
+        tableOrder: 8,
       },
       {
         name: "customer_id",
@@ -894,6 +889,7 @@ const rawTableSetup = {
           return t("fields.customer_id");
         },
         shortLabel: "Cust ID",
+        tableOrder: 9,
       },
       {
         name: "requestor_id",
@@ -901,6 +897,7 @@ const rawTableSetup = {
           return t("fields.requestor_id");
         },
         shortLabel: "Req ID",
+        tableOrder: 10,
       },
       {
         name: "api_key",
@@ -908,6 +905,7 @@ const rawTableSetup = {
           return t("fields.api_key");
         },
         shortLabel: "API Key",
+        tableOrder: 11,
       },
       {
         name: "error",
@@ -915,7 +913,9 @@ const rawTableSetup = {
           return t("fields.last_harvest");
         },
         editable: false,
+        tableOrder: 12,
       },
+
       // ─── TOOLBAR FILTERS ───
       {
         name: "is_conso",
@@ -924,8 +924,10 @@ const rawTableSetup = {
         },
         type: "toggle",
         options: "",
+        header: null,
         isFilter: true,
         filterCol: "is_conso",
+        tableOrder: 13,
       },
       {
         name: "platforms",
@@ -938,6 +940,7 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "prov_id",
+        tableOrder: 14,
       },
       {
         name: "institutions",
@@ -950,6 +953,7 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "inst_id",
+        tableOrder: 15,
       },
       {
         name: "groups",
@@ -963,6 +967,40 @@ const rawTableSetup = {
         groupBy: "type_name",
         isFilter: true,
         filterCol: "group_ids",
+        tableOrder: 16,
+      },
+
+      // ─── HIDDEN FORM / EXPORT IDS ───
+      {
+        name: "inst_id",
+        get label() {
+          return t("fields.institution_id");
+        },
+        type: "number",
+        editable: false,
+        header: null,
+        tableOrder: 17,
+      },
+      {
+        name: "prov_id",
+        get label() {
+          return t("fields.platform_id");
+        },
+        type: "number",
+        editable: false,
+        header: null,
+        tableOrder: 18,
+      },
+      {
+        name: "legacy_prov_id",
+        get label() {
+          return t("fields.legacy_platform_id", "Legacy Platform ID");
+        },
+        type: "number",
+        editable: false,
+        visible: false,
+        header: null,
+        tableOrder: 19,
       },
     ],
     required: [
@@ -1375,13 +1413,13 @@ const rawTableSetup = {
   },
 
   // ─── /institutions/groups (InstitutionGroupsTable • key: groups) ───
-  // ─── /institutions/groups (InstitutionGroupsTable • key: groups) ───
   groups: {
     urlRoot: "/api/groups",
     get title() {
       return t("datasets.groups.title");
     },
     fields: [
+      // ─── TABLE-ONLY COLUMNS ───
       {
         name: "id",
         get label() {
@@ -1390,13 +1428,28 @@ const rawTableSetup = {
         type: "number",
         editable: false,
         visible: false,
+        tableOrder: 6,
       },
+      {
+        name: "type_string",
+        get label() {
+          return t("fields.inst_type_restriction");
+        },
+        editable: false,
+        visible: false,
+        header: "start",
+        tableOrder: 2,
+      },
+
+      // ─── FORM & TABLE FIELDS ───
       {
         name: "name",
         get label() {
           return t("fields.group");
         },
+        order: 1,
         cols: 8,
+        tableOrder: 1,
       },
       {
         name: "count",
@@ -1406,9 +1459,10 @@ const rawTableSetup = {
         type: "chip",
         icon: "mdi-domain",
         visible: ["Edit"],
+        order: 2,
         cols: 3,
+        tableOrder: 3,
       },
-
       {
         name: "institutions",
         get label() {
@@ -1419,7 +1473,9 @@ const rawTableSetup = {
         optVal: "id",
         optTxt: "name",
         breakBefore: true,
+        order: 3,
         cols: 12,
+        tableOrder: 4,
       },
       {
         name: "types",
@@ -1433,40 +1489,16 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "type_id",
+        header: null,
         breakBefore: true,
+        order: 4,
         cols: 12,
-      },
-      {
-        name: "member_ids",
-        get label() {
-          return t("fields.members");
-        },
-        type: "array",
-        editable: false,
-        visible: false,
-      },
-      {
-        name: "type_string",
-        get label() {
-          return t("fields.inst_type_restriction");
-        },
-        editable: false,
-        visible: false,
-      },
-      {
-        name: "type_id",
-        get label() {
-          return t("fields.type_id");
-        },
-        type: "number",
-        addValue: 1,
-        editable: false,
-        visible: false,
+        tableOrder: 5,
       },
     ],
 
     required: ["name", "institutions"],
-    static: ["id", "type_id", "type_string", "member_ids"],
+    static: ["id"],
     bulkOptions: ["Set Active", "Set Inactive", "Delete"],
     exportFields: ["id", "name", "type_id", "member_ids"],
     sortby: "name",
@@ -1479,7 +1511,7 @@ const rawTableSetup = {
       return t("datasets.institutions.title");
     },
     fields: [
-      // Row 1: Toggles
+      // ─── TABLE-ONLY COLUMNS ───
       {
         name: "id",
         get label() {
@@ -1488,7 +1520,10 @@ const rawTableSetup = {
         type: "number",
         editable: false,
         visible: false,
+        tableOrder: 8,
       },
+
+      // ─── FORM & TABLE FIELDS ───
       {
         name: "status",
         get label() {
@@ -1499,27 +1534,29 @@ const rawTableSetup = {
         addValue: "Active",
         editableBy: ["ConsoAdmin", "ServerAdmin"],
         isFilter: true,
+        order: 1,
         cols: 6,
+        tableOrder: 1,
       },
-
-      // Row 2: Name & Local ID
       {
         name: "name",
         get label() {
           return t("fields.institution");
         },
+        order: 2,
         cols: 8,
+        tableOrder: 2,
       },
       {
         name: "local_id",
         get label() {
           return t("fields.local_id");
         },
-        cols: 4,
         header: null,
+        order: 3,
+        cols: 4,
+        tableOrder: 5,
       },
-
-      // Row 3: Type & FTE
       {
         name: "type",
         filterType: "multi",
@@ -1533,8 +1570,10 @@ const rawTableSetup = {
         editableBy: ["ConsoAdmin", "ServerAdmin"],
         isFilter: true,
         filterCol: "type_id",
-        cols: 8,
         header: "center",
+        order: 4,
+        cols: 8,
+        tableOrder: 3,
       },
       {
         name: "fte",
@@ -1542,40 +1581,16 @@ const rawTableSetup = {
           return t("fields.fte");
         },
         type: "number",
-        cols: 4,
         header: null,
-      },
-      {
-        name: "type_id",
-        get label() {
-          return t("fields.type_id");
-        },
-        type: "number",
-        editable: false,
-        visible: false,
-      },
-
-      // Row 4: Groups
-      {
-        name: "group_string",
-        get label() {
-          return t("fields.groups");
-        },
-        editable: false,
-        visible: false,
-      },
-      {
-        name: "group_ids",
-        get label() {
-          return t("fields.group_assignments");
-        },
-        type: "array",
-        editable: false,
-        visible: false,
+        order: 5,
+        cols: 4,
+        tableOrder: 6,
       },
       {
         name: "groups",
-        label: "Groups",
+        get label() {
+          return t("fields.groups");
+        },
         type: "mselect",
         options: "fromLoader",
         optVal: "id",
@@ -1586,16 +1601,18 @@ const rawTableSetup = {
         isFilter: true,
         filterCol: "group_ids",
         header: "start",
+        order: 6,
+        tableOrder: 4,
       },
-
-      // Row 5: Notes
       {
         name: "notes",
         get label() {
           return t("fields.notes");
         },
         type: "textarea",
+        order: 7,
         cols: 12,
+        tableOrder: 7,
       },
     ],
 
@@ -1618,8 +1635,7 @@ const rawTableSetup = {
       "fte",
       "notes",
     ],
-
-    sortby: ["type", "group_string", "name"],
+    sortby: ["type", "groups", "name"],
   },
 
   // ─── /institutions/types (InstitutionsTypesTable • key: types) ───
@@ -1863,24 +1879,6 @@ const rawTableSetup = {
     fields: [
       // ─── TABLE COLUMNS ───
       {
-        name: "id",
-        get label() {
-          return t("fields.id");
-        },
-        type: "number",
-        editable: false,
-        visible: false,
-      },
-      {
-        name: "legacy_id",
-        get label() {
-          return t("fields.legacy_id");
-        },
-        type: "number",
-        editable: false,
-        visible: false,
-      },
-      {
         name: "status",
         get label() {
           return t("fields.status");
@@ -1889,6 +1887,7 @@ const rawTableSetup = {
         options: "",
         addValue: "Active",
         isFilter: true,
+        tableOrder: 1,
       },
       {
         name: "is_selected",
@@ -1897,6 +1896,7 @@ const rawTableSetup = {
         },
         type: "toggle",
         options: "",
+        tableOrder: 2,
       },
       {
         name: "name",
@@ -1904,6 +1904,7 @@ const rawTableSetup = {
           return t("fields.platform_name");
         },
         cols: 8,
+        tableOrder: 3,
       },
       {
         name: "abbrev",
@@ -1911,12 +1912,14 @@ const rawTableSetup = {
           return t("fields.abbreviation");
         },
         cols: 4,
+        tableOrder: 4,
       },
       {
         name: "cur_release",
         get label() {
           return t("fields.release");
         },
+        tableOrder: 5,
       },
       {
         name: "data_host",
@@ -1924,8 +1927,8 @@ const rawTableSetup = {
           return t("fields.data_host");
         },
         truncate: 20,
+        tableOrder: 6,
       },
-
       {
         name: "day_of_month",
         get label() {
@@ -1933,6 +1936,7 @@ const rawTableSetup = {
         },
         type: "number",
         addValue: 15,
+        tableOrder: 7,
       },
       {
         name: "instance_count",
@@ -1940,6 +1944,7 @@ const rawTableSetup = {
           return t("fields.connected_instances");
         },
         editable: false,
+        tableOrder: 8,
       },
       {
         name: "updated",
@@ -1948,6 +1953,7 @@ const rawTableSetup = {
         },
         type: "date",
         editable: false,
+        tableOrder: 9,
       },
       {
         name: "reg_releases",
@@ -1955,6 +1961,7 @@ const rawTableSetup = {
           return t("fields.counter_releases");
         },
         type: "array",
+        tableOrder: 10,
       },
       {
         name: "connector_state",
@@ -1962,6 +1969,7 @@ const rawTableSetup = {
           return t("fields.connection_fields");
         },
         type: "array",
+        tableOrder: 11,
       },
       {
         name: "report_state",
@@ -1969,18 +1977,21 @@ const rawTableSetup = {
           return t("fields.supported_reports");
         },
         type: "array",
+        tableOrder: 12,
       },
       {
         name: "service_url",
         get label() {
           return t("fields.service_url");
         },
+        tableOrder: 13,
       },
       {
         name: "platform_parm",
         get label() {
           return t("fields.platform_parameter");
         },
+        tableOrder: 14,
       },
       {
         name: "content_provider",
@@ -1988,12 +1999,14 @@ const rawTableSetup = {
           return t("fields.content_provider");
         },
         cols: 6,
+        tableOrder: 15,
       },
       {
         name: "registry_id",
         get label() {
           return t("fields.registry_id");
         },
+        tableOrder: 16,
       },
       {
         name: "refreshable",
@@ -2002,24 +2015,28 @@ const rawTableSetup = {
         },
         type: "toggle",
         addValue: "Inactive",
+        tableOrder: 17,
       },
       {
         name: "customer_id",
         get label() {
           return t("fields.customer_id");
         },
+        tableOrder: 18,
       },
       {
         name: "requestor_id",
         get label() {
           return t("fields.requestor_id");
         },
+        tableOrder: 19,
       },
       {
         name: "api_key",
         get label() {
           return t("fields.api_key");
         },
+        tableOrder: 20,
       },
       {
         name: "refresh_result",
@@ -2027,27 +2044,7 @@ const rawTableSetup = {
           return t("fields.refresh_result");
         },
         editable: false,
-      },
-      {
-        name: "refresh_text",
-        get label() {
-          return t("fields.refresh_result_tooltip");
-        },
-        editable: false,
-      },
-      {
-        name: "refresh_icon",
-        get label() {
-          return t("fields.refresh_result_icon");
-        },
-        editable: false,
-      },
-      {
-        name: "refresh_color",
-        get label() {
-          return t("fields.refresh_result_color");
-        },
-        editable: false,
+        tableOrder: 21,
       },
 
       // ─── TOOLBAR FILTERS ───
@@ -2058,8 +2055,10 @@ const rawTableSetup = {
         },
         type: "toggle",
         options: "",
+        header: null,
         isFilter: true,
         filterCol: "is_conso",
+        tableOrder: 22,
       },
       {
         name: "releases",
@@ -2070,6 +2069,7 @@ const rawTableSetup = {
         options: "fromLoader",
         isFilter: true,
         filterCol: "reg_releases",
+        tableOrder: 23,
       },
       {
         name: "results",
@@ -2082,16 +2082,59 @@ const rawTableSetup = {
         optTxt: "value",
         isFilter: true,
         filterCol: "refresh_result",
+        tableOrder: 24,
+      },
+
+      // ─── HIDDEN METADATA & IDS ───
+      {
+        name: "refresh_text",
+        get label() {
+          return t("fields.refresh_result_tooltip");
+        },
+        editable: false,
+        visible: false,
+        header: null,
+        tableOrder: 25,
       },
       {
-        name: "statuses",
+        name: "refresh_icon",
         get label() {
-          return t("fields.filter_status");
+          return t("fields.refresh_result_icon");
         },
-        type: "mselect",
-        options: "fromLoader",
-        isFilter: true,
-        filterCol: "status",
+        editable: false,
+        visible: false,
+        header: null,
+        tableOrder: 26,
+      },
+      {
+        name: "refresh_color",
+        get label() {
+          return t("fields.refresh_result_color");
+        },
+        editable: false,
+        visible: false,
+        header: null,
+        tableOrder: 27,
+      },
+      {
+        name: "id",
+        get label() {
+          return t("fields.id");
+        },
+        type: "number",
+        editable: false,
+        visible: false,
+        tableOrder: 28,
+      },
+      {
+        name: "legacy_id",
+        get label() {
+          return t("fields.legacy_id");
+        },
+        type: "number",
+        editable: false,
+        visible: false,
+        tableOrder: 29,
       },
     ],
     required: [
@@ -2258,6 +2301,7 @@ const rawTableSetup = {
           return t("fields.username");
         },
         editable: false,
+        tableOrder: 1,
       },
       {
         name: "email",
@@ -2265,6 +2309,7 @@ const rawTableSetup = {
           return t("fields.email_address");
         },
         editable: false,
+        tableOrder: 2,
       },
       {
         name: "role_string",
@@ -2272,6 +2317,7 @@ const rawTableSetup = {
           return t("fields.role");
         },
         editable: false,
+        tableOrder: 3,
       },
       {
         name: "scope",
@@ -2279,89 +2325,7 @@ const rawTableSetup = {
           return t("fields.scope");
         },
         editable: false,
-      },
-
-      // ─── HIDDEN IDS ───
-      {
-        name: "role_id",
-        label: "role_id",
-        type: "number",
-        editable: false,
-        visible: false,
-      },
-      {
-        name: "user_id",
-        label: "user_id",
-        type: "number",
-        editable: false,
-        visible: false,
-      },
-      {
-        name: "inst_id",
-        label: "inst_id",
-        type: "number",
-        editable: false,
-        visible: false,
-      },
-      {
-        name: "group_id",
-        label: "group_id",
-        type: "number",
-        editable: false,
-        visible: false,
-      },
-
-      // ─── FORM FIELDS ───
-      {
-        name: "user",
-        get label() {
-          return t("fields.user");
-        },
-        type: "select",
-        options: "fromLoader",
-        optVal: "id",
-        optTxt: "name",
-        cols: 6,
-      },
-      {
-        name: "user_role",
-        get label() {
-          return t("fields.role");
-        },
-        type: "select",
-        options: "fromLoader",
-        cols: 6,
-      },
-      {
-        name: "conso",
-        get label() {
-          return t("fields.entire_consortium");
-        },
-        type: "toggle",
-        options: ["Inactive", "Active"],
-        addValue: "Inactive",
-      },
-      {
-        name: "institution",
-        get label() {
-          return t("fields.institution");
-        },
-        type: "select",
-        options: "fromLoader",
-        optVal: "id",
-        optTxt: "name",
-        cols: 6,
-      },
-      {
-        name: "group",
-        get label() {
-          return t("fields.group");
-        },
-        type: "select",
-        options: "fromLoader",
-        optVal: "id",
-        optTxt: "name",
-        cols: 6,
+        tableOrder: 4,
       },
 
       // ─── TOOLBAR FILTERS ───
@@ -2376,6 +2340,7 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "user_id",
+        tableOrder: 5,
       },
       {
         name: "roles",
@@ -2386,6 +2351,7 @@ const rawTableSetup = {
         options: "fromLoader",
         isFilter: true,
         filterCol: "role_string",
+        tableOrder: 6,
       },
       {
         name: "institutions",
@@ -2398,6 +2364,7 @@ const rawTableSetup = {
         optTxt: "name",
         isFilter: true,
         filterCol: "inst_id",
+        tableOrder: 7,
       },
       {
         name: "groups",
@@ -2411,10 +2378,74 @@ const rawTableSetup = {
         groupBy: "type_name",
         isFilter: true,
         filterCol: "group_id",
+        tableOrder: 8,
+      },
+
+      // ─── FORM FIELDS ───
+      {
+        name: "user",
+        get label() {
+          return t("fields.user");
+        },
+        type: "select",
+        options: "fromLoader",
+        optVal: "id",
+        optTxt: "name",
+        header: null,
+        cols: 6,
+        tableOrder: 9,
+      },
+      {
+        name: "user_role",
+        get label() {
+          return t("fields.role");
+        },
+        type: "select",
+        options: "fromLoader",
+        header: null,
+        cols: 6,
+        tableOrder: 10,
+      },
+      {
+        name: "conso",
+        get label() {
+          return t("fields.entire_consortium");
+        },
+        type: "toggle",
+        options: ["Inactive", "Active"],
+        addValue: "Inactive",
+        header: null,
+        tableOrder: 11,
+      },
+      {
+        name: "institution",
+        get label() {
+          return t("fields.institution");
+        },
+        type: "select",
+        options: "fromLoader",
+        optVal: "id",
+        optTxt: "name",
+        header: null,
+        cols: 6,
+        tableOrder: 12,
+      },
+      {
+        name: "group",
+        get label() {
+          return t("fields.group");
+        },
+        type: "select",
+        options: "fromLoader",
+        optVal: "id",
+        optTxt: "name",
+        header: null,
+        cols: 6,
+        tableOrder: 13,
       },
     ],
     required: ["user_role", "user", "conso", "institution", "group"],
-    static: ["user_id", "role_id", "inst_id", "group_id"],
+    static: [],
     bulkOptions: ["Delete"],
     exportFields: [],
     sortby: "email",
@@ -2427,7 +2458,7 @@ const rawTableSetup = {
       return t("datasets.users.title");
     },
     fields: [
-      // ─── TABLE-ONLY & METADATA COLUMNS ───
+      // ─── TABLE-ONLY COLUMNS ───
       {
         name: "id",
         get label() {
@@ -2436,18 +2467,7 @@ const rawTableSetup = {
         type: "number",
         editable: false,
         visible: false,
-        tableOrder: 10,
-      },
-      {
-        name: "inst_id",
-        get label() {
-          return t("fields.institution_id");
-        },
-        type: "number",
-        editable: false,
-        visible: false,
-        tableOrder: 9,
-        header: null,
+        tableOrder: 14,
       },
       {
         name: "institution.name",
@@ -2457,18 +2477,10 @@ const rawTableSetup = {
         editable: false,
         visible: false,
         searchable: true,
-        tableOrder: 2,
         header: "start",
+        tableOrder: 2,
       },
-      {
-        name: "user_role",
-        get label() {
-          return t("fields.role");
-        },
-        editable: false,
-        visible: false,
-        tableOrder: 6,
-      },
+
       // ─── FORM & TABLE FIELDS ───
       {
         name: "status",
@@ -2478,9 +2490,9 @@ const rawTableSetup = {
         type: "toggle",
         options: "fromLoader",
         addValue: "Active",
-        tableOrder: 10,
-        isFilter: true,
         header: "start",
+        isFilter: true,
+        tableOrder: 1,
       },
       {
         name: "name",
@@ -2488,8 +2500,8 @@ const rawTableSetup = {
           return t("fields.user_name");
         },
         cols: 6,
-        tableOrder: 3,
         editable: false,
+        tableOrder: 4,
       },
       {
         name: "email",
@@ -2498,7 +2510,7 @@ const rawTableSetup = {
         },
         type: "email",
         cols: 6,
-        tableOrder: 4,
+        tableOrder: 5,
       },
       {
         name: "phone",
@@ -2507,7 +2519,7 @@ const rawTableSetup = {
         },
         cols: 6,
         header: null,
-        tableOrder: 7,
+        tableOrder: 9,
       },
       {
         name: "fiscalYr",
@@ -2520,10 +2532,10 @@ const rawTableSetup = {
         optVal: "label",
         optTxt: "label",
         cols: 6,
-        tableOrder: 11,
         header: null,
         isFilter: true,
         filterCol: "fiscalYr",
+        tableOrder: 7,
       },
       {
         name: "password",
@@ -2532,7 +2544,7 @@ const rawTableSetup = {
         },
         type: "password",
         cols: 6,
-        tableOrder: 13,
+        tableOrder: 12,
       },
       {
         name: "confirm_pass",
@@ -2541,7 +2553,7 @@ const rawTableSetup = {
         },
         type: "passconf",
         cols: 6,
-        tableOrder: 14,
+        tableOrder: 13,
       },
       {
         name: "inst_roles",
@@ -2552,7 +2564,7 @@ const rawTableSetup = {
         editable: false,
         visible: ["Edit"],
         cols: 6,
-        tableOrder: 8,
+        tableOrder: 10,
       },
       {
         name: "group_roles",
@@ -2563,7 +2575,7 @@ const rawTableSetup = {
         editable: false,
         visible: ["Edit"],
         cols: 6,
-        tableOrder: 9,
+        tableOrder: 11,
       },
       {
         name: "last_login",
@@ -2573,7 +2585,8 @@ const rawTableSetup = {
         type: "date",
         editable: false,
         visible: ["Edit"],
-        tableOrder: 5,
+        tableOrder: 6,
+        searchable: false,
       },
 
       // ─── FORM SELECTS & TOOLBAR FILTERS ───
@@ -2591,8 +2604,8 @@ const rawTableSetup = {
         filterCol: "inst_id",
         cols: 6,
         header: null,
-        tableOrder: 12,
         searchable: false,
+        tableOrder: 8,
       },
       {
         name: "uroles",
@@ -2607,20 +2620,13 @@ const rawTableSetup = {
         isFilter: true,
         filterCol: "user_role",
         cols: 6,
-        tableOrder: 1,
+        tableOrder: 3,
         header: "start",
       },
     ],
 
     required: ["status", "name", "email", "institutions"],
-    static: [
-      "id",
-      "institution.name",
-      "inst_id",
-      "uroles",
-      "inst_roles",
-      "group_roles",
-    ],
+    static: ["id", "uroles", "inst_roles", "group_roles"],
     bulkOptions: ["Set Active", "Set Inactive", "Delete"],
     exportFields: [
       "id",
@@ -2767,21 +2773,38 @@ export function buildConfigRows(mode = "all") {
             ({ fld }) =>
               fld.name !== "id" &&
               !fld.name.includes(".") &&
-              !(fld.visible === false && fld.editable === false),
+              !(fld.isFilter === true && !fld._explicitKeys?.has("cols")) &&
+              !(
+                fld.editable === false &&
+                !fld._explicitKeys?.has("cols") &&
+                !Array.isArray(fld.visible)
+              ),
           )
         : mode === "tableConfig"
-          ? orderedFields.filter(
-              ({ fld }) =>
+          ? orderedFields.filter(({ fld }) => {
+              const isVisibleInTable =
+                fld.header !== null || fld.isFilter === true;
+
+              return (
                 fld.name !== "id" &&
-                !fld.name.endsWith("_id") &&
+                !(fld.name.endsWith("_id") && !isVisibleInTable) &&
+                !(
+                  fld.visible === false &&
+                  fld.editable === false &&
+                  fld.header === null
+                ) &&
                 ![
                   "password",
                   "confirm_pass",
+                  "admin_pass",
+                  "admin_confirm_pass",
                   "member_ids",
                   "group_ids",
-                ].includes(fld.name),
-            )
+                ].includes(fld.name)
+              );
+            })
           : orderedFields;
+
 
     visibleConfigFields.forEach(({ fld, idx }, visibleIdx) => {
       const visArr = Array.isArray(fld.visible) ? fld.visible : null;

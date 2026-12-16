@@ -189,27 +189,27 @@ export function useDatasetSchema({
       delete filterOptions[key];
     });
 
-    headers.value = [{ title: "", key: "" }];
-    getTableHeaderFields(config.fields).forEach((fld) => {
+    headers.value = [{ title: "", key: "" }];    getTableHeaderFields(config.fields).forEach((fld) => {
       headers.value.push(buildHeaderEntry(fld));
     });
 
-    [...config.fields]
-      .sort(
-        (a, b) =>
-          Number(a.tableOrder ?? a.order ?? 999) -
-          Number(b.tableOrder ?? b.order ?? 999),
-      )
-      .forEach((fld) => {
+    const sortedFields = [...config.fields].sort(
+      (a, b) =>
+        Number(a.tableOrder ?? a.order ?? 999) -
+        Number(b.tableOrder ?? b.order ?? 999),
+    );
 
-      if (fld.name === "fiscalYr") {
+    sortedFields.forEach((fld) => {
+      if (fld.name === "conso" && !isConsoAdmin) return;
+      fld.static = config.static.includes(fld.name);
+
+      const isFiscalYr = fld.name === "fiscalYr";
+      let fiscalYrOptions;
+      if (isFiscalYr) {
         fiscalYrOptions = buildFiscalYearOptions();
         fld.optVal = "label";
         fld.optTxt = "label";
       }
-
-      if (fld.name === "conso" && !isConsoAdmin) return;
-      fld.static = config.static.includes(fld.name);
 
       const rawFieldOptions =
         fld.name === "fiscalYr" ? fiscalYrOptions : allOptions[fld.name];
@@ -285,6 +285,9 @@ export function useDatasetSchema({
         fld.isFilter &&
         (sourceOptions.length > 0 || fld.name === "is_conso")
       ) {
+        const isHideNoJsonToggle = ["no_inst", "no_plat", "no_host"].includes(
+          fld.name,
+        );
         filterOptions[fld.name] = {
           name: fld.name,
           label: fld.label,
@@ -295,6 +298,7 @@ export function useDatasetSchema({
           items: [...sourceOptions],
           value: fld.name === "is_conso" ? "All" : "Inactive",
         };
+
       } else if (
         fld.isFilter &&
         (fld.type === "text" || fld.type === "mtext")

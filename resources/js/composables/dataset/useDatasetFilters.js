@@ -302,8 +302,10 @@ export function useDatasetFilters({
       }
       return String(item[filter.col]) === String(targetVal);
     }
-
     if (filter.type === "toggle") {
+      if (["no_inst", "no_plat", "no_host"].includes(filter.name)) {
+        return filter.value === "Active" ? true : Boolean(item[filter.col]);
+      }
       if (!filter.value || filter.value === "All") return true;
       const rawVal = item[filter.col];
       if (filter.value === "Active") {
@@ -314,7 +316,6 @@ export function useDatasetFilters({
       }
       return String(rawVal) === String(filter.value);
     }
-
 
     if (filter.type === "mselect" || filter.type === "mtext") {
       const targets = Array.isArray(filter.value)
