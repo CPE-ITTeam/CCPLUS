@@ -365,7 +365,7 @@ function closeErrorDialog() {
       </template>
 
       <!-- 1. REUSABLE TOGGLE ENGINE LOOP -->
-      <template v-for="col in ['status', 'connected', 'includeZeros', 'inst_valid', 'plat_valid']" :key="col"
+      <template v-for="col in ['status', 'connected', 'inst_valid', 'plat_valid']" :key="col"
         #[`item.${col}`]="{ item }">
         <ToggleIcon v-model="item[col]" :toggleable="col === 'status' ? props.dataset !== 'audit' : true"
           @update:modelValue="$emit('update:toggle', item.id, col, $event)" />
@@ -501,7 +501,6 @@ function closeErrorDialog() {
         <span v-else>{{ value }}</span>
       </template>
 
-
       <!-- Inline Short Text (shortLabel) -->
       <template #item.shortLabel="{ item, value }">
         <template v-if="isSchemaConfig">
@@ -517,21 +516,31 @@ function closeErrorDialog() {
         </template>
         <span v-else>{{ value }}</span>
       </template>
-
-
-      <!-- Dynamic Boolean Interceptor Loop (Live Switch in Schema Config) -->
+      <!-- Dynamic Boolean Interceptor Loop -->
       <template v-for="header in booleanHeaders" :key="header.key" #[`item.${header.key}`]="{ item, value }">
         <div v-if="isSchemaConfig" class="d-inline-flex align-center justify-center">
           <v-switch :model-value="value === 'true' || value === true || value === 'Add' || value === 'Edit'"
-            :disabled="header.key === 'isFilter' && !canToggleFilter(item)"
-            color="primary" density="compact" hide-details @update:modelValue="toggleInlineBoolean(item, header.key)" />
+            :disabled="header.key === 'isFilter' && !canToggleFilter(item)" color="primary" density="compact"
+            hide-details @update:modelValue="toggleInlineBoolean(item, header.key)" />
         </div>
-        <template v-else>
-          <IconCell v-if="value === 'true' || value === true" icon="mdi-check-circle" color-class="text-success"
-            label="true" />
-          <IconCell v-else-if="value === 'false' || value === false" icon="mdi-close-circle-outline"
-            color-class="text-medium-emphasis" label="false" />
-        </template>
+        <div v-else class="d-inline-flex align-center justify-center">
+          <v-switch :model-value="value === true || value === 'true' || value === 1 || value === '1'"
+            :readonly="header.editable === false" color="primary" density="compact" hide-details
+            @update:modelValue="$emit('update:toggle', item.id, header.key, $event)" />
+        </div>
+      </template>
+      <!-- Saved Reports Format Switch (COUNTER = ON, Compact = OFF) -->
+      <template #item.format="{ item, value }">
+        <div v-if="props.dataset === 'savedreports'" class="d-inline-flex align-center justify-center">
+          <v-switch
+            :model-value="value === 'COUNTER'"
+            true-icon="mdi-alpha-c-circle"
+            false-icon="mdi-plus-circle"
+            :title="value === 'COUNTER' ? $t('reports.counter_format') : $t('reports.compact_format')"
+            @update:modelValue="(v) => $emit('update:toggle', item.id, 'format', v ? 'COUNTER' : 'Compact')"
+          />
+        </div>
+        <span v-else>{{ value }}</span>
       </template>
 
       <!-- Inline Alignment Dropdown (tableConfig) -->
@@ -544,8 +553,9 @@ function closeErrorDialog() {
 
       <!-- Dynamic Truncated Interceptor Loop -->
       <template v-for="header in truncatedHeaders.filter(
-        (h) => !['result', 'error', 'language', 'theme', 'groups', 'cols', 'type', 'header', 'truncate', 'shortLabel', 'order', 'tableOrder', 'breakBefore', 'visible', 'editable', 'required', 'searchable', 'isFilter'].includes(h.key)
+        (h) => !['result', 'error', 'language', 'theme', 'groups', 'format', 'cols', 'type', 'header', 'truncate', 'shortLabel', 'order', 'tableOrder', 'breakBefore', 'visible', 'editable', 'required', 'searchable', 'isFilter'].includes(h.key)
       )" :key="header.key" #[`item.${header.key}`]="{ item, value }">
+
         <IconCell v-if="value === '-required-'" icon="mdi-asterisk" color-class="text-warning"
           :label="$t('fields.required', 'Required')" />
         <span v-else :title="String(value ?? '').length > Number(header.truncate) ? value : undefined"
@@ -553,7 +563,6 @@ function closeErrorDialog() {
           {{ formatTruncatedDisplay(value, header.truncate) }}
         </span>
       </template>
-
 
       <!-- Row Level Operations Action Matrix Column -->
       <template #item.actions="{ item }">

@@ -67,7 +67,6 @@ class ReportController extends BaseController
             ])
             ->values();
 
-
         // Connected global platforms with harvested data
         $global_ids = Connection::when(count($limit_by_inst) > 0, function ($qry) use ($limit_by_inst) {
             return $qry->where('inst_id', 1)->orWhereIn('inst_id', $limit_by_inst);
@@ -237,7 +236,6 @@ class ReportController extends BaseController
             $format = $request->input('format', 'Compact');
             $rptOnly = (bool) $request->input('rpt_only', false);
             $export_settings = $this->prepareExport($report, array_merge($basic_fields, $metric_fields), $format, $rptOnly);
-
             $logrec = date('Y-m-d H:i') . " : {$thisUser->email} : {$export_settings['filename']}";
             Storage::append('exports.log', $logrec);
 
@@ -259,6 +257,7 @@ class ReportController extends BaseController
         }
         return response()->json($payload, 200);
     }
+
     /**
      * Update usage report preview columns.
      */
@@ -275,7 +274,9 @@ class ReportController extends BaseController
             $metric_count = 0;
             foreach ($input_fields as $fld) {
                 if ($fld['is_metric']) {
-                    $metric_count++;
+                    if ($fld['active']) {
+                        $metric_count++;
+                    }
                 } else {
                     $columns[] = [
                         'active'    => $fld['active'],
@@ -319,20 +320,26 @@ class ReportController extends BaseController
                 if (preg_match('/^(searches_|total_|unique_|limit_|no_lic)/', $fld['qry_as'])) {
                     foreach ($year_mons as $ym) {
                         $columns[] = [
-                            'key'   => $fld['qry_as'] . '_' . $this->prettydate($ym),
-                            'title' => $fld['legend'] . ' - ' . $this->prettydate($ym),
+                            'active'    => 1,
+                            'key'       => $fld['qry_as'] . '_' . $this->prettydate($ym),
+                            'title'     => $fld['legend'] . ' - ' . $this->prettydate($ym),
+                            'is_metric' => 1,
                         ];
                     }
                     if (count($year_mons) > 1) {
                         $metrics[] = [
-                            'key'   => 'RP_' . $fld['qry_as'],
-                            'title' => $fld['legend'] . ' - Reporting Period Total',
+                            'active'    => 1,
+                            'key'       => 'RP_' . $fld['qry_as'],
+                            'title'     => $fld['legend'] . ' - Reporting Period Total',
+                            'is_metric' => 1,
                         ];
                     }
                 } else {
                     $columns[] = [
-                        'key'   => $fld['qry_as'],
-                        'title' => $fld['legend'],
+                        'active'    => 1,
+                        'key'       => $fld['qry_as'],
+                        'title'     => $fld['legend'],
+                        'is_metric' => 0,
                     ];
                 }
             }
@@ -369,7 +376,7 @@ class ReportController extends BaseController
                 } elseif (count(self::$input_filters['inst_id']) > 1) {
                     $header_rows[] = ['Institution_Name', 'Multiple'];
                 } else {
-                    $_name = Institution::where('id', self::$input_filters['inst_id'])->value('name');
+                    $_name = Institution::whereIn('id', self::$input_filters['inst_id'])->value('name');
                     $header_rows[] = ['Institution_Name', $_name];
                 }
             } else {
@@ -397,23 +404,24 @@ class ReportController extends BaseController
                     if (count($value) === 0) {
                         continue;
                     }
-                    $filterParts[] = ($value === 0)
-                        ? "{$filt->attrib}:All"
-                        : "{$filt->attrib}:" . $filt->model::where('id', $value)->value('name');
+                    $names = $filt->model
+                        ? $filt->model::whereIn('id', $value)->pluck('name')->implode(', ')
+                        : implode(', ', $value);
+                    $filterParts[] = "{$filt->attrib}:{$names}";
                 } else {
                     $filterParts[] = ($value == 0)
                         ? "{$filt->attrib}:All"
                         : "{$filt->attrib}:" . $filt->model::where('id', $value)->value('name');
                 }
             } elseif ($key === 'yop' && is_array($value) && count($value) === 2) {
-                $yops = "YOP:{$value} - {$value}";
+                $yops = "YOP:{$value[0]} - {$value[1]}";
             } elseif ($key === 'institutiongroup_id' && $group_name !== '') {
                 $out_file .= "{$group_name}";
             } elseif (in_array($key, ['inst_id', 'prov_id', 'plat_id'], true) && is_array($value)) {
                 if (count($value) > 1) {
                     $out_file .= "Multiple{$filt->table_name}";
                 } elseif (count($value) === 1) {
-                    $out_file .= '' . preg_replace('/ /', '', $filt->model::where('id', $value)->value('name'));
+                    $out_file .= '' . preg_replace('/ /', '', $filt->model::whereIn('id', $value)->value('name'));
                 }
             }
         }
@@ -448,8 +456,7 @@ class ReportController extends BaseController
                     foreach ($year_mons as $ym) {
                         $right_head[] = $ym;
                     }
-                }
-            } else {
+                }            } else {
                 $met_head = [];
                 $ttl_head = [];
                 foreach ($fields as $field) {
@@ -475,6 +482,7 @@ class ReportController extends BaseController
             'filename'   => $out_file,
         ];
     }
+
     private function createYMarray(): array
     {
         $range = [];
@@ -489,6 +497,7 @@ class ReportController extends BaseController
         }
         return $range;
     }
+
     private function prettydate(string $date): string
     {
         [$yyyy, $mm] = explode('-', $date);

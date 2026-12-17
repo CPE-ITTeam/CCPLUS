@@ -57,4 +57,11 @@ select:-webkit-autofill {
   caret-color: rgb(var(--v-theme-on-surface)) !important;
   transition: background-color 5000s ease-in-out 0s;
 }
+
+.v-switch__thumb .v-icon {
+  font-size: 20px !important;
+  width: 20px;
+  height: 20px;
+}
+
 </style>

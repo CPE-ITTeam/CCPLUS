@@ -163,6 +163,10 @@ class SavedReportController extends BaseController
             $exZeros = $request->input('exclude_zeros');
             $savedReport->exclude_zeros = ($exZeros === 'true' || $exZeros === true || $exZeros === 1 || $exZeros === '1') ? 1 : 0;
         }
+        if ($request->has('rpt_only')) {
+            $rptOnly = $request->input('rpt_only');
+            $savedReport->rpt_only = ($rptOnly === 'true' || $rptOnly === true || $rptOnly === 1 || $rptOnly === '1') ? 1 : 0;
+        }
 
         $savedReport->save();
 

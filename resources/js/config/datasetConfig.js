@@ -16,7 +16,7 @@ const FIELD_DEFAULTS = {
   icon: "",
   helperText: "",
   options: null,
-  truncate: 30, // Accepts: number (character limit) | null | false (disable truncation)
+  truncate: 60, // Accepts: number (character limit) | null | false (disable truncation)
   cols: 12,
   min: null,
   max: null,
@@ -298,6 +298,7 @@ const rawTableSetup = {
         shortLabel: "i18n Key",
         tableOrder: 3,
         cols: 6,
+        header: null,
       },
       {
         name: "shortLabel",
@@ -1061,6 +1062,7 @@ const rawTableSetup = {
           return t("fields.release");
         },
         editable: false,
+        header: "center",
       },
       {
         name: "yearmon",
@@ -1068,6 +1070,7 @@ const rawTableSetup = {
           return t("fields.usage_date");
         },
         editable: false,
+        header: "center",
       },
       {
         name: "report_name",
@@ -1075,6 +1078,7 @@ const rawTableSetup = {
           return t("fields.report");
         },
         editable: false,
+        header: "center",
       },
       {
         name: "harvest_id",
@@ -1082,6 +1086,7 @@ const rawTableSetup = {
           return t("fields.harvest_id");
         },
         editable: false,
+        header: "start",
       },
       {
         name: "error",
@@ -1089,6 +1094,7 @@ const rawTableSetup = {
           return t("fields.result");
         },
         editable: false,
+        header: "center",
       },
       {
         name: "updated",
@@ -1097,6 +1103,7 @@ const rawTableSetup = {
         },
         type: "date",
         editable: false,
+        header: "center",
       },
       {
         name: "rawfile",
@@ -1104,6 +1111,7 @@ const rawTableSetup = {
           return t("fields.raw_datafile");
         },
         editable: false,
+        header: null,
       },
       {
         name: "retryUrl",
@@ -1111,6 +1119,7 @@ const rawTableSetup = {
           return t("fields.retry_url");
         },
         editable: false,
+        header: null,
       },
 
       // ─── TOOLBAR FILTERS ───
@@ -1253,6 +1262,7 @@ const rawTableSetup = {
           return t("fields.release");
         },
         editable: false,
+        header: "center",
       },
       {
         name: "yearmon",
@@ -1260,6 +1270,7 @@ const rawTableSetup = {
           return t("fields.usage_date");
         },
         editable: false,
+        header: "center",
       },
       {
         name: "report_name",
@@ -1267,6 +1278,7 @@ const rawTableSetup = {
           return t("fields.report");
         },
         editable: false,
+        header: "center",
       },
       {
         name: "harvest_id",
@@ -1286,6 +1298,7 @@ const rawTableSetup = {
         name: "error",
         label: "Last Result",
         editable: false,
+        header: "center",
       },
       {
         name: "created",
@@ -1294,6 +1307,7 @@ const rawTableSetup = {
         },
         type: "date",
         editable: false,
+        header: "center",
       },
       {
         name: "rawfile",
@@ -1301,6 +1315,7 @@ const rawTableSetup = {
           return t("fields.raw_datafile");
         },
         editable: false,
+        header: null,
       },
       {
         name: "retryUrl",
@@ -1308,6 +1323,7 @@ const rawTableSetup = {
           return t("fields.retry_url");
         },
         editable: false,
+        header: null,
       },
 
       // ─── TOOLBAR FILTERS ───
@@ -1888,6 +1904,7 @@ const rawTableSetup = {
         addValue: "Active",
         isFilter: true,
         tableOrder: 1,
+        header: "start",
       },
       {
         name: "is_selected",
@@ -1896,7 +1913,8 @@ const rawTableSetup = {
         },
         type: "toggle",
         options: "",
-        tableOrder: 2,
+        tableOrder: 16,
+        header: null,
       },
       {
         name: "name",
@@ -1904,7 +1922,7 @@ const rawTableSetup = {
           return t("fields.platform_name");
         },
         cols: 8,
-        tableOrder: 3,
+        tableOrder: 2,
       },
       {
         name: "abbrev",
@@ -1912,14 +1930,16 @@ const rawTableSetup = {
           return t("fields.abbreviation");
         },
         cols: 4,
-        tableOrder: 4,
+        tableOrder: 5,
+        header: "center",
       },
       {
         name: "cur_release",
         get label() {
           return t("fields.release");
         },
-        tableOrder: 5,
+        tableOrder: 6,
+        header: "center",
       },
       {
         name: "data_host",
@@ -1927,7 +1947,7 @@ const rawTableSetup = {
           return t("fields.data_host");
         },
         truncate: 20,
-        tableOrder: 6,
+        tableOrder: 4,
       },
       {
         name: "day_of_month",
@@ -1945,6 +1965,7 @@ const rawTableSetup = {
         },
         editable: false,
         tableOrder: 8,
+        header: "center",
       },
       {
         name: "updated",
@@ -1961,7 +1982,8 @@ const rawTableSetup = {
           return t("fields.counter_releases");
         },
         type: "array",
-        tableOrder: 10,
+        tableOrder: 17,
+        searchable: true,
       },
       {
         name: "connector_state",
@@ -1969,7 +1991,7 @@ const rawTableSetup = {
           return t("fields.connection_fields");
         },
         type: "array",
-        tableOrder: 11,
+        tableOrder: 18,
       },
       {
         name: "report_state",
@@ -1977,21 +1999,23 @@ const rawTableSetup = {
           return t("fields.supported_reports");
         },
         type: "array",
-        tableOrder: 12,
+        tableOrder: 19,
       },
       {
         name: "service_url",
         get label() {
           return t("fields.service_url");
         },
-        tableOrder: 13,
+        tableOrder: 20,
+        header: null,
       },
       {
         name: "platform_parm",
         get label() {
           return t("fields.platform_parameter");
         },
-        tableOrder: 14,
+        tableOrder: 10,
+        header: "center",
       },
       {
         name: "content_provider",
@@ -1999,7 +2023,8 @@ const rawTableSetup = {
           return t("fields.content_provider");
         },
         cols: 6,
-        tableOrder: 15,
+        tableOrder: 3,
+        header: "start",
       },
       {
         name: "registry_id",
@@ -2007,6 +2032,7 @@ const rawTableSetup = {
           return t("fields.registry_id");
         },
         tableOrder: 16,
+        header: null,
       },
       {
         name: "refreshable",
@@ -2015,7 +2041,7 @@ const rawTableSetup = {
         },
         type: "toggle",
         addValue: "Inactive",
-        tableOrder: 17,
+        tableOrder: 11,
       },
       {
         name: "customer_id",
@@ -2023,6 +2049,7 @@ const rawTableSetup = {
           return t("fields.customer_id");
         },
         tableOrder: 18,
+        header: null,
       },
       {
         name: "requestor_id",
@@ -2030,13 +2057,15 @@ const rawTableSetup = {
           return t("fields.requestor_id");
         },
         tableOrder: 19,
+        header: null,
       },
       {
         name: "api_key",
         get label() {
           return t("fields.api_key");
         },
-        tableOrder: 20,
+        tableOrder: 21,
+        header: null,
       },
       {
         name: "refresh_result",
@@ -2044,7 +2073,7 @@ const rawTableSetup = {
           return t("fields.refresh_result");
         },
         editable: false,
-        tableOrder: 21,
+        tableOrder: 12,
       },
 
       // ─── TOOLBAR FILTERS ───
@@ -2058,7 +2087,7 @@ const rawTableSetup = {
         header: null,
         isFilter: true,
         filterCol: "is_conso",
-        tableOrder: 22,
+        tableOrder: 13,
       },
       {
         name: "releases",
@@ -2069,7 +2098,7 @@ const rawTableSetup = {
         options: "fromLoader",
         isFilter: true,
         filterCol: "reg_releases",
-        tableOrder: 23,
+        tableOrder: 14,
       },
       {
         name: "results",
@@ -2082,7 +2111,7 @@ const rawTableSetup = {
         optTxt: "value",
         isFilter: true,
         filterCol: "refresh_result",
-        tableOrder: 24,
+        tableOrder: 15,
       },
 
       // ─── HIDDEN METADATA & IDS ───
@@ -2222,6 +2251,7 @@ const rawTableSetup = {
         get label() {
           return t("fields.report_title");
         },
+        tableOrder: 1,
       },
       {
         name: "report_name",
@@ -2232,6 +2262,8 @@ const rawTableSetup = {
         editable: false,
         visible: ["Edit"],
         cols: 6,
+        header: "center",
+        tableOrder: 2,
       },
       {
         name: "last_harvest",
@@ -2242,6 +2274,7 @@ const rawTableSetup = {
         editable: false,
         visible: ["Edit"],
         cols: 6,
+        tableOrder: 7,
       },
       {
         name: "date_range",
@@ -2259,6 +2292,8 @@ const rawTableSetup = {
           ];
         },
         isFilter: true,
+        header: "center",
+        tableOrder: 3,
       },
       {
         name: "format",
@@ -2269,16 +2304,32 @@ const rawTableSetup = {
         options: ["Compact", "COUNTER"],
         isFilter: true,
         cols: 6,
+        header: "center",
+        tableOrder: 4,
       },
       {
         name: "exclude_zeros",
         get label() {
-          return t("fields.include_zeros");
+          return t("fields.exclude_zeros");
         },
-        type: "select",
-        options: ["true", "false"],
+        shortLabel: "Exclude Zeros",
+        type: "boolean",
+        header: "center",
         cols: 6,
+        tableOrder: 5,
       },
+      {
+        name: "rpt_only",
+        get label() {
+          return t("reports.limit_rp_totals");
+        },
+        shortLabel: "Totals Only",
+        type: "boolean",
+        header: "center",
+        cols: 6,
+        tableOrder: 6,
+      },
+
     ],
     required: ["title"],
     static: ["id"],

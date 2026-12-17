@@ -622,8 +622,7 @@ onBeforeMount(async () => {
           <!-- Saved Report Dropdown (when in Load mode) -->
           <v-col v-if="savedReports.length > 0 && !isBuildMode" cols="12" sm="5" md="4">
             <v-autocomplete v-model="savedReport" :label="$t('reports.load_saved_report')" :items="savedReports"
-              item-title="title" item-value="id" clearable
-              @update:model-value="onSavedReportChange" />
+              item-title="title" item-value="id" clearable @update:model-value="onSavedReportChange" />
           </v-col>
 
           <!-- Toggle 2: ON = Preview Report, OFF = Edit Report -->
@@ -694,8 +693,8 @@ onBeforeMount(async () => {
                   <div v-if="masterReportId > 0 && masterReport?.children?.length">
                     <v-radio-group v-model="selectedView" :label="$t('reports.standard_view')" inline hide-details
                       @update:model-value="loadPreset('view')">
-                      <v-radio v-for="view in masterReport.children" :key="view.id"
-                        :label="view.name" :value="view.id" />
+                      <v-radio v-for="view in masterReport.children" :key="view.id" :label="view.name"
+                        :value="view.id" />
                     </v-radio-group>
                   </div>
                 </v-expand-transition>
@@ -770,11 +769,14 @@ onBeforeMount(async () => {
               <v-col cols="12" md="8" class="d-flex flex-wrap align-center ga-6 py-1">
                 <v-switch v-model="reportFormat"
                   :label="reportFormat === 'COUNTER' ? $t('reports.counter_format') : $t('reports.compact_format')"
-                  true-value="COUNTER" false-value="Compact" hide-details />
-                <v-switch v-model="zeroRecs" :label="$t('reports.exclude_zeros')" true-value="Active"
-                  false-value="Inactive" hide-details />
-                <v-switch v-model="RPTonly" :label="$t('reports.limit_rp_totals')" true-value="Active"
-                  false-value="Inactive" hide-details />
+                  true-value="COUNTER" false-value="Compact" />
+                <v-switch v-model="zeroRecs"
+                  :label="zeroRecs === 'Active' ? $t('reports.exclude_zeros') : $t('reports.include_zeros')"
+                  true-value="Active" false-value="Inactive" />
+                <v-switch v-model="RPTonly"
+                  :label="RPTonly === 'Active' ? $t('reports.limit_rp_totals') : $t('reports.all_monthly_cols')"
+                  true-value="Active" false-value="Inactive" />
+
               </v-col>
 
               <v-col v-if="showDatabases" cols="12" md="4" class="py-1">

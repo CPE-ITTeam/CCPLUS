@@ -75,12 +75,20 @@ export function useDatasetLoader({
     if (!config) return;
     if (datasetKey === 'tableConfig' || datasetKey === 'formConfig') {
       const rows = buildConfigRows(datasetKey);
+      const DATASET_LABELS = {
+        badCredentials: 'Bad Credentials',
+        formConfig: 'Form Config',
+        savedreports: 'Saved Reports',
+        tableConfig: 'Table Config',
+      };
       const toOptions = (arr) =>
         [...new Set(arr.filter(Boolean))]
           .sort((a, b) => String(a).localeCompare(String(b)))
           .map((v) => ({
             value: v,
-            title: String(v).charAt(0).toUpperCase() + String(v).slice(1),
+            title:
+              DATASET_LABELS[v] ||
+              String(v).charAt(0).toUpperCase() + String(v).slice(1),
           }));
 
       truncated.value = false;

@@ -157,8 +157,9 @@ class SavedReport extends Model
             $data = array('id' => $report->id, 'title' => $report->title,
                           'report_id' => $report->report_id, 'master_id' => $master_id, 'format' => $report->format,
                           'report_legend' => $report->report->legend, 'report_name' => $report->report->name,
-                          'exclude_zeros' => $report->exclude_zeros, 'date_range' => $report->date_range,
-                          'ym_from' => $report->ym_from, 'ym_to' => $report->ym_to, 'can_delete' => true,
+                          'exclude_zeros' => $report->exclude_zeros, 'rpt_only' => $report->rpt_only,
+                          'date_range' => $report->date_range, 'ym_from' => $report->ym_from,
+                          'ym_to' => $report->ym_to, 'can_delete' => true,
                           'last_harvest' => $last_harvest, 'updated_at' => $report->updated_at);
 
             // Setup array of filter-data to be added to the report

@@ -12,9 +12,9 @@ class ReportService
    /**
     * Class Constructor
     */
-    private $myGlobals, $input_filters, $group_by, $format, $raw_fields, $subq_fields,
+    private $myGlobals, $input_filters, $group_by, $format, $raw_fields, $raw_where, $subq_fields,
             $global_db, $conso_db, $rpt_only, $joins, $all_models, $limit_to_insts,
-            $limit_to_provs, $limit_to_plats;
+            $limit_to_provs, $limit_to_plats, $active_metrics;
 
     public function __construct()
     {
@@ -22,6 +22,7 @@ class ReportService
                             'global_db', 'conso_db', 'rpt_only', 'joins', 'all_models', 'limit_to_insts',
                             'limit_to_provs', 'limit_to_plats'];
         $this->input_filters = [];
+        $this->group_by = [];
         $this->format = 'Compact';
         $this->raw_fields = '';
         $this->raw_where = '';
@@ -36,6 +37,7 @@ class ReportService
         $this->limit_to_insts = [];
         $this->limit_to_provs = [];
         $this->limit_to_plats = [];
+        $this->active_metrics = [];
     }
 
     // Setter and Getter for shared global variables
@@ -59,6 +61,15 @@ class ReportService
      */
     public function reportData(Request $request)
     {
+        // Reset per-request query buffers
+        $this->group_by = [];
+        $this->raw_fields = '';
+        $this->raw_where = '';
+        $this->subq_fields = '';
+        $this->active_metrics = [];
+        $this->joins = ['institution' => "", 'provider' => "", 'platform' => "", 'publisher' => "",
+                        'datatype' => "", 'accesstype' => "", 'accessmethod' => "", 'sectiontype' => ""];
+
         // Pull elements from input request
         $selected_fields = (isset($request->fields)) ? $request->fields : null;
         $runtype = (isset($request->runtype)) ? $request->runtype : 'preview';
@@ -149,6 +160,7 @@ class ReportService
         $limit_to_insts = $this->limit_to_insts;
         $limit_to_provs = $this->limit_to_provs;
         $limit_to_plats = $this->limit_to_plats;
+        $active_metrics = $this->active_metrics;
 
         // Run the query for "COUNTER" formatted output
         if ($this->format == "COUNTER") {
@@ -158,7 +170,8 @@ class ReportService
             $inner_group[] = 'yearmon';
             $records = DB::table(function ($query) use ($report_table, $joins, $subq_fields, $conditions, $input_filters,
                            $inner_group, $limit_to_insts, $limit_to_provs, $limit_to_dbase, $limit_to_plats, $limit_to_dtype,
-                           $limit_to_atype, $limit_to_ameth, $limit_to_stype, $master_name, $master_id, $global_db) {
+                           $limit_to_atype, $limit_to_ameth, $limit_to_stype, $master_name, $master_id, $global_db,
+                           $active_metrics) {
                       $query->from($report_table)
                       ->when($master_name == "TR", function ($query, $join) use ($master_name, $global_db) {
                           return $query->join($global_db . '.titles as TI', $master_name . '.title_id', 'TI.id');
@@ -196,6 +209,9 @@ class ReportService
                       })
                       ->join($global_db . '.reportfields as RF', 'report_id', '=', $master_id, 'inner', true)
                       ->selectRaw($subq_fields)
+                      ->when(count($active_metrics) > 0, function ($query) use ($active_metrics) {
+                          return $query->whereIn('RF.qry_as', $active_metrics);
+                      })
                       ->when($limit_to_insts, function ($query, $limit_to_insts) use ($master_name) {
                           return $query->whereIn($master_name . '.inst_id', $limit_to_insts);
                       })
@@ -316,7 +332,6 @@ class ReportService
                       ->when($preview, function ($query, $preview) {
                           return $query->limit($preview)->get();
                       }, function ($query) {
-                          // return $query->get()->paginate($rows);
                           return $query->get();
                       });
         }
@@ -360,6 +375,7 @@ class ReportService
                 // For "COUNTER", metrics and joins are embedded in a subquery
                 if ($this->format == 'COUNTER') {
                     if ($data->is_metric) {
+                        $this->active_metrics[] = $data->qry_as;
                         $subq_case .= $data->qry_counter . ' ';
                     } else {
                         $this->raw_fields .= $data->qry_as . ',';
@@ -375,19 +391,18 @@ class ReportService
                     }
                 } else {
                     if ($data->is_metric) {
+                        // Build raw_where string (for ignoring zero-records)
+                        $this->raw_where .= ($this->raw_where != "") ? " or " : "(";
+                        $this->raw_where .= $data->qry_as . ">0";
+
                         if (!$this->rpt_only) {
                             // For "Compact", Metric fields that sum-by-yearmon become output columns.
-                            // Assign metric-by-year as query fields
                             foreach ($year_mons as $ym) {
                                 $this->raw_fields .= preg_replace('/@YM@/', $ym, $data->qry) . ' as ';
                                 $this->raw_fields .= $data->qry_as . '_' . $this->prettydate($ym) . ',';
                             }
-                            // Build raw_where string (for ignoring zero-records)
-                            // Metric fields that sum-by-yearmon become output columns. Assign metric-by-yr as query fields
-                            $this->raw_where .= ($this->raw_where != "") ? " or " : "(";
-                            $this->raw_where .= $data->qry_as . ">0";
                         }
-                        // (if we're spanning multiple months,extend the reporting-period-total string)
+                        // (if we're spanning multiple months, extend the reporting-period-total string)
                         if (sizeof($year_mons) > 1) {
                             $total_fields .= "sum(" . $data->qry_as . ") as RP_" . $data->qry_as . ',';
                         }

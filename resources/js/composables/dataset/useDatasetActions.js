@@ -68,11 +68,14 @@ export function useDatasetActions(urlRoot) {
   // Manages inline field updates (status toggles, validations)
   async function toggleStatusField(id, field, value, currentItemState) {
     const payload = {};
+    const booleanFields = new Set(['exclude_zeros', 'rpt_only']);
 
     if (field === 'status') {
       payload.is_active = value === 'Active' ? 1 : 0;
-    } else if (field === 'inst_valid' || field === 'plat_valid') {
+    } else if (field === 'inst_valid' || field === 'plat_valid' || field === 'format') {
       payload[field] = value;
+    } else if (booleanFields.has(field)) {
+      payload[field] = value ? 1 : 0;
     } else {
       return { success: false, msg: t('messages.unsupported_column') };
     }
@@ -86,6 +89,10 @@ export function useDatasetActions(urlRoot) {
       if (field === 'status') {
         mutatedRecord.is_active = payload.is_active;
         mutatedRecord.status = value;
+      } else if (booleanFields.has(field)) {
+        mutatedRecord[field] = payload[field];
+      } else if (field === 'format') {
+        mutatedRecord.format = value;
       } else {
         mutatedRecord[field] = value;
         if (mutatedRecord.inst_valid === 'Active' && mutatedRecord.plat_valid === 'Active') {
