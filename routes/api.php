@@ -121,10 +121,8 @@ Route::middleware('ccplusAuth')->group(function () {
         Route::post('/updateColumns', 'updateColumns')->name('updateColumns');
         Route::post('/usageData', 'usageData')->name('usageData');
     });
-
     Route::dataset('savedreports', SavedReportController::class);
     Route::controller(SavedReportController::class)->prefix('savedreports')->name('savedreports.')->group(function () {
-        Route::delete('/delete/{id}', 'destroy')->name('destroy');
         Route::get('/execute/{id}', 'execute')->name('execute');
         Route::get('/get', 'index')->name('legacyIndex');
         Route::post('/store', 'store')->name('legacyStore');
