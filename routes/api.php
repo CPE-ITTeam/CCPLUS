@@ -121,6 +121,7 @@ Route::middleware('ccplusAuth')->group(function () {
         Route::post('/updateColumns', 'updateColumns')->name('updateColumns');
         Route::post('/usageData', 'usageData')->name('usageData');
     });
+
     Route::dataset('savedreports', SavedReportController::class);
     Route::controller(SavedReportController::class)->prefix('savedreports')->name('savedreports.')->group(function () {
         Route::get('/execute/{id}', 'execute')->name('execute');

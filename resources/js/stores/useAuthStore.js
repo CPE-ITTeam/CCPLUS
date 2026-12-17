@@ -182,36 +182,61 @@ export const useAuthStore = defineStore("useAuthStore", {
     clearSuccessMessage() { this.authSuccessMessage = null; },
 
     // Core session context driver tracking active connection tenant databases
+    // Core session context driver tracking active connection tenant databases
     async setConso(id, ccp_key, theme = null) {
       if (!this.is_serveradmin) return false;
-      this.ccp_key = ccp_key || "con_template";
-      if (theme) {
-        this.theme = theme;
-      } else if (this.ccp_key === "con_template") {
-        this.theme = "light";
-      }
+      const targetKey = ccp_key || "con_template";
+      const previousKey = this.ccp_key;
+
       try {
         const token = this.token || localStorage.getItem("user-token");
         const res = await axios.post(
           "/api/updateSession",
-          { conso_id: id, ccp_key: this.ccp_key },
+          { conso_id: id, ccp_key: targetKey },
           {
             headers: {
               Authorization: `Bearer ${token}`,
+              "X-Tenant": previousKey,
               Accept: "application/json",
             },
             withCredentials: true,
           }
         );
+
+        if (res?.data?.token) {
+          this.token = res.data.token;
+          localStorage.setItem("user-token", res.data.token);
+        }
+        if (res?.data?.user) {
+          this.user = { ...res.data.user };
+        }
+        if (Array.isArray(res?.data?.roles)) {
+          this.roles = [...res.data.roles];
+        }
+        if (Array.isArray(res?.data?.adminInsts)) {
+          this.adminInsts = [...res.data.adminInsts];
+        }
+        if (Array.isArray(res?.data?.adminGroups)) {
+          this.adminGroups = [...res.data.adminGroups];
+        }
+
+        this.ccp_key = targetKey;
         if (res?.data?.theme) {
           this.theme = res.data.theme;
+        } else if (theme) {
+          this.theme = theme;
+        } else if (this.ccp_key === "con_template") {
+          this.theme = "light";
         }
         if (res?.data?.sessionTimeout) {
           this.sessionTimeout = Number(res.data.sessionTimeout);
         }
+        return true;
       } catch (error) {
         console.error("Failed to update active tenant database scope:", error);
+        return false;
       }
     },
+
   },
 });
