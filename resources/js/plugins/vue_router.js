@@ -34,7 +34,6 @@ import Users from "@/views/datasets/Users.vue";
 import TableConfig from "@/views/datasets/TableConfig.vue";
 
 // 3. SYSTEM INFRASTRUCTURE & SETTINGS PANELS
-import ApiSettingsPanel from "@/components/panels/ApiSettingsPanel.vue";
 import MailSettingsPanel from "@/components/panels/MailSettingsPanel.vue";
 import ManualHarvestPanel from "@/components/panels/ManualHarvestPanel.vue";
 import QueueWorkersPanel from "@/components/panels/QueueWorkersPanel.vue";
@@ -228,13 +227,29 @@ const routes = [
   authRoute({
     path: "/consortia",
     name: "Consortia",
-    redirect: { name: "ConsortiaTable" },
+    redirect: () => {
+      const authStore = useAuthStore();
+      return authStore.is_serveradmin
+        ? { name: "ConsortiaTable" }
+        : { name: "ConsortiumSettings" };
+    },
     show: 1,
     group: "org",
     role: "ConsoAdmin",
     level: 1,
     titleKey: "routes.consortia",
     children: [
+      authRoute({
+        path: "settings",
+        name: "ConsortiumSettings",
+        show: 1,
+        role: "ConsoAdmin",
+        level: 2,
+        tab: "consortium",
+        titleKey: "account.conso_settings_title",
+        titleFallback: "Consortium Settings",
+        component: () => import("@/views/account/AccountSettings.vue"),
+      }),
       authRoute({
         path: "consortia",
         name: "ConsortiaTable",
@@ -243,15 +258,6 @@ const routes = [
         level: 2,
         titleKey: "routes.consortia",
         component: Consortia,
-      }),
-      authRoute({
-        path: "connections",
-        name: "ConnectionsTable",
-        show: 1,
-        role: "ConsoAdmin",
-        level: 2,
-        titleKey: "routes.connections",
-        component: Connections,
       }),
     ],
   }),
@@ -329,19 +335,38 @@ const routes = [
       }),
     ],
   }),
-
   /* ----------------------------------------------------
       3. Data Pipeline & Reporting (Platforms, Credentials, Harvests, Reports)
   ------------------------------------------------------- */
   authRoute({
     path: "/platforms",
     name: "Platforms",
-    component: Platforms,
-    children: [],
+    redirect: { name: "PlatformsTable" },
+    show: 1,
     group: "data",
     role: "Admin",
     level: 1,
     titleKey: "routes.platforms",
+    children: [
+      authRoute({
+        path: "platforms",
+        name: "PlatformsTable",
+        show: 1,
+        role: "Admin",
+        level: 2,
+        titleKey: "routes.platforms",
+        component: Platforms,
+      }),
+      authRoute({
+        path: "connections",
+        name: "ConnectionsTable",
+        show: 1,
+        role: "Admin",
+        level: 2,
+        titleKey: "routes.connections",
+        component: Connections,
+      }),
+    ],
   }),
 
   authRoute({
@@ -454,7 +479,6 @@ const routes = [
         titleFallback: "Run / Build Report",
         component: Reporting,
       }),
-
       authRoute({
         path: "saved",
         name: "SavedReports",
@@ -541,6 +565,7 @@ const routes = [
   ------------------------------------------------------- */
   { path: "/profile", redirect: { name: "Profile" } },
   { path: "/ccplusApi", redirect: { name: "API" } },
+  { path: "/consortia/connections", redirect: { name: "ConnectionsTable" } },
   {
     path: "/:pathMatch(.*)*",
     name: "NotFound",

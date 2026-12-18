@@ -39,6 +39,7 @@ const applyTheme = (themeName) => {
 };
 
 const activeTab = computed(() => route.meta?.tab || 'profile');
+const isConsortiumTab = computed(() => activeTab.value === 'consortium');
 
 const serverDefaults = getServerDefaults();
 const success = ref('');
@@ -80,6 +81,9 @@ const optionsMap = ref({
 });
 
 const canEditHomeInst = computed(() => {
+  if (isConsortiumTab.value) {
+    return Boolean(authStore.is_conso_admin);
+  }
   if (!authStore.is_admin) return false;
   if (authStore.is_conso_admin) return true;
   const instId = authStore.user_inst_id;
@@ -91,17 +95,17 @@ const canEditHomeInst = computed(() => {
 });
 
 const activeHomeDataset = computed(() =>
-  authStore.is_conso_admin ? tableSetup.consortia : tableSetup.institutions
+  isConsortiumTab.value ? tableSetup.consortia : tableSetup.institutions
 );
 
 const homePanelTitle = computed(() =>
-  authStore.is_conso_admin
+  isConsortiumTab.value
     ? t('account.conso_settings_title')
     : t('account.home_institution_title')
 );
 
 const homePanelSubmitLabel = computed(() =>
-  authStore.is_conso_admin
+  isConsortiumTab.value
     ? t('account.save_conso_settings')
     : t('account.save_institution_settings')
 );
@@ -150,17 +154,18 @@ const getSettings = async () => {
         password: null,
         confirm_pass: null,
       };
-      if (!authStore.is_conso_admin && records.institution) {
+      if (!isConsortiumTab.value && records.institution) {
         homeInstSettings.value = { ...records.institution };
       }
     }
   } catch (error) {
     console.error('Error fetching user settings:', error.message);
   }
-};const getHomeInstSettings = async () => {
+};
+const getHomeInstSettings = async () => {
   buildOptionsMap();
 
-  if (authStore.is_conso_admin) {
+  if (isConsortiumTab.value) {
     try {
       const response = await api.get('/api/consortia/current');
       const resData = response?.data !== undefined ? response.data : response;
@@ -192,7 +197,8 @@ const getSettings = async () => {
     }
     return;
   }
-  if (!homeInstSettings.value?.id && authStore.user_inst_id) {
+
+  if (authStore.user_inst_id) {
     try {
       const roleParam = authStore.is_admin ? 'Admin' : 'User';
       const response = await api.get('/api/institutions', { params: { role: roleParam } });
@@ -251,7 +257,7 @@ async function homeInstSubmit() {
   homeInstFailure.value = '';
   loadingHomeInst.value = true;
   try {
-    if (authStore.is_conso_admin) {
+    if (isConsortiumTab.value) {
       const response = await api.patch('/api/consortia/current', {
         name: homeInstSettings.value.name,
         admin_name: homeInstSettings.value.admin_name,
@@ -362,9 +368,10 @@ watch(
 );
 
 const loadTabData = async (tab) => {
+  homeInstSettings.value = {};
   if (tab === 'profile') {
     await getSettings();
-  } else if (tab === 'institution') {
+  } else if (tab === 'institution' || tab === 'consortium') {
     await getSettings();
     await getHomeInstSettings();
   } else if (tab === 'api') {
@@ -375,7 +382,7 @@ const loadTabData = async (tab) => {
 watch(
   () => homeInstSettings.value.theme,
   (newTheme) => {
-    if (authStore.is_conso_admin && !acctSettings.value.theme && newTheme) {
+    if (isConsortiumTab.value && !acctSettings.value.theme && newTheme) {
       applyTheme(newTheme);
     }
   }
@@ -411,13 +418,12 @@ onMounted(() => {
       :failure="failure"
       @submit="userSubmit"
     />
-
-    <HomeInstPanel
-      v-else-if="activeTab === 'institution'"
+        <HomeInstPanel
+      v-else-if="activeTab === 'institution' || activeTab === 'consortium'"
       v-model="homeInstSettings"
       :dataset="activeHomeDataset"
       :title="homePanelTitle"
-      :icon="authStore.is_conso_admin ? 'mdi-lan' : 'mdi-domain'"
+      :icon="isConsortiumTab ? 'mdi-lan' : 'mdi-domain'"
       :submit-label="homePanelSubmitLabel"
       :options-map="optionsMap"
       :default-session-timeout="serverDefaultTimeout"

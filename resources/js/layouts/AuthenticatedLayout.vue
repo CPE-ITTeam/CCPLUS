@@ -143,10 +143,12 @@ function onPageChange(newPage) {
       if (page.children && page.children.length > 0) {
         let targetIdx = 0;
         if (page.redirect) {
+          const resolvedRedirect =
+            typeof page.redirect === 'function' ? page.redirect() : page.redirect;
           const foundIdx = page.children.findIndex((child) =>
-            typeof page.redirect === 'string'
-              ? `${page.path}/${child.path}` === page.redirect
-              : child.name === page.redirect.name
+            typeof resolvedRedirect === 'string'
+              ? `${page.path}/${child.path}` === resolvedRedirect
+              : child.name === resolvedRedirect?.name
           );
           if (foundIdx >= 0) targetIdx = foundIdx;
         }
@@ -162,6 +164,7 @@ function onPageChange(newPage) {
     }
   }
 }
+
 
 async function handleGlobalConsoChange(event) {
   if (!event?.id || !event?.ccp_key) return;
