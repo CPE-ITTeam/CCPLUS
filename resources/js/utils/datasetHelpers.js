@@ -1,34 +1,14 @@
 // resources/js/utils/datasetHelpers.js
-import i18n, { SUPPORTED_LANGUAGES } from '@/plugins/i18n.js';
-import { CONSORTIUM_THEMES } from '@/plugins/vuetify.js';
+import {
+  getLanguageOptions,
+  getThemeOptions,
+  getFiscalYearOptions,
+  getServerDefaults,
+} from '@/config/localization.js';
 import { buildFiscalYearOptions } from '@/composables/dataset/useDatasetSchema.js';
+import { useAuthStore } from '@/stores/useAuthStore.js';
 
-export function getLanguageOptions() {
-  return SUPPORTED_LANGUAGES.map((lang) => ({
-    id: lang.code,
-    value: lang.code,
-    name: lang.label,
-    title: lang.label,
-  }));
-}
-
-export function getThemeOptions() {
-  const t = i18n.global.t;
-  return CONSORTIUM_THEMES.map((item) => {
-    const label = t(`account.theme_${item.id}`, item.name || item.id);
-    return {
-      id: item.id,
-      value: item.id,
-      name: label,
-      title: label,
-      primary: item.primary,
-    };
-  });
-}
-
-export function getFiscalYearOptions() {
-  return buildFiscalYearOptions();
-}
+export { getLanguageOptions, getThemeOptions, getFiscalYearOptions };
 
 export function parseIdList(raw) {
   if (!raw) return [];
@@ -154,6 +134,13 @@ export function buildNewItemDefaults(config, options = {}, defaultFiscalYr = 1) 
       item[fld.name] = matchedOpt
         ? matchedOpt.label
         : normalizeFiscalYearInput(defaultFiscalYr, fyOptions);
+    } else if (fld.name === 'language' || fld.name === 'theme') {
+      const authStore = useAuthStore();
+      const defaults =
+        config.urlRoot === '/api/users'
+          ? authStore.effectiveLocalization
+          : getServerDefaults();
+      item[fld.name] = fld.addValue ?? defaults[fld.name] ?? null;
     } else {
       item[fld.name] = null;
     }

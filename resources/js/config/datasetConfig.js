@@ -2563,6 +2563,7 @@ const rawTableSetup = {
         isFilter: true,
         filterCol: "fiscalYr",
         tableOrder: 7,
+        breakBefore: true,
       },
       {
         name: "language",

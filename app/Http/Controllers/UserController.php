@@ -32,7 +32,10 @@ class UserController extends BaseController
         $data = [];
         $limit_to_insts = [];
         $server_admin = config('ccplus.server_admin');
-        $defaultFiscalYr = $this->consortiumFiscalYr($request);
+        $defaults = $this->consortiumDefaults($request);
+        $defaultFiscalYr = $defaults['fiscalYr'];
+        $defaultLanguage = $defaults['language'];
+        $defaultTheme    = $defaults['theme'];
 
         $filter_options = [
             'statuses' => ['ALL', 'Active', 'Inactive'],
@@ -77,6 +80,8 @@ class UserController extends BaseController
                 'inst_roles'  => $inst_roles,
                 'group_roles' => $group_roles,
                 'fiscalYr'    => $rec->fiscalYr ?: $defaultFiscalYr,
+                'language'    => $rec->language ?: $defaultLanguage,
+                'theme'       => $rec->theme ?: $defaultTheme,
                 'can_edit'    => $rec->canManage(),
                 'can_delete'  => $rec->canManage(),
             ];
@@ -105,10 +110,11 @@ class UserController extends BaseController
             : Institution::orderBy('name', 'ASC')->whereIn('id', $instIds)->get(['id', 'name'])->toArray();
 
         $filter_options['defaultFiscalYr'] = $defaultFiscalYr;
+        $filter_options['defaultLanguage'] = $defaultLanguage;
+        $filter_options['defaultTheme']    = $defaultTheme;
 
         return response()->json(['records' => $data, 'options' => $filter_options, 'result' => true], 200);
     }
-
 
     /**
      * Settings method to return user settings for profile page.
@@ -160,9 +166,10 @@ class UserController extends BaseController
         $ccpKey = request()->header('X-Tenant') ?: session('ccp_key');
         $conso = \App\Models\Consortium::where('ccp_key', $ccpKey)->first();
 
-        $inheritedFy = $this->consortiumFiscalYr();
-        $inheritedLang = $conso?->language ?: config('ccplus.language', config('app.locale', 'en'));
-        $inheritedTheme = $conso?->theme ?: 'light';
+        $defaults = $this->consortiumDefaults();
+        $inheritedFy    = $defaults['fiscalYr'];
+        $inheritedLang  = $defaults['language'];
+        $inheritedTheme = $defaults['theme'];
         $globalTimeout = (int) (\App\Models\GlobalSetting::where('name', 'session_timeout')->value('value') ?: config('session.lifetime', 120));
         $inheritedTimeout = (int) ($conso?->session_timeout ?: $globalTimeout);
 
@@ -176,7 +183,6 @@ class UserController extends BaseController
             'result'                => true,
         ], 200);
     }
-
 
     /**
      * Store a newly created resource in storage.
@@ -193,6 +199,7 @@ class UserController extends BaseController
             'email'    => 'required|email',
             'password' => 'required|same:confirm_pass',
             'inst_id'  => 'required',
+            'theme'    => ConsortiumController::themeRule(),
         ]);
 
         $input = $request->all();
@@ -206,9 +213,18 @@ class UserController extends BaseController
 
         $input['is_active'] = (isset($input['status']) && $input['status'] === 'Active') ? 1 : 0;
 
-        $defaultFiscalYr = $this->consortiumFiscalYr($request);
+        $defaults = $this->consortiumDefaults($request);
+        $defaultFiscalYr = $defaults['fiscalYr'];
         if (array_key_exists('fiscalYr', $input)) {
             $input['fiscalYr'] = $this->normalizeFiscalYr($input['fiscalYr'], $defaultFiscalYr);
+        }
+        if (array_key_exists('language', $input)) {
+            $lang = trim((string) $input['language']);
+            $input['language'] = (strlen($lang) > 0 && $lang !== $defaults['language']) ? $lang : null;
+        }
+        if (array_key_exists('theme', $input)) {
+            $theme = trim((string) $input['theme']);
+            $input['theme'] = (strlen($theme) > 0 && $theme !== $defaults['theme']) ? $theme : null;
         }
 
         // Extract role selection before User::create()
@@ -317,12 +333,15 @@ class UserController extends BaseController
             'user_role'   => $user->fullRoleName(),
             'uroles'      => $user->fullRoleName(),
             'fiscalYr'    => $user->fiscalYr ?: $defaultFiscalYr,
+            'language'    => $user->language ?: $defaults['language'],
+            'theme'       => $user->theme ?: $defaults['theme'],
             'can_edit'    => true,
             'can_delete'  => true,
         ];
 
         return $this->respondSuccess(__('users.created'), $new_user);
     }
+
 
     /**
      * Update the specified resource in storage.
@@ -339,7 +358,6 @@ class UserController extends BaseController
         ) {
             return $this->respondError(__('users.update_forbidden'));
         }
-
 
         $fields = [
             'theme'           => ConsortiumController::themeRule(),
@@ -361,17 +379,18 @@ class UserController extends BaseController
         $input = Arr::except($input, ['confirm_pass']);
 
         // Normalize fiscalYr, language, theme, and session_timeout (null = inherit nearest default)
-        $defaultFiscalYr = $this->consortiumFiscalYr($request);
+        $defaults = $this->consortiumDefaults($request);
+        $defaultFiscalYr = $defaults['fiscalYr'];
         if (array_key_exists('fiscalYr', $input)) {
             $input['fiscalYr'] = $this->normalizeFiscalYr($input['fiscalYr'], $defaultFiscalYr);
         }
         if (array_key_exists('language', $input)) {
             $lang = trim((string) $input['language']);
-            $input['language'] = strlen($lang) > 0 ? $lang : null;
+            $input['language'] = (strlen($lang) > 0 && $lang !== $defaults['language']) ? $lang : null;
         }
         if (array_key_exists('theme', $input)) {
             $theme = trim((string) $input['theme']);
-            $input['theme'] = strlen($theme) > 0 ? $theme : null;
+            $input['theme'] = (strlen($theme) > 0 && $theme !== $defaults['theme']) ? $theme : null;
         }
         if (array_key_exists('session_timeout', $input)) {
             $timeout = $input['session_timeout'];
@@ -381,7 +400,13 @@ class UserController extends BaseController
         // Non-admins updating their own profile may only edit personal fields & preferences
         if (!$thisUser->isAdmin()) {
             $userData = array_intersect_key($input, array_flip([
-                'name', 'email', 'password', 'fiscalYr', 'language', 'theme', 'session_timeout',
+                'name',
+                'email',
+                'password',
+                'fiscalYr',
+                'language',
+                'theme',
+                'session_timeout',
             ]));
             $user->update($userData);
             $user->load(['institution:id,name', 'roles']);
@@ -517,6 +542,8 @@ class UserController extends BaseController
         $updated_user['status']      = $user->is_active ? 'Active' : 'Inactive';
         $updated_user['inst_name']   = $user->institution?->name;
         $updated_user['fiscalYr']    = $user->fiscalYr ?: $defaultFiscalYr;
+        $updated_user['language']    = $user->language ?: $defaults['language'];
+        $updated_user['theme']       = $user->theme ?: $defaults['theme'];
         $updated_user['user_role']   = $user->fullRoleName();
         $updated_user['uroles']      = $user->fullRoleName();
         $updated_user['inst_roles']  = $inst_roles;
@@ -527,19 +554,25 @@ class UserController extends BaseController
         return $this->respondSuccess(__('users.updated'), $updated_user);
     }
 
-    private function consortiumFiscalYr(?Request $request = null): string
+    private function consortiumDefaults(?Request $request = null): array
     {
         $tenantKey = ($request ? $request->header('X-Tenant') : request()->header('X-Tenant'))
             ?: session('ccp_key');
 
-        if ($tenantKey) {
-            $conso = Consortium::where('ccp_key', $tenantKey)->first();
-            if ($conso) {
-                return $conso->effectiveFiscalYr();
-            }
-        }
+        $conso = $tenantKey ? Consortium::where('ccp_key', $tenantKey)->first() : null;
+        $serverLang = \App\Models\GlobalSetting::where('name', 'default_locale')->value('value')
+            ?? config('ccplus.language', config('app.locale', 'en'));
 
-        return config('ccplus.fiscalYr', 'January');
+        return [
+            'fiscalYr' => $conso ? $conso->effectiveFiscalYr() : config('ccplus.fiscalYr', 'January'),
+            'language' => $conso?->language ?: $serverLang,
+            'theme'    => $conso?->theme ?: 'light',
+        ];
+    }
+
+    private function consortiumFiscalYr(?Request $request = null): string
+    {
+        return $this->consortiumDefaults($request)['fiscalYr'];
     }
 
     private function normalizeFiscalYr($value, ?string $defaultFiscalYr = null): ?string
@@ -573,6 +606,7 @@ class UserController extends BaseController
         }
         return true;
     }
+
     /**
      * Restrict bulk user actions: exclude ServerAdmin, current user, and out-of-scope institutions.
      */
@@ -795,5 +829,4 @@ class UserController extends BaseController
 
         return $this->respondSuccess($msg);
     }
-
 }
