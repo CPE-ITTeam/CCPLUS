@@ -1723,8 +1723,23 @@ const rawTableSetup = {
           return t("fields.platform_name");
         },
         editable: false,
-
         truncate: 55,
+      },
+      {
+        name: "available_reports",
+        get label() {
+          return t("fields.available_reports");
+        },
+        editable: false,
+        visible: false,
+      },
+      {
+        name: "required_credentials",
+        get label() {
+          return t("fields.required_credentials");
+        },
+        editable: false,
+        visible: false,
       },
       {
         name: "PR",
@@ -1857,6 +1872,8 @@ const rawTableSetup = {
     required: ["id"],
     static: [
       "id",
+      "available_reports",
+      "required_credentials",
       "conso",
       "results",
       "institutions",
@@ -1880,6 +1897,8 @@ const rawTableSetup = {
     exportFields: [
       "id",
       "platform",
+      "available_reports",
+      "required_credentials",
       "pr_insts",
       "pr_groups",
       "dr_insts",

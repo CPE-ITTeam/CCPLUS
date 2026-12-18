@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Connection;
+use App\Models\ConnectionField;
 use App\Models\GlobalProvider;
 use App\Models\Institution;
 use App\Models\InstitutionGroup;
@@ -32,27 +33,23 @@ class ConnectionController extends BaseController
             $groupIds = $thisUser->adminGroups();
         }
 
-        $globals = GlobalProvider::with('connections', 'connections.reports')
+        $globals = GlobalProvider::with('connections', 'connections.reports', 'registries')
             ->where('is_active', 1)
             ->orderBy('name', 'ASC')
             ->get();
+
+        $connectorMap = ConnectionField::pluck('name', 'id')
+            ->map(fn($name) => ucwords(str_replace('_', ' ', $name)))
+            ->all();
 
         $nh_count = 0;
         $seen_codes = array(0);
         $connections = [];
 
         foreach ($globals as $global) {
-            $rec = [
-                'id'         => $global->id,
-                'platform'   => $global->name,
-                'can_edit'   => false,
-                'can_delete' => false,
-                'reports'    => $global->master_reports(),
-                'result'     => null,
-            ];
-
             $lastHarvest = $global->lastHarvest();
-            $rec['result'] = $this->formatLastHarvestResult($lastHarvest);
+            $rec = $this->formatConnectionRow($global, $consoAdmin, $connectorMap, $lastHarvest);
+
             if (!$lastHarvest) {
                 $nh_count++;
             } elseif (
@@ -62,60 +59,6 @@ class ConnectionController extends BaseController
             ) {
                 $seen_codes[] = $rec['result']['id'];
             }
-
-            if ($global->connections->count() > 0) {
-                if ($consoAdmin) {
-                    $rec['can_delete'] = true;
-                } else {
-                    foreach ($global->connections as $cnx) {
-                        if ($cnx->canManage()) {
-                            $rec['can_delete'] = true;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            $hasConso = false;
-            $hasGroup = false;
-            $hasInst  = false;
-
-            $enabledReports = $global->enabledReports();
-            foreach ($enabledReports as $name => $rpt) {
-                $prefix = strtolower($name);
-                if ($rpt['conso'] || in_array(1, $rpt['insts'])) {
-                    $rec[$prefix . '_insts'] = array(1);
-                    $rec[$prefix . '_groups'] = [];
-                    $hasConso = true;
-                } else {
-                    $rec[$prefix . '_insts'] = $rpt['insts'];
-                    $rec[$prefix . '_groups'] = $rpt['groups'];
-                    if (!empty($rpt['groups'])) {
-                        $hasGroup = true;
-                    }
-                    if (!empty($rpt['insts'])) {
-                        $hasInst = true;
-                    }
-                }
-
-                $rec[$name] = $rpt;
-                $cnxCount = count($rpt['insts']) + count($rpt['groups']);
-                $rec[$name]['requested'] = ($cnxCount > 0);
-
-                if (!$rec[$name]['available']) {
-                    $rec[$name]['sortval'] = 4;
-                } elseif ($rec[$name]['conso']) {
-                    $rec[$name]['sortval'] = 1;
-                } else {
-                    $rec[$name]['sortval'] = $rec[$name]['requested'] ? 3 : 2;
-                }
-            }
-
-            $scopes = [];
-            if ($hasConso) $scopes[] = 'Conso';
-            if ($hasGroup) $scopes[] = 'Group';
-            if ($hasInst)  $scopes[] = 'Inst';
-            $rec['conso'] = implode(', ', $scopes);
 
             $connections[] = $rec;
         }
@@ -147,6 +90,7 @@ class ConnectionController extends BaseController
 
         return response()->json(['records' => $connections, 'options' => $options, 'result' => true], 200);
     }
+
 
     /**
      * Store newly added report connections (delegates to access).
@@ -502,19 +446,30 @@ class ConnectionController extends BaseController
     /**
      * Format a GlobalProvider record for the connections table.
      */
-    private function formatConnectionRow(GlobalProvider $global, bool $consoAdmin): array
-    {
+    private function formatConnectionRow(
+        GlobalProvider $global,
+        bool $consoAdmin,
+        ?array $connectorMap = null,
+        mixed $lastHarvest = false
+    ): array {
+        if ($connectorMap === null) {
+            $connectorMap = ConnectionField::pluck('name', 'id')
+                ->map(fn($name) => ucwords(str_replace('_', ' ', $name)))
+                ->all();
+        }
+
+        if ($lastHarvest === false) {
+            $lastHarvest = $global->lastHarvest();
+        }
+
         $rec = [
             'id'         => $global->id,
             'platform'   => $global->name,
             'can_edit'   => false,
             'can_delete' => false,
             'reports'    => $global->master_reports(),
-            'result'     => null,
+            'result'     => $this->formatLastHarvestResult($lastHarvest),
         ];
-
-        $lastHarvest = $global->lastHarvest();
-        $rec['result'] = $this->formatLastHarvestResult($lastHarvest);
 
         if ($global->connections->count() > 0) {
             if ($consoAdmin) {
@@ -532,12 +487,17 @@ class ConnectionController extends BaseController
         $hasConso = false;
         $hasGroup = false;
         $hasInst  = false;
+        $availReports = [];
 
         $enabledReports = $global->enabledReports();
         foreach ($enabledReports as $name => $rpt) {
+            if (!empty($rpt['available'])) {
+                $availReports[] = $name;
+            }
+
             $prefix = strtolower($name);
             if ($rpt['conso'] || in_array(1, $rpt['insts'])) {
-                $rec[$prefix . '_insts'] = [1];
+                $rec[$prefix . '_insts'] = [];
                 $rec[$prefix . '_groups'] = [];
                 $hasConso = true;
             } else {
@@ -563,6 +523,21 @@ class ConnectionController extends BaseController
                 $rec[$name]['sortval'] = $rec[$name]['requested'] ? 3 : 2;
             }
         }
+
+        $rec['available_reports'] = implode(', ', $availReports);
+
+        $defaultReg = $global->default_registry();
+        $rawConnectors = $defaultReg ? $defaultReg->connectors : [];
+        $connectorIds = is_string($rawConnectors)
+            ? (json_decode($rawConnectors, true) ?? [])
+            : (is_array($rawConnectors) ? $rawConnectors : []);
+        $reqCreds = [];
+        foreach ($connectorIds as $cid) {
+            if (isset($connectorMap[$cid])) {
+                $reqCreds[] = $connectorMap[$cid];
+            }
+        }
+        $rec['required_credentials'] = implode(', ', $reqCreds);
 
         $scopes = [];
         if ($hasConso) $scopes[] = 'Conso';
