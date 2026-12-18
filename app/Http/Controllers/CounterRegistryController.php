@@ -139,7 +139,7 @@ class CounterRegistryController extends BaseController
         $gpCount = count($global_providers);
         $ids_to_update = $global_providers->pluck('registry_id')->toArray();
 
-          if ($gpCount == 1) {
+        if ($gpCount == 1) {
             $_gp = $global_providers->first();
             $_url = "https://registry.countermetrics.org/api/v1/platform/" . $_gp->registry_id . "/?format=json";
         } else {
@@ -545,7 +545,41 @@ class CounterRegistryController extends BaseController
                 }
             }
         }
-        return response()->json(['result' => true, 'affectedItems' => $return_data, 'summary' => $summary_html]);
+
+        $summary_rows = [];
+        foreach ($new_platforms as $name) {
+            $summary_rows[] = ['platform' => $name, 'status' => 'New', 'detail' => __('connections.registry_sum_new')];
+        }
+        foreach ($no_refresh as $name) {
+            $summary_rows[] = ['platform' => $name, 'status' => 'Skipped', 'detail' => __('connections.registry_sum_disabled', ['count' => 1])];
+        }
+        foreach ($no_registryID as $name) {
+            $summary_rows[] = ['platform' => $name, 'status' => 'Orphan', 'detail' => __('connections.registry_sum_no_id')];
+        }
+        foreach ($no_url as $name) {
+            $summary_rows[] = ['platform' => $name, 'status' => 'Warning', 'detail' => __('connections.registry_sum_no_url')];
+        }
+        for ($eid = 1; $eid < count($errorData); $eid++) {
+            $error = $errorData[$eid];
+            foreach (array_filter($return_data, fn($rec) => $rec['error'] == $eid) as $rec) {
+                $summary_rows[] = ['platform' => $rec['name'], 'status' => 'Failed', 'detail' => $error['msg']];
+            }
+        }
+        if ($success_count > 0) {
+            $summary_rows[] = [
+                'platform' => __('connections.registry_sum_refreshed', ['count' => $success_count]),
+                'status'   => 'Refreshed',
+                'detail'   => 'Successfully updated from COUNTER registry',
+            ];
+        }
+
+        return response()->json([
+            'result'        => true,
+            'affectedItems' => $return_data,
+            'summary'       => $summary_html,
+            'summaryRows'   => $summary_rows,
+            'ranAt'         => now()->format('Y-m-d H:i'),
+        ]);
     }
     /**
      * Fetch and decode a JSON endpoint from the COUNTER registry.

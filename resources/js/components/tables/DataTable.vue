@@ -5,6 +5,8 @@
 import { ref, computed, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { SUPPORTED_LANGUAGES } from '@/plugins/i18n.js';
+import { useRouter } from 'vue-router';
+const router = useRouter();
 
 // Config & Utils
 import { tableSetup } from '@/config/datasetConfig.js';
@@ -480,7 +482,6 @@ function closeErrorDialog() {
         </div>
         <span v-else>{{ value }}</span>
       </template>
-
       <!-- Inline Stacked-Caret Stepper for Truncate (tableConfig) -->
       <template #item.truncate="{ item, value }">
         <div v-if="isSchemaConfig" class="d-inline-flex align-center ga-1">
@@ -516,6 +517,17 @@ function closeErrorDialog() {
         </template>
         <span v-else>{{ value }}</span>
       </template>
+
+      <!-- Clickable chip -->
+      <template #item.count="{ item, value }">
+        <v-chip v-if="props.dataset === 'types'" size="small" color="primary" variant="tonal"
+          class="font-weight-medium cursor-pointer"
+          @click="router.push({ path: '/institutions', query: { type_id: item.id } })">
+          {{ value ?? 0 }}
+        </v-chip>
+        <span v-else>{{ value }}</span>
+      </template>
+
       <!-- Dynamic Boolean Interceptor Loop -->
       <template v-for="header in booleanHeaders" :key="header.key" #[`item.${header.key}`]="{ item, value }">
         <div v-if="isSchemaConfig" class="d-inline-flex align-center justify-center">
@@ -532,13 +544,9 @@ function closeErrorDialog() {
       <!-- Saved Reports Format Switch (COUNTER = ON, Compact = OFF) -->
       <template #item.format="{ item, value }">
         <div v-if="props.dataset === 'savedreports'" class="d-inline-flex align-center justify-center">
-          <v-switch
-            :model-value="value === 'COUNTER'"
-            true-icon="mdi-alpha-c-circle"
-            false-icon="mdi-plus-circle"
+          <v-switch :model-value="value === 'COUNTER'" true-icon="mdi-alpha-c-circle" false-icon="mdi-plus-circle"
             :title="value === 'COUNTER' ? $t('reports.counter_format') : $t('reports.compact_format')"
-            @update:modelValue="(v) => $emit('update:toggle', item.id, 'format', v ? 'COUNTER' : 'Compact')"
-          />
+            @update:modelValue="(v) => $emit('update:toggle', item.id, 'format', v ? 'COUNTER' : 'Compact')" />
         </div>
         <span v-else>{{ value }}</span>
       </template>
@@ -553,7 +561,7 @@ function closeErrorDialog() {
 
       <!-- Dynamic Truncated Interceptor Loop -->
       <template v-for="header in truncatedHeaders.filter(
-        (h) => !['result', 'error', 'language', 'theme', 'groups', 'format', 'cols', 'type', 'header', 'truncate', 'shortLabel', 'order', 'tableOrder', 'breakBefore', 'visible', 'editable', 'required', 'searchable', 'isFilter'].includes(h.key)
+        (h) => !['breakBefore', 'cols', 'count', 'editable', 'error', 'format', 'groups', 'header', 'isFilter', 'language', 'order', 'required', 'result', 'searchable', 'shortLabel', 'tableOrder', 'theme', 'truncate', 'type', 'visible'].includes(h.key)
       )" :key="header.key" #[`item.${header.key}`]="{ item, value }">
 
         <IconCell v-if="value === '-required-'" icon="mdi-asterisk" color-class="text-warning"

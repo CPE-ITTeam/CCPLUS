@@ -1586,7 +1586,7 @@ const rawTableSetup = {
         editableBy: ["ConsoAdmin", "ServerAdmin"],
         isFilter: true,
         filterCol: "type_id",
-        header: "center",
+        header: "start",
         order: 4,
         cols: 8,
         tableOrder: 3,
@@ -1682,9 +1682,11 @@ const rawTableSetup = {
         get label() {
           return t("fields.member_count");
         },
+        type: "chip",
         editable: false,
         visible: ["Edit"],
         cols: 4,
+        header: "center",
       },
     ],
 

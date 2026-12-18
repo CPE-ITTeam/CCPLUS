@@ -4,6 +4,8 @@ import { ref, unref } from "vue";
 import api from "@/services/api.js";
 import Swal from "sweetalert2";
 import i18n from "@/plugins/i18n.js";
+import { useRegistryProgress } from "@/composables/useRegistryProgress.js";
+const { saveRegistrySummary } = useRegistryProgress();
 
 const t = (key) => i18n.global.t(key);
 
@@ -38,7 +40,6 @@ export function useDatasetBulk({
       return { handledByUi: true, openBulkReport: { rept, ids } };
     }
 
-
     const root = unref(urlRoot);
     const itemsList = unref(allItems) || [];
     const filteredList = unref(filteredItems) || [];
@@ -66,7 +67,6 @@ export function useDatasetBulk({
     if (isRegistryRefresh && typeof startRegistryProgress === "function") {
       startRegistryProgress();
     }
-
     try {
       isBulkProcessing.value = true;
       const response = await api.post(bulkUrl, args);
@@ -122,37 +122,49 @@ export function useDatasetBulk({
         ) {
           if (resData.affectedItems?.length > 0) {
             let new_platforms = false;
-            resData.affectedItems.forEach((plat) => {
-              const _idx = itemsList.findIndex((itm) => itm.id == plat.id);
-              if (_idx < 0) {
-                itemsList.push(plat);
-                new_platforms = true;
-              } else {
-                itemsList.splice(_idx, 1, plat);
+            const onPlatformsView =
+              typeof window !== "undefined" &&
+              window.location.pathname.includes("/platforms");
+            if (onPlatformsView) {
+              resData.affectedItems.forEach((plat) => {
+                const _idx = itemsList.findIndex((itm) => itm.id == plat.id);
+                if (_idx < 0) {
+                  itemsList.push(plat);
+                  new_platforms = true;
+                } else {
+                  itemsList.splice(_idx, 1, plat);
 
-                const targetDate =
-                  plat.updated ||
-                  (plat.updated_at
-                    ? plat.updated_at.substring(0, 16).replace("T", " ")
-                    : "");
-                if (targetDate) {
-                  const rows = document.querySelectorAll("tr");
-                  rows.forEach((row) => {
-                    if (row.innerText.includes(plat.name)) {
-                      const cells = row.querySelectorAll("td");
-                      cells.forEach((cell) => {
-                        if (
-                          cell.innerText.includes("-") &&
-                          cell.innerText.includes(":")
-                        ) {
-                          cell.innerText = targetDate;
-                        }
-                      });
-                    }
-                  });
+                  const targetDate =
+                    plat.updated ||
+                    (plat.updated_at
+                      ? plat.updated_at.substring(0, 16).replace("T", " ")
+                      : "");
+                  if (targetDate) {
+                    const rows = document.querySelectorAll("tr");
+                    rows.forEach((row) => {
+                      if (row.innerText.includes(plat.name)) {
+                        const cells = row.querySelectorAll("td");
+                        cells.forEach((cell) => {
+                          if (
+                            cell.innerText.includes("-") &&
+                            cell.innerText.includes(":")
+                          ) {
+                            cell.innerText = targetDate;
+                          }
+                        });
+                      }
+                    });
+                  }
                 }
-              }
-            });
+              });
+            }
+            if (resData.summaryRows?.length > 0 || resData.summary) {
+              saveRegistrySummary({
+                ranAt: resData.ranAt || new Date().toLocaleString(),
+                action: data.action,
+                rows: resData.summaryRows || [],
+              });
+            }
 
             if (resData.summary) {
               Swal.fire({
@@ -162,6 +174,7 @@ export function useDatasetBulk({
                 confirmButtonText: t("common.close"),
               });
             }
+
             if (new_platforms) {
               itemsList.sort((a, b) =>
                 a.name.toLowerCase().localeCompare(b.name.toLowerCase()),
@@ -220,8 +233,10 @@ export function useDatasetBulk({
                 itm.valid_state = ["Fully Validated"];
               } else {
                 itm.valid_state = [];
-                if (itm.inst_valid === "Inactive") itm.valid_state.push("Institution Not Validated");
-                if (itm.plat_valid === "Inactive") itm.valid_state.push("Platform Not Validated");
+                if (itm.inst_valid === "Inactive")
+                  itm.valid_state.push("Institution Not Validated");
+                if (itm.plat_valid === "Inactive")
+                  itm.valid_state.push("Platform Not Validated");
                 itm.valid_state.push("Not Fully Validated");
               }
             });
@@ -230,7 +245,9 @@ export function useDatasetBulk({
             resData.affectedItems.forEach((updatedRow) => {
               const aIdx = itemsList.findIndex((ii) => ii.id == updatedRow.id);
               if (aIdx >= 0) itemsList.splice(aIdx, 1, updatedRow);
-              const fIdx = filteredList.findIndex((ii) => ii.id == updatedRow.id);
+              const fIdx = filteredList.findIndex(
+                (ii) => ii.id == updatedRow.id,
+              );
               if (fIdx >= 0) filteredList.splice(fIdx, 1, updatedRow);
             });
             dtKey.value++;
@@ -238,8 +255,6 @@ export function useDatasetBulk({
         }
 
         return { success: true, msg: resData.msg };
-
-
       } else {
         return {
           success: false,

@@ -147,7 +147,8 @@ const { applySchema, syncLocaleLabels } = useDatasetSchema({
   isConsoAdmin: is_conso_admin,
 });
 
-const { loadDataset, refreshData, appendOption } = useDatasetLoader({  datasetConfig,
+const { loadDataset, refreshData, appendOption } = useDatasetLoader({
+  datasetConfig,
   consoKey,
   isAdmin: is_admin,
   dtLoading,
@@ -196,16 +197,17 @@ const { triggerExcelExport } = useDatasetExporter({
   capDataset,
 });
 
-const { isProcessing, saveItem, toggleStatusField, deleteItem } = useDatasetActions(urlRoot);
+const { saveItem, toggleStatusField, deleteItem } = useDatasetActions(urlRoot);
 
 const {
   refreshProgress,
   startRegistryProgress,
   stopRegistryProgress,
+  syncRegistryProgress,
   cancelRegistryRefresh,
 } = useRegistryProgress();
 
-const { executeBulkAction, isBulkProcessing } = useDatasetBulk({
+const { executeBulkAction } = useDatasetBulk({
   urlRoot,
   allItems,
   filteredItems,
@@ -458,9 +460,24 @@ async function applyPendingCredentialFocus(activeKey) {
   sessionStorage.removeItem('ccplus_focus_credential');
 }
 
+async function applyQueryFilters(datasetKey) {
+  if (datasetKey !== 'institutions') return;
+
+  const rawTypeId = route.query.type_id;
+  if (!rawTypeId) return;
+
+  await nextTick();
+
+  if (filterOptions.type) {
+    filterOptions.type.value = [Number(rawTypeId)];
+    updateItems();
+  }
+}
+
 onBeforeMount(async () => {
   await loadDataset(props.datasetKey);
   await applyPendingCredentialFocus(props.datasetKey);
+  await applyQueryFilters(props.datasetKey);
 });
 
 watch(
@@ -468,6 +485,7 @@ watch(
   async (newKey) => {
     await loadDataset(newKey);
     await applyPendingCredentialFocus(newKey);
+    await applyQueryFilters(newKey);
   }
 );
 
@@ -475,6 +493,7 @@ watch(
   () => allItems.length,
   () => {
     applyPendingCredentialFocus(props.datasetKey);
+    applyQueryFilters(props.datasetKey);
   }
 );
 
@@ -483,7 +502,6 @@ watch(locale, () => {
   dtKey.value++;
 });
 </script>
-
 
 <template>
   <div class="ma-2">
@@ -506,11 +524,12 @@ watch(locale, () => {
             <strong>{{ refreshProgress.current }} / {{ refreshProgress.total || '...' }}</strong>
             <span v-if="refreshProgress.name" class="text-caption ml-2">({{ refreshProgress.name }})</span>
           </span>
-          <v-btn size="small" color="error" variant="tonal" class="rounded-xl px-3"
-            :disabled="refreshProgress.cancelling" @click="cancelRegistryRefresh">
-            <v-icon start class="mr-1">mdi-close-circle-outline</v-icon>
+          <v-chip color="primary" variant="tonal" prepend-icon="mdi-close-circle-outline"
+            class="font-weight-bold cursor-pointer" :disabled="refreshProgress.cancelling"
+            @click="cancelRegistryRefresh">
             {{ refreshProgress.cancelling ? $t('common.stopping') : $t('common.cancel') }}
-          </v-btn>
+          </v-chip>
+
         </div>
         <v-progress-linear
           :model-value="refreshProgress.total ? (refreshProgress.current / refreshProgress.total) * 100 : 0"
@@ -523,26 +542,20 @@ watch(locale, () => {
       <v-alert v-else-if="failure" type="error" class="my-3 mx-4" :text="failure" />
 
       <!-- 3. Primary Data Table Grid -->
-      <DataTable v-if="consoKey != '' || ['consortia', 'tableConfig', 'formConfig'].includes(props.datasetKey)" :items="filteredItems" :key="dtKey"
-        :search="search" :headers="visibleHeaders" :isLoading="dtLoading && !refreshProgress.active"
-        :loadingColor="props.loadingColor" :dataset="props.datasetKey" :showSelectedOnly="showSelectedOnly"
-        :editableFields="editableFields" :truncated="truncated" :searchFields="searchFields"
-        :selectedRows="selectedRows" :selectableRows="selectableRows" @edit="handleEdit" @delete="handleDelete"
-        @update:report="handleReportToggle" @update:selectedRows="selectedRows = $event"
+      <DataTable v-if="consoKey != '' || ['consortia', 'tableConfig', 'formConfig'].includes(props.datasetKey)"
+        :items="filteredItems" :key="dtKey" :search="search" :headers="visibleHeaders"
+        :isLoading="dtLoading && !refreshProgress.active" :loadingColor="props.loadingColor" :dataset="props.datasetKey"
+        :showSelectedOnly="showSelectedOnly" :editableFields="editableFields" :truncated="truncated"
+        :searchFields="searchFields" :selectedRows="selectedRows" :selectableRows="selectableRows" @edit="handleEdit"
+        @delete="handleDelete" @update:report="handleReportToggle" @update:selectedRows="selectedRows = $event"
         @update:toggle="handleToggleUpdate" @update:toggleSelectedOnly="handleToggle" />
 
       <!-- 4. Dialog One: Core Item Forms -->
-      <v-dialog
-        v-if="editingItem && isEditable"
-        v-model="formDialogOpen"
-        :max-width="props.datasetKey === 'platforms' ? 900 : 600"
-      >
+      <v-dialog v-if="editingItem && isEditable" v-model="formDialogOpen"
+        :max-width="props.datasetKey === 'platforms' ? 900 : 600">
 
-        <BaseDialogLayout
-          :id-badge="editingItem.id ?? nextTentativeId"
-          :id-label="$t('fields.id')"
-          @close="handleFormCancel"
-        >
+        <BaseDialogLayout :id-badge="editingItem.id ?? nextTentativeId" :id-label="$t('fields.id')"
+          @close="handleFormCancel">
           <template #title>{{ formDialogTitle }}</template>
 
           <component :is="formComponent" :schema="formSchema" :initialValues="editingItem" @submit="handleFormSubmit"
@@ -552,11 +565,8 @@ watch(locale, () => {
 
       <!-- 5. Dialog Two: Report Connections -->
       <v-dialog v-model="reptDialog" max-width="540">
-        <BaseDialogLayout
-          :id-badge="reptItem.type === 'Edit' ? reptItem.id : null"
-          :id-label="$t('fields.id')"
-          @close="handleFormCancel"
-        >
+        <BaseDialogLayout :id-badge="reptItem.type === 'Edit' ? reptItem.id : null" :id-label="$t('fields.id')"
+          @close="handleFormCancel">
           <template #title>
             {{
               reptItem.type == 'Add'
@@ -569,13 +579,8 @@ watch(locale, () => {
             <strong>{{ reptDialogSubtitle }}</strong>
           </template>
 
-          <ManageConnectionsDialog
-            :item="reptItem"
-            :options="allOptions"
-            @submit="reportToggleSubmit"
-            @delete="reportToggleDelete"
-            @cancel="handleFormCancel"
-          />
+          <ManageConnectionsDialog :item="reptItem" :options="allOptions" @submit="reportToggleSubmit"
+            @delete="reportToggleDelete" @cancel="handleFormCancel" />
         </BaseDialogLayout>
       </v-dialog>
 

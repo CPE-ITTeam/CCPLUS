@@ -12,6 +12,15 @@ const router = useRouter();
 const authStore = useAuthStore();
 const ccPlusStore = useCCPlusStore();
 const { consortia } = storeToRefs(ccPlusStore);
+import { useRegistryProgress } from '@/composables/useRegistryProgress.js';
+const { lastRefreshSummary, clearRegistrySummary } = useRegistryProgress();
+
+function refreshRowColor(status) {
+  if (status === 'Failed' || status === 'Orphan') return 'error';
+  if (status === 'Warning' || status === 'Skipped') return 'warning';
+  if (status === 'New') return 'info';
+  return 'success';
+}
 
 const loadingReports = ref(false);
 const loadingHarvests = ref(false);
@@ -251,11 +260,7 @@ onMounted(() => {
                 {{ orgCounts.institutions }}
               </div>
             </div>
-            <v-btn
-              size="small"
-              append-icon="mdi-arrow-right"
-              @click="router.push({ name: 'InstitutionsTable' })"
-            >
+            <v-btn size="small" append-icon="mdi-arrow-right" @click="router.push({ name: 'InstitutionsTable' })">
               View
             </v-btn>
           </v-card-text>
@@ -273,11 +278,7 @@ onMounted(() => {
                 {{ orgCounts.groups }}
               </div>
             </div>
-            <v-btn
-              size="small"
-              append-icon="mdi-arrow-right"
-              @click="router.push({ name: 'InstitutionGroupsTable' })"
-            >
+            <v-btn size="small" append-icon="mdi-arrow-right" @click="router.push({ name: 'InstitutionGroupsTable' })">
               View
             </v-btn>
           </v-card-text>
@@ -295,11 +296,7 @@ onMounted(() => {
                 {{ orgCounts.types }}
               </div>
             </div>
-            <v-btn
-              size="small"
-              append-icon="mdi-arrow-right"
-              @click="router.push({ name: 'InstitutionsTypesTable' })"
-            >
+            <v-btn size="small" append-icon="mdi-arrow-right" @click="router.push({ name: 'InstitutionsTypesTable' })">
               View
             </v-btn>
           </v-card-text>
@@ -317,11 +314,8 @@ onMounted(() => {
                 {{ orgCounts.users }}
               </div>
             </div>
-            <v-btn
-              size="small"
-              append-icon="mdi-arrow-right"
-              @click="router.push({ name: authStore.has_multi_inst ? 'UserTable' : 'AccountUsers' })"
-            >
+            <v-btn size="small" append-icon="mdi-arrow-right"
+              @click="router.push({ name: authStore.has_multi_inst ? 'UserTable' : 'AccountUsers' })">
               View
             </v-btn>
           </v-card-text>
@@ -342,12 +336,8 @@ onMounted(() => {
                 {{ queuedCount }}
               </div>
             </div>
-            <v-btn
-              size="small"
-              prepend-icon="mdi-playlist-play"
-              append-icon="mdi-arrow-right"
-              @click="router.push({ name: 'HarvestQueue' })"
-            >
+            <v-btn size="small" prepend-icon="mdi-playlist-play" append-icon="mdi-arrow-right"
+              @click="router.push({ name: 'HarvestQueue' })">
               {{ $t('routes.harvest_queue') }}
             </v-btn>
           </v-card-text>
@@ -361,20 +351,13 @@ onMounted(() => {
               <div class="text-caption text-medium-emphasis">
                 {{ $t('routes.harvest_log') }} (Failed)
               </div>
-              <div
-                class="text-h5 font-weight-bold mt-1"
-                :class="failedRecentCount > 0 ? 'text-error' : ''"
-              >
+              <div class="text-h5 font-weight-bold mt-1" :class="failedRecentCount > 0 ? 'text-error' : ''">
                 {{ failedRecentCount }}
               </div>
             </div>
-            <v-btn
-              size="small"
-              :color="failedRecentCount > 0 ? 'error' : 'primary'"
-              prepend-icon="mdi-alert-circle-outline"
-              append-icon="mdi-arrow-right"
-              @click="router.push({ name: 'HarvestLog' })"
-            >
+            <v-btn size="small" :color="failedRecentCount > 0 ? 'error' : 'primary'"
+              prepend-icon="mdi-alert-circle-outline" append-icon="mdi-arrow-right"
+              @click="router.push({ name: 'HarvestLog' })">
               {{ $t('routes.harvest_log') }}
             </v-btn>
           </v-card-text>
@@ -388,20 +371,12 @@ onMounted(() => {
               <div class="text-caption text-medium-emphasis">
                 {{ $t('routes.bad_credentials') }}
               </div>
-              <div
-                class="text-h5 font-weight-bold mt-1"
-                :class="badCredsCount > 0 ? 'text-warning' : ''"
-              >
+              <div class="text-h5 font-weight-bold mt-1" :class="badCredsCount > 0 ? 'text-warning' : ''">
                 {{ badCredsCount }}
               </div>
             </div>
-            <v-btn
-              size="small"
-              :color="badCredsCount > 0 ? 'warning' : 'primary'"
-              prepend-icon="mdi-key-alert-outline"
-              append-icon="mdi-arrow-right"
-              @click="router.push({ name: 'BadCredentials' })"
-            >
+            <v-btn size="small" :color="badCredsCount > 0 ? 'warning' : 'primary'" prepend-icon="mdi-key-alert-outline"
+              append-icon="mdi-arrow-right" @click="router.push({ name: 'BadCredentials' })">
               {{ $t('routes.bad_credentials') }}
             </v-btn>
           </v-card-text>
@@ -410,13 +385,45 @@ onMounted(() => {
     </v-row>
 
     <!-- DETAIL PANELS -->
-    <v-row>
+    <v-row> <!-- LAST REGISTRY REFRESH SUMMARY (SERVERADMIN ONLY) -->
+      <v-col v-if="authStore.is_serveradmin && lastRefreshSummary?.rows?.length > 0" cols="12" md="6">
+        <SettingsPanelShell :title="`${$t('dialogs.refresh_results')} (${lastRefreshSummary.ranAt})`"
+          icon="mdi-sync-alert">
+          <v-table density="compact">
+            <thead>
+              <tr>
+                <th>{{ $t('fields.platform') }}</th>
+                <th>Status</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(row, idx) in lastRefreshSummary.rows" :key="idx">
+                <td class="font-weight-medium">{{ row.platform }}</td>
+                <td>
+                  <v-chip size="x-small" :color="refreshRowColor(row.status)">
+                    {{ row.status }}
+                  </v-chip>
+                </td>
+                <td class="text-caption text-medium-emphasis">{{ row.detail }}</td>
+              </tr>
+            </tbody>
+          </v-table>
+
+          <template #actions>
+            <v-btn size="small" variant="text" prepend-icon="mdi-close" @click="clearRegistrySummary">
+              Clear
+            </v-btn>
+            <v-btn size="small" append-icon="mdi-arrow-right" @click="router.push({ name: 'Platforms' })">
+              View Platforms
+            </v-btn>
+          </template>
+        </SettingsPanelShell>
+      </v-col>
+
       <!-- CONSORTIA LIST CARD (SERVERADMIN ONLY) -->
       <v-col v-if="authStore.is_serveradmin" cols="12" md="6">
-        <SettingsPanelShell
-          :title="`${$t('routes.consortia')} (${activeConsortia.length})`"
-          icon="mdi-domain"
-        >
+        <SettingsPanelShell :title="`${$t('routes.consortia')} (${activeConsortia.length})`" icon="mdi-domain">
           <v-table v-if="activeConsortia.length > 0" density="compact">
             <thead>
               <tr>
@@ -436,20 +443,10 @@ onMounted(() => {
                   </v-chip>
                 </td>
                 <td class="text-end">
-                  <v-chip
-                    v-if="conso.ccp_key === authStore.ccp_key"
-                    size="x-small"
-                    color="success"
-
-                  >
+                  <v-chip v-if="conso.ccp_key === authStore.ccp_key" size="x-small" color="success">
                     Active
                   </v-chip>
-                  <v-btn
-                    v-else
-                    size="x-small"
-                    append-icon="mdi-swap-horizontal"
-                    @click="switchConsortium(conso)"
-                  >
+                  <v-btn v-else size="x-small" append-icon="mdi-swap-horizontal" @click="switchConsortium(conso)">
                     Switch
                   </v-btn>
                 </td>
@@ -462,11 +459,7 @@ onMounted(() => {
           </div>
 
           <template #actions>
-            <v-btn
-              size="small"
-              append-icon="mdi-arrow-right"
-              @click="router.push({ name: 'ConsortiaTable' })"
-            >
+            <v-btn size="small" append-icon="mdi-arrow-right" @click="router.push({ name: 'ConsortiaTable' })">
               Manage Consortia
             </v-btn>
           </template>
@@ -475,36 +468,21 @@ onMounted(() => {
 
       <!-- SAVED REPORTS CARD (ALL USERS) -->
       <v-col cols="12" :md="canViewHarvests ? 6 : 12">
-        <SettingsPanelShell
-          :title="$t('routes.saved_reports')"
-          icon="mdi-file-chart-outline"
-        >
+        <SettingsPanelShell :title="$t('routes.saved_reports')" icon="mdi-file-chart-outline">
           <div v-if="loadingReports" class="py-6 text-center">
             <v-progress-circular indeterminate size="28" />
           </div>
           <v-list v-else-if="savedReports.length > 0" :border="false" lines="two">
-            <v-list-item
-              v-for="report in savedReports.slice(0, 6)"
-              :key="report.id"
+            <v-list-item v-for="report in savedReports.slice(0, 6)" :key="report.id"
               :title="report.title || report.report_name"
               :subtitle="[report.report_name, report.last_harvest].filter(Boolean).join(' • ')"
-              @click="openSavedReport"
-            >
+              @click="openSavedReport">
               <template #append>
-                <v-btn
-                  icon="mdi-code-json"
-                  size="small"
-                  variant="text"
-                  :title="`GET /api/savedreports/execute/${report.id}`"
-                  @click.stop="viewReportJson(report)"
-                />
-                <v-btn
-                  icon="mdi-play-circle-outline"
-                  size="small"
-                  variant="text"
+                <v-btn icon="mdi-code-json" size="small" variant="text"
+                  :title="`GET /api/savedreports/execute/${report.id}`" @click.stop="viewReportJson(report)" />
+                <v-btn icon="mdi-play-circle-outline" size="small" variant="text"
                   :title="$t('reports.run_saved_report', 'Run Saved Report')"
-                  @click.stop="router.push({ name: 'CreateReport', query: { saved: report.id } })"
-                />
+                  @click.stop="router.push({ name: 'CreateReport', query: { saved: report.id } })" />
               </template>
             </v-list-item>
           </v-list>
@@ -514,18 +492,10 @@ onMounted(() => {
           </div>
 
           <template #actions>
-            <v-btn
-              size="small"
-              prepend-icon="mdi-plus"
-              @click="router.push({ name: 'CreateReport' })"
-            >
+            <v-btn size="small" prepend-icon="mdi-plus" @click="router.push({ name: 'CreateReport' })">
               {{ $t('routes.create_report') }}
             </v-btn>
-            <v-btn
-              size="small"
-              append-icon="mdi-arrow-right"
-              @click="router.push({ name: 'SavedReports' })"
-            >
+            <v-btn size="small" append-icon="mdi-arrow-right" @click="router.push({ name: 'SavedReports' })">
               View All
             </v-btn>
           </template>
@@ -533,10 +503,7 @@ onMounted(() => {
       </v-col>
       <!-- RECENT HARVESTS CARD (ADMINS) -->
       <v-col v-if="canViewHarvests" cols="12" md="6">
-        <SettingsPanelShell
-          :title="$t('routes.harvest_log')"
-          icon="mdi-cloud-download-outline"
-        >
+        <SettingsPanelShell :title="$t('routes.harvest_log')" icon="mdi-cloud-download-outline">
           <div v-if="loadingHarvests" class="py-6 text-center">
             <v-progress-circular indeterminate size="28" />
           </div>
@@ -562,11 +529,7 @@ onMounted(() => {
                 <td>{{ item.report_name }}</td>
                 <td>{{ item.yearmon }}</td>
                 <td>
-                  <v-chip
-                    size="x-small"
-                    :color="harvestStatusColor(item)"
-
-                  >
+                  <v-chip size="x-small" :color="harvestStatusColor(item)">
                     {{ harvestStatusLabel(item) }}
                   </v-chip>
                 </td>
@@ -579,18 +542,10 @@ onMounted(() => {
           </div>
 
           <template #actions>
-            <v-btn
-              size="small"
-              prepend-icon="mdi-play"
-              @click="router.push({ name: 'ManualHarvest' })"
-            >
+            <v-btn size="small" prepend-icon="mdi-play" @click="router.push({ name: 'ManualHarvest' })">
               {{ $t('routes.manual_harvest') }}
             </v-btn>
-            <v-btn
-              size="small"
-              append-icon="mdi-arrow-right"
-              @click="router.push({ name: 'HarvestLog' })"
-            >
+            <v-btn size="small" append-icon="mdi-arrow-right" @click="router.push({ name: 'HarvestLog' })">
               View All
             </v-btn>
           </template>
@@ -598,7 +553,7 @@ onMounted(() => {
       </v-col>
     </v-row>
 
-        <!-- SAVED REPORT JSON PREVIEW DIALOG -->
+    <!-- SAVED REPORT JSON PREVIEW DIALOG -->
     <v-dialog v-model="jsonDialog" max-width="800px">
       <v-card>
         <v-card-item>
@@ -609,12 +564,8 @@ onMounted(() => {
             {{ jsonTitle }}
           </v-card-title>
           <template #append>
-            <v-btn
-              size="small"
-              :prepend-icon="jsonCopied ? 'mdi-check' : 'mdi-content-copy'"
-              :disabled="jsonLoading || !jsonOutput"
-              @click="copyReportJson"
-            >
+            <v-btn size="small" :prepend-icon="jsonCopied ? 'mdi-check' : 'mdi-content-copy'"
+              :disabled="jsonLoading || !jsonOutput" @click="copyReportJson">
               {{ jsonCopied ? 'Copied' : 'Copy JSON' }}
             </v-btn>
             <v-btn icon="mdi-close" @click="jsonDialog = false" />
@@ -625,11 +576,8 @@ onMounted(() => {
           <div v-if="jsonLoading" class="py-8 text-center">
             <v-progress-circular indeterminate size="32" />
           </div>
-          <pre
-            v-else
-            class="pa-3 rounded-lg bg-grey-lighten-4 text-caption"
-            style="max-height: 450px; overflow: auto;"
-          >{{ jsonOutput }}</pre>
+          <pre v-else class="pa-3 rounded-lg bg-grey-lighten-4 text-caption" style="max-height: 450px; overflow: auto;">{{
+        jsonOutput }}</pre>
         </v-card-text>
       </v-card>
     </v-dialog>
