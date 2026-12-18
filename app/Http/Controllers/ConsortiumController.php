@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Consortium;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -176,7 +177,11 @@ class ConsortiumController extends BaseController
                     ->first();
 
                 if ($adminUser) {
-                    $adminName  = $adminUser->name;
+                    try {
+                        $adminName = Crypt::decryptString($adminUser->name);
+                    } catch (\Throwable $e) {
+                        $adminName = $adminUser->name;
+                    }
                     $adminEmail = $adminUser->email;
                 }
             } catch (\Exception $e) {
@@ -294,7 +299,7 @@ class ConsortiumController extends BaseController
         DB::table("{$consoDb}.users")->insert([
             [
                 'id'        => 2,
-                'name'      => $adminDisplayName,
+                'name'      => Crypt::encryptString($adminDisplayName),
                 'password'  => Hash::make($input['admin_pass']),
                 'email'     => trim((string) $input['email']),
                 'inst_id'   => 1,
@@ -397,7 +402,7 @@ class ConsortiumController extends BaseController
             try {
                 DB::table("{$tenantDb}.users")
                     ->where('id', 2)
-                    ->update(['name' => $adminName]);
+                    ->update(['name' => Crypt::encryptString($adminName)]);
             } catch (\Exception $e) {
                 Log::warning("Could not update admin name for tenant database [{$tenantDb}]: " . $e->getMessage());
             }
@@ -412,7 +417,7 @@ class ConsortiumController extends BaseController
         ]);
     }
 
-    public function current(Request $request)
+        public function current(Request $request)
     {
         if (!auth()->user() || !auth()->user()->isConsoAdmin()) {
             return $this->respondError(__('users.update_forbidden'), 403);
@@ -487,6 +492,7 @@ class ConsortiumController extends BaseController
             $timeout = $request->input('session_timeout');
             $consortium->session_timeout = ($timeout !== null && $timeout !== '') ? (int) $timeout : null;
         }
+
         if ($user->isServerAdmin() && $request->has('status')) {
             $consortium->is_active = ($request->input('status') === 'Active' || $request->input('status') === true || $request->input('status') == 1) ? 1 : 0;
         }

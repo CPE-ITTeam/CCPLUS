@@ -2,10 +2,10 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Artisan;
 use DB;
 use Hash;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Crypt;
 
 class ConsortiumCommand extends Command
 {
@@ -40,62 +40,62 @@ class ConsortiumCommand extends Command
      */
     public function handle()
     {
-      // Get basic info for the new consortium
+        // Get basic info for the new consortium
         $conso_data['name'] = $this->ask('New consortium name?');
         $conso_data['email'] = $this->ask('Primary email for the consortium?');
         $conso_data['ccp_key'] = $this->ask('Provide a unique database key for the consortium
   (default creates a random string) []');
-        if ($conso_data['ccp_key'] == "") {
+        if ($conso_data['ccp_key'] == '') {
             $conso_data['ccp_key'] = uniqid();
         }
-     // Make sure the new database to be created doesn't already exist
-        $conso_db = "ccplus_" . $conso_data['ccp_key'];
-        $count = DB::table('information_schema.tables')->where("TABLE_SCHEMA", "=", $conso_db)->count();
+
+        // Make sure the new database to be created doesn't already exist
+        $conso_db = 'ccplus_' . $conso_data['ccp_key'];
+        $count = DB::table('information_schema.tables')->where('TABLE_SCHEMA', '=', $conso_db)->count();
         if ($count > 0) {
             $this->error('Another database named ' . $conso_db . ' already exists!');
             return 0;
         }
+
         $_active = $this->ask('Make it active (Y/N) [Y]?');
-        if ($_active == "") {
-            $_active = "Y";
+        if ($_active == '') {
+            $_active = 'Y';
         }
         $conso_data['is_active'] = (strtoupper($_active) == 'Y') ? 1 : 0;
 
-      // Create the new database as a copy of the con_template
-      // ----------------------------------------------------------------
-      // New database uses template host, charset, and collation settings
-        $global_db   = \Config::get('database.connections.globaldb.database');
+        // Create the new database as a copy of the con_template
+        $global_db = \Config::get('database.connections.globaldb.database');
         $_host = \Config::get('database.connections.con_template.host');
         $_cset = \Config::get('database.connections.con_template.charset');
         $_coll = \Config::get('database.connections.con_template.collation');
 
-      // Setup usernames/passwords for accessing the database (used by grants below)
+        // Setup usernames/passwords for accessing the database (used by grants below)
         $admin_user = \Config::get('database.connections.globaldb.username');
         $admin_pass = \Config::get('database.connections.globaldb.password');
         $conso_user = \Config::get('database.connections.consodb.username');
-        $conso_pass = \Config::get('database.connections.consodb.password');
 
-      // Create the database
+        // Create the database
         DB::statement("CREATE DATABASE `" . $conso_db . "` CHARACTER SET " . $_cset . ' COLLATE ' . $_coll);
 
-      // Set configuration to use the new database as consodb
+        // Set configuration to use the new database as consodb
         \Config::set('database.connections.consodb', [
-                   'driver'    => 'mysql',
-                   'host'      => $_host,
-                   'database'  => $conso_db,
-                   'username'  => $admin_user,
-                   'password'  => $admin_pass,
-                   'charset'   => $_cset,
-                   'collation' => $_coll,
-                   'strict'    => false,
-                   'options'   => [ \PDO::ATTR_EMULATE_PREPARES => true ]
+            'driver'    => 'mysql',
+            'host'      => $_host,
+            'database'  => $conso_db,
+            'username'  => $admin_user,
+            'password'  => $admin_pass,
+            'charset'   => $_cset,
+            'collation' => $_coll,
+            'strict'    => false,
+            'options'   => [\PDO::ATTR_EMULATE_PREPARES => true],
         ]);
-        DB::reconnect();
+        DB::purge('consodb');
+        DB::reconnect('consodb');
 
-      // Run con_template migrations on the new database
+        // Run con_template migrations on the new database
         $exitCode = $this->call('migrate:fresh', [
-            '--force' => true,
-            '--path' => '/database/migrations/con_template',
+            '--force'    => true,
+            '--path'     => '/database/migrations/con_template',
             '--database' => 'consodb',
         ]);
         if ($exitCode == 0) {
@@ -104,7 +104,7 @@ class ConsortiumCommand extends Command
             $this->line('<fg=red>New database migration returned status: ' . $exitCode);
         }
 
-      // Run seeds on the new database
+        // Run seeds on the new database
         $exitCode = $this->call('db:seed');
         if ($exitCode == 0) {
             $this->line('<fg=cyan>Database successfully seeded.');
@@ -112,36 +112,42 @@ class ConsortiumCommand extends Command
             $this->line('<fg=red>Database seeding returned status: ' . $exitCode);
         }
 
-      // Grants for consortia admin and user access to the MySQL database
-        $_grant_Adm  = "GRANT ALL on `" . $conso_db . "`.* TO '" . $admin_user . "'@'" . $_host .
-                       "' identified by '" . $admin_pass . "'";
-        DB::statement($_grant_Adm);
-        $_grant_Usr = "GRANT SELECT on `" . $conso_db . "`.* TO '" . $conso_user . "'@'" . $_host .
-                      "' identified by '" . $conso_pass . "'";
-        DB::statement($_grant_Usr);
-        $_grant_Usr = "GRANT UPDATE on `" . $conso_db . "`.users TO '" . $conso_user . "'@'" . $_host .
-                      "' identified by '" . $conso_pass . "'";
-        DB::statement($_grant_Usr);
+        // Grants for consortia admin and user access to the MySQL database
+        DB::statement("GRANT ALL PRIVILEGES ON `{$conso_db}`.* TO '{$admin_user}'@'{$_host}'");
+        DB::statement("GRANT SELECT ON `{$conso_db}`.* TO '{$conso_user}'@'{$_host}'");
+        DB::statement("GRANT UPDATE ON `{$conso_db}`.users TO '{$conso_user}'@'{$_host}'");
+        DB::statement('FLUSH PRIVILEGES');
 
-      // Update global consortia database table
+        // Update global consortia database table
+        $adminDisplayName = 'CC-Plus Administrator';
+        $conso_data['admin_name'] = $adminDisplayName;
+        $conso_data['theme']      = 'light';
+        $conso_data['created_at'] = now();
+        $conso_data['updated_at'] = now();
+
         DB::table($global_db . '.consortia')->insert($conso_data);
         $this->line('<fg=cyan>Consortium added to global database.');
 
-      // Create the Administrator account in the users table
+        // Create the Administrator account in the users table
         $this->info('The initial Administrator account for a new consortium is always created with');
         $this->info('an email address set to "Administrator".');
-        // Not sure this should be secret... if they typo it, it's difficult to reset
         $_pass = $this->ask('Enter a password for this Administrator account?');
-        DB::table($conso_db . ".users")->insert([
-        ['name' => 'CC-Plus Administrator',
-         'password' => Hash::make($_pass),
-         'email' => 'Administrator',
-         'inst_id' => 1,
-         'is_active' => 1]
+
+        DB::table($conso_db . '.users')->insert([
+            [
+                'id'         => 2,
+                'name'       => Crypt::encryptString($adminDisplayName),
+                'password'   => Hash::make($_pass),
+                'email'      => 'Administrator',
+                'inst_id'    => 1,
+                'is_active'  => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
         ]);
 
-      // Set roles for 'Administrator' (ServerAdmin should be handled by seeding, above)
-        DB::table($conso_db . ".user_roles")->insert(['role_id' =>  9, 'user_id' => 2, 'inst_id' => 1]);
+        // Set roles for 'Administrator' (ServerAdmin should be handled by seeding, above)
+        DB::table($conso_db . '.user_roles')->insert(['role_id' => 9, 'user_id' => 2, 'inst_id' => 1]);
 
         $this->line('<fg=cyan>New consortium : ' . $conso_data['name'] . ' Successfully Created.');
 

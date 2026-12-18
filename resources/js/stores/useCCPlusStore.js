@@ -1,6 +1,7 @@
 // resources/js/stores/useCCPlusStore.js
 import { defineStore } from 'pinia';
 import { useFetch } from '@vueuse/core';
+import { getTimezoneOptions } from '@/config/localization.js';
 
 export const useCCPlusStore = defineStore('useCCPlusStore', {
   state: () => {
@@ -101,14 +102,4 @@ export const useCCPlusStore = defineStore('useCCPlusStore', {
   },
 });
 
-export const timeZones = [
-  'America/Los_Angeles',
-  'America/Denver',
-  'America/Chicago',
-  'America/New_York',
-  'UTC',
-  'Europe/Helsinki',
-  'Europe/Istanbul',
-  'Asia/Kolkata',
-  'Australia/Sydney',
-];
+export const timeZones = getTimezoneOptions().map((tz) => tz.id);

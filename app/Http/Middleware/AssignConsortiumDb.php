@@ -7,8 +7,9 @@ use Closure;
 use App\Models\Consortium;
 use App\Models\GlobalSetting;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\Response;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Config;
+use Symfony\Component\HttpFoundation\Response;
 
 class AssignConsortiumDb
 {
@@ -70,19 +71,38 @@ class AssignConsortiumDb
             DB::setDefaultConnection('consodb');
         }
 
-        // 6. Enforce cascading idle session timeout (User -> Consortium -> Global Default)
+        // 6. Resolve cascading localization (User -> Consortium -> Server) & enforce idle session timeout
         $user = $request->user();
+        $conso = (!empty($key) && $key !== 'con_template')
+            ? Consortium::where('ccp_key', $key)->first()
+            : null;
+
+        $serverLang = GlobalSetting::where('name', 'default_locale')->value('value')
+            ?? config('ccplus.language', config('app.locale', 'en'));
+        $serverTz = GlobalSetting::where('name', 'time_zone')->value('value')
+            ?? config('app.timezone', 'UTC');
+
+        $effectiveLang = $user?->language ?: ($conso?->language ?: $serverLang);
+        $effectiveTz   = $user?->time_zone ?: ($conso?->time_zone ?: $serverTz);
+
+        $serverNow = now();
+
+        if ($effectiveLang) {
+            App::setLocale($effectiveLang);
+        }
+        if ($effectiveTz && in_array($effectiveTz, timezone_identifiers_list(), true)) {
+            Config::set('app.timezone', $effectiveTz);
+            date_default_timezone_set($effectiveTz);
+        }
+
         if ($user) {
             $token = $user->currentAccessToken();
             if ($token) {
-                $conso = (!empty($key) && $key !== 'con_template')
-                    ? Consortium::where('ccp_key', $key)->first()
-                    : null;
                 $globalTimeout = (int) (GlobalSetting::where('name', 'session_timeout')->value('value') ?: config('session.lifetime', 120));
                 $effectiveTimeout = (int) ($user->session_timeout ?: ($conso?->session_timeout ?: $globalTimeout));
 
                 $lastActivity = $token->last_used_at ?? $token->created_at;
-                if ($effectiveTimeout > 0 && $lastActivity && $lastActivity->lt(now()->subMinutes($effectiveTimeout))) {
+                if ($effectiveTimeout > 0 && $lastActivity && $lastActivity->lt($serverNow->copy()->subMinutes($effectiveTimeout))) {
                     $token->delete();
                     return response()->json(['message' => 'Session expired.'], 401);
                 }

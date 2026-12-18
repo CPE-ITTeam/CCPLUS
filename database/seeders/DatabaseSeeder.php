@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
     public function run()
     {
         $this->call([
+          GlobalSettingSeeder::class,
           ReportsTableSeeder::class,
           ReportFiltersTableSeeder::class,
           ReportFieldsTableSeeder::class,
@@ -31,7 +32,6 @@ class DatabaseSeeder extends Seeder
           SeveritiesTableSeeder::class,
           CcplusErrorsTableSeeder::class,
           ConnectionFieldSeeder::class,
-          GlobalSettingSeeder::class,
         ]);
     }
 }
