@@ -39,7 +39,7 @@ class GlobalProvider extends Model
         'selected_release' => null
     ];
     protected $fillable = [
-        'id', 'legacy_id', 'registry_id', 'name', 'abbrev', 'is_active', 'refreshable',
+        'id', 'registry_id', 'name', 'abbrev', 'is_active', 'refreshable',
         'refresh_result', 'master_reports', 'day_of_month', 'platform_parm',
         'content_provider', 'selected_release'
     ];

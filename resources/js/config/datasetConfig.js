@@ -992,17 +992,6 @@ const rawTableSetup = {
         header: null,
         tableOrder: 18,
       },
-      {
-        name: "legacy_prov_id",
-        get label() {
-          return t("fields.legacy_platform_id", "Legacy Platform ID");
-        },
-        type: "number",
-        editable: false,
-        visible: false,
-        header: null,
-        tableOrder: 19,
-      },
     ],
     required: [
       "institutions",
@@ -1018,7 +1007,6 @@ const rawTableSetup = {
       "results",
       "inst_id",
       "prov_id",
-      "legacy_prov_id",
       "local_id",
     ],
     bulkOptions: ["Enable", "Disable", "Delete"],
@@ -1027,7 +1015,6 @@ const rawTableSetup = {
       "local_id",
       "institution",
       "prov_id",
-      "legacy_prov_id",
       "platform",
       "customer_id",
       "requestor_id",
@@ -2157,16 +2144,6 @@ const rawTableSetup = {
         visible: false,
         tableOrder: 28,
       },
-      {
-        name: "legacy_id",
-        get label() {
-          return t("fields.legacy_id");
-        },
-        type: "number",
-        editable: false,
-        visible: false,
-        tableOrder: 29,
-      },
     ],
     required: [
       "name",
@@ -2183,7 +2160,6 @@ const rawTableSetup = {
     ],
     static: [
       "id",
-      "legacy_id",
       "is_conso",
       "instance_count",
       "updated",
@@ -2212,7 +2188,6 @@ const rawTableSetup = {
     ],
     exportFields: [
       "id",
-      "legacy_id",
       "registry_id",
       "name",
       "release",

@@ -173,7 +173,6 @@ class CredentialController extends BaseController
                 'inst_id'        => $cred->inst_id,
                 'group_ids'      => $instGroupIds,
                 'prov_id'        => $cred->prov_id,
-                'legacy_prov_id' => $global->legacy_id,
                 'customer_id'    => $cred->customer_id,
                 'requestor_id'   => $cred->requestor_id,
                 'api_key'        => $cred->api_key,
@@ -308,7 +307,6 @@ class CredentialController extends BaseController
             'result'         => 'No Harvests',
             'inst_id'        => $cred->inst_id,
             'prov_id'        => $cred->prov_id,
-            'legacy_prov_id' => $gp->legacy_id,
             'customer_id'    => $cred->customer_id,
             'requestor_id'   => $cred->requestor_id,
             'api_key'        => $cred->api_key,
@@ -436,7 +434,6 @@ class CredentialController extends BaseController
             'status'         => $cred->status,
             'inst_id'        => $cred->inst_id,
             'prov_id'        => $cred->prov_id,
-            'legacy_prov_id' => $global->legacy_id,
             'customer_id'    => $cred->customer_id,
             'requestor_id'   => $cred->requestor_id,
             'api_key'        => $cred->api_key,
@@ -769,7 +766,6 @@ class CredentialController extends BaseController
             'local_id'       => ['Local ID', 'Local Institution Identifier', 'fields.local_id'],
             'institution'    => ['Institution', 'Institution Name', 'fields.institution'],
             'platform_id'    => ['Platform ID', 'Global ID', 'Prov ID', 'fields.platform_id'],
-            'legacy_prov_id' => ['Legacy Platform ID', 'Legacy ID', 'Platform ID (CC+ System ID)', 'fields.legacy_platform_id'],
             'platform'       => ['Platform', 'Platform Name', 'fields.platform'],
             'customer_id'    => ['Customer ID', 'fields.customer_id'],
             'requestor_id'   => ['Requestor ID', 'fields.requestor_id'],
@@ -786,7 +782,7 @@ class CredentialController extends BaseController
         $institutions = Institution::when(!$consoAdmin, fn($qry) => $qry->whereIn('id', $adminInsts))
             ->orderBy('name', 'ASC')
             ->get();
-        $all_platforms = GlobalProvider::with('connections')->get(['id', 'legacy_id', 'name', 'is_active']);
+        $all_platforms = GlobalProvider::with('connections')->get(['id', 'name', 'is_active']);
 
         $updated = 0;
         $skipped = 0;
@@ -817,15 +813,11 @@ class CredentialController extends BaseController
                 continue;
             }
 
-            $rawLegacyPlatId = $row['legacy_prov_id'] ?? '';
-            $rawPlatId       = $row['platform_id'] ?? '';
-            $rawPlatName     = $row['platform'] ?? '';
+            $rawPlatId   = $row['platform_id'] ?? '';
+            $rawPlatName = $row['platform'] ?? '';
 
             $platform = null;
-            if ($rawLegacyPlatId !== '' && is_numeric($rawLegacyPlatId)) {
-                $platform = $all_platforms->where('legacy_id', intval($rawLegacyPlatId))->first();
-            }
-            if (!$platform && $rawPlatId !== '' && is_numeric($rawPlatId)) {
+            if ($rawPlatId !== '' && is_numeric($rawPlatId)) {
                 $platform = $all_platforms->where('id', intval($rawPlatId))->first();
             }
             if (!$platform && $rawPlatName !== '') {

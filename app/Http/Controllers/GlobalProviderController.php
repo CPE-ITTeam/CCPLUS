@@ -61,7 +61,6 @@ class GlobalProviderController extends BaseController
         foreach ($gp_data as $gp) {
             $provider = [
                 'id'               => $gp->id,
-                'legacy_id'        => $gp->legacy_id,
                 'is_conso'         => isset($connectedProvIds[$gp->id]),
                 'is_connected'     => isset($connectedProvIds[$gp->id]),
                 'name'             => $gp->name,
@@ -564,7 +563,6 @@ class GlobalProviderController extends BaseController
         foreach ($gp_data as $gp) {
             $baseProvider = [
                 'id'            => $gp->id,
-                'legacy_id'     => $gp->legacy_id,
                 'registry_id'   => (is_null($gp->registry_id) || $gp->registry_id === '') ? null : $gp->registry_id,
                 'name'          => $gp->name,
                 'day_of_month'  => $gp->day_of_month,
