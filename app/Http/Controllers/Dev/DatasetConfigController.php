@@ -75,9 +75,17 @@ class DatasetConfigController extends Controller
         $rawKvPairs = [];
         foreach (self::EDITABLE_KEYS as $key) {
             if ($request->exists($key)) {
-                $rawKvPairs[$key] = $request->input($key);
+                $val = $request->input($key);
+
+                // Ensure string 'true'/'false' from Vue switches become real booleans
+                if (isset(self::FIELD_DEFAULTS[$key]) && is_bool(self::FIELD_DEFAULTS[$key]) && is_string($val)) {
+                    $val = filter_var($val, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? $val;
+                }
+
+                $rawKvPairs[$key] = $val;
             }
         }
+
 
         $localeMsg = '';
         if ($labelKey !== '' && array_key_exists('label', $rawKvPairs)) {

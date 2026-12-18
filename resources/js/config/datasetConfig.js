@@ -2329,7 +2329,6 @@ const rawTableSetup = {
         cols: 6,
         tableOrder: 6,
       },
-
     ],
     required: ["title"],
     static: ["id"],
@@ -2551,7 +2550,7 @@ const rawTableSetup = {
           return t("fields.user_name");
         },
         cols: 6,
-        editable: false,
+
         tableOrder: 4,
       },
       {
@@ -2612,8 +2611,7 @@ const rawTableSetup = {
           return t("fields.inst_roles");
         },
         type: "array",
-        editable: false,
-        visible: ["Edit"],
+
         cols: 6,
         tableOrder: 10,
       },
@@ -2623,8 +2621,7 @@ const rawTableSetup = {
           return t("fields.group_roles");
         },
         type: "array",
-        editable: false,
-        visible: ["Edit"],
+
         cols: 6,
         tableOrder: 11,
       },
@@ -2638,8 +2635,8 @@ const rawTableSetup = {
         visible: ["Edit"],
         tableOrder: 6,
         searchable: false,
+        cols: 6,
       },
-
       // ─── FORM SELECTS & TOOLBAR FILTERS ───
       {
         name: "institutions",
@@ -2657,6 +2654,7 @@ const rawTableSetup = {
         header: null,
         searchable: false,
         tableOrder: 8,
+        visible: false,
       },
       {
         name: "uroles",
@@ -2677,7 +2675,7 @@ const rawTableSetup = {
     ],
 
     required: ["status", "name", "email", "institutions"],
-    static: ["id", "uroles", "inst_roles", "group_roles"],
+    static: ["id"],
     bulkOptions: ["Set Active", "Set Inactive", "Delete"],
     exportFields: [
       "id",
@@ -2855,7 +2853,6 @@ export function buildConfigRows(mode = "all") {
               );
             })
           : orderedFields;
-
 
     visibleConfigFields.forEach(({ fld, idx }, visibleIdx) => {
       const visArr = Array.isArray(fld.visible) ? fld.visible : null;

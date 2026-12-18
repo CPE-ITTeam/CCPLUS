@@ -409,9 +409,8 @@ onUnmounted(() => {
               </v-chip>
             </div>
 
-
             <!-- Read-only text mode when field is not editable in current opType -->
-            <v-sheet v-else-if="!isFieldEditable(field, opType) || field.renderAsText" border rounded="lg"
+            <v-sheet v-else-if="field.renderAsText" border rounded="lg"
               class="px-3 py-2 bg-grey-lighten-5 h-100 d-flex flex-column justify-center">
               <div class="text-caption text-medium-emphasis">
                 {{ field.label }}
@@ -493,31 +492,31 @@ onUnmounted(() => {
 
             <!-- Boolean Switch -->
             <v-switch v-else-if="field.type === 'boolean'" :model-value="field.name === 'readOnlyFormat'
- ? formValues[field.name] === 'lines' || formValues[field.name] === true
- : formValues[field.name] === true ||
- formValues[field.name] === 'true' ||
- formValues[field.name] === 'Add' ||
- formValues[field.name] === 'Edit'
- " :label="field.label" @update:modelValue="
- formValues[field.name] =
- field.name === 'readOnlyFormat'
- ? ($event ? 'lines' : '')
- : ($event ? 'true' : 'false')
- " />
+              ? formValues[field.name] === 'lines' || formValues[field.name] === true
+              : formValues[field.name] === true ||
+              formValues[field.name] === 'true' ||
+              formValues[field.name] === 'Add' ||
+              formValues[field.name] === 'Edit'
+              " :label="field.label" @update:modelValue="
+                formValues[field.name] =
+                field.name === 'readOnlyFormat'
+                  ? ($event ? 'lines' : '')
+                  : ($event ? 'true' : 'false')
+                " />
 
             <!-- Adaptive Default on Add (formConfig) -->
             <template v-else-if="m_schema.dataset === 'formConfig' && field.name === 'addValue'">
               <v-switch v-if="formValues.type === 'toggle' || formValues.type === 'boolean'"
- :model-value="formValues.addValue === 'Active' || formValues.addValue === 'true' || formValues.addValue === true"
- :label="`${field.label}: ${formValues.addValue === 'Active' || formValues.addValue === 'true' || formValues.addValue === true
- ? (formValues.type === 'toggle' ? 'Active' : 'true')
- : (formValues.type === 'toggle' ? 'Inactive' : 'false')
- }`" @update:modelValue="
- formValues.addValue =
- formValues.type === 'toggle'
- ? ($event ? 'Active' : 'Inactive')
- : ($event ? 'true' : 'false')
- " />
+                :model-value="formValues.addValue === 'Active' || formValues.addValue === 'true' || formValues.addValue === true"
+                :label="`${field.label}: ${formValues.addValue === 'Active' || formValues.addValue === 'true' || formValues.addValue === true
+                  ? (formValues.type === 'toggle' ? 'Active' : 'true')
+                  : (formValues.type === 'toggle' ? 'Inactive' : 'false')
+                  }`" @update:modelValue="
+                    formValues.addValue =
+                    formValues.type === 'toggle'
+                      ? ($event ? 'Active' : 'Inactive')
+                      : ($event ? 'true' : 'false')
+                    " />
               <NumberStepper v-else-if="formValues.type === 'number'" v-model="formValues.addValue"
                 :label="field.label" />
               <v-text-field v-else v-model="formValues.addValue" :label="field.label" clearable />
@@ -530,10 +529,12 @@ onUnmounted(() => {
             <!-- Universal Fallback text & email inputs -->
             <v-text-field v-else-if="field.type != 'passconf'" v-model="formValues[field.name]" :label="field.label"
               type="text" :name="`${m_schema.dataset}_${field.name}`" autocomplete="off"
-              :prepend-inner-icon="field.icon" :hint="field.helperText" clearable :rules="[
+              :prepend-inner-icon="field.icon" :hint="field.helperText" :readonly="!isFieldEditable(field, opType)"
+              :clearable="isFieldEditable(field, opType)"
+              :bg-color="!isFieldEditable(field, opType) ? 'grey-lighten-4' : undefined" :rules="isFieldEditable(field, opType) ? [
                 ...(field.required ? [requiredRule] : []),
                 ...(field.type === 'email' ? [emailRule] : []),
-              ]" />
+              ] : []" />
           </v-col>
 
         </template>
@@ -559,9 +560,9 @@ onUnmounted(() => {
       <Teleport v-if="dialogFooterTarget" :to="dialogFooterTarget">
         <div v-if="showBottomStatus" class="d-flex align-center">
           <v-switch v-if="canEditStatus" :model-value="isStatusActive"
- :label="`${statusField.label}: ${isStatusActive ? $t('status.active', 'Active') : $t('status.inactive', 'Inactive')}`"
- color="success" class="px-0" style="transform-origin: left center;" 
- @update:modelValue="toggleBottomStatus" />
+            :label="`${statusField.label}: ${isStatusActive ? $t('status.active', 'Active') : $t('status.inactive', 'Inactive')}`"
+            color="success" class="px-0" style="transform-origin: left center;"
+            @update:modelValue="toggleBottomStatus" />
           <div v-else class="text-body-2">
             <strong>{{ statusField.label }}:</strong>
             <span class="ms-1 text-medium-emphasis">{{ formValues.status }}</span>

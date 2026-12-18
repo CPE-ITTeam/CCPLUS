@@ -43,7 +43,6 @@ import ServerSettingsPanel from "@/components/panels/ServerSettingsPanel.vue";
 
 // 4. USER ACCOUNT VIEWS
 import AccountDashboard from "@/views/account/AccountDashboard.vue";
-import AccountSettings from "@/views/account/AccountSettings.vue";
 
 const t = (key, fallback) => i18n.global.t(key, fallback);
 
@@ -177,7 +176,7 @@ const routes = [
         level: 2,
         tab: "profile",
         titleKey: "routes.my_profile",
-        component: AccountSettings,
+        component: () => import("@/views/account/AccountSettings.vue"),
       }),
       authRoute({
         path: "institution",
@@ -188,7 +187,7 @@ const routes = [
         level: 2,
         tab: "institution",
         titleKey: "routes.home_institution",
-        component: AccountSettings,
+        component: () => import("@/views/account/AccountSettings.vue"),
       }),
       authRoute({
         path: "users",
@@ -218,7 +217,7 @@ const routes = [
         level: 2,
         tab: "api",
         titleKey: "routes.ccplus_api",
-        component: AccountSettings,
+        component: () => import("@/views/account/AccountSettings.vue"),
       }),
     ],
   }),
@@ -506,7 +505,7 @@ const routes = [
         }),
       ]
     : []),
-    
+
   authRoute({
     path: "/server",
     name: "Server",
@@ -536,7 +535,6 @@ const routes = [
       }),
     ],
   }),
-
 
   /* ----------------------------------------------------
       Backward-Compatible Legacy Redirects & Fallback
