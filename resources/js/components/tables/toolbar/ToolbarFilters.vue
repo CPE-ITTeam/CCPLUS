@@ -341,10 +341,17 @@ const { state: connectionsSwitchState, cycle: cycleConnectionsSwitch } = createT
           :item-value="entry.filter.val" :truncate="entry.filter.truncate" :group-by="entry.filter.groupBy || null"
           @update:modelValue="handleFilter(entry.name, $event)" />
 
-        <!-- Standard Autocomplete case -->
-        <v-autocomplete v-else-if="entry.filter.type == 'select'" v-model="props.filters[entry.name].value"
-          :label="entry.filter.label" :items="entry.filter.items" :item-title="entry.filter.txt || 'name'"
-          :item-value="entry.filter.val || 'id'" @update:modelValue="handleFilter(entry.name, $event)">
+        <!-- Standard Select case -->
+        <v-select
+          v-else-if="entry.filter.type == 'select'"
+          :model-value="entry.filter.value"
+          :label="entry.filter.label"
+          :items="entry.filter.items"
+          :item-title="entry.filter.txt || 'name'"
+          :item-value="entry.filter.val || 'id'"
+          clearable
+          @update:modelValue="handleFilter(entry.name, $event)"
+        >
           <template #item="{ props: itemProps }">
             <v-list-item v-bind="itemProps" title="">
               <template #prepend="{ isSelected }">
@@ -358,12 +365,7 @@ const { state: connectionsSwitchState, cycle: cycleConnectionsSwitch } = createT
               </v-list-item-title>
             </v-list-item>
           </template>
-          <template #selection="{ item }">
-            <span :title="item.title" class="text-truncate">
-              {{ entry.filter.truncate ? formatTruncatedDisplay(item.title, entry.filter.truncate) : item.title }}
-            </span>
-          </template>
-        </v-autocomplete>
+        </v-select>
 
         <!-- Multi-text select case -->
         <MultiSelectCombobox v-else-if="entry.filter.type == 'mtext'" v-model="props.filters[entry.name].value"

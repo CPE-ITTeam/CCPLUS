@@ -125,7 +125,7 @@ export function useDatasetLoader({
       }
     } finally {
       applySchema(datasetKey);
-      if (datasetKey === 'audit') {
+      if (datasetKey === 'audit' || datasetKey === 'harvests') {
         await refreshData(datasetKey);
       } else {
         updateItems();

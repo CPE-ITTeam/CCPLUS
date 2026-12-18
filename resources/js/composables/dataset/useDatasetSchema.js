@@ -1,7 +1,7 @@
 // resources/js/composables/dataset/useDatasetSchema.js
 import { watch } from "vue";
-import i18n from '@/plugins/i18n.js';
-import { FISCAL_MONTHS, formatFiscalMonth } from '@/utils/fiscalMonths.js';
+import i18n from "@/plugins/i18n.js";
+import { FISCAL_MONTHS, formatFiscalMonth } from "@/utils/fiscalMonths.js";
 
 const REFRESHABLE_DATASETS = new Set(["harvests", "jobs", "audit"]);
 const ENTITY_FILTER_FIELDS = new Set([
@@ -19,9 +19,11 @@ export function isActiveFilterOption(opt, fldName) {
   return true;
 }
 
-export function buildFiscalYearOptions(locale = i18n.global.locale.value || 'en') {
+export function buildFiscalYearOptions(
+  locale = i18n.global.locale.value || "en",
+) {
   return FISCAL_MONTHS.map((m) => {
-    const localizedShort = formatFiscalMonth(m.num, locale, 'short');
+    const localizedShort = formatFiscalMonth(m.num, locale, "short");
     return {
       id: m.num,
       name: m.short,
@@ -53,8 +55,8 @@ export function buildHeaderEntry(fld) {
     "isFilter",
   ].includes(fld.name);
 
-
-  const isCompactCol = isCompactReportCol || isCompactCredCol || isCompactSchemaCol;
+  const isCompactCol =
+    isCompactReportCol || isCompactCredCol || isCompactSchemaCol;
   const colWidth = isCompactReportCol
     ? "52px"
     : isCompactCredCol
@@ -110,7 +112,6 @@ export function buildHeaderEntry(fld) {
 
   return entry;
 }
-
 
 function resolvePresentOptionItems(rawOptions, fld, allItems) {
   if (!Array.isArray(rawOptions) || allItems.length === 0) return [];
@@ -189,7 +190,8 @@ export function useDatasetSchema({
       delete filterOptions[key];
     });
 
-    headers.value = [{ title: "", key: "" }];    getTableHeaderFields(config.fields).forEach((fld) => {
+    headers.value = [{ title: "", key: "" }];
+    getTableHeaderFields(config.fields).forEach((fld) => {
       headers.value.push(buildHeaderEntry(fld));
     });
 
@@ -227,9 +229,7 @@ export function useDatasetSchema({
         rawFieldOptions !== undefined
       ) {
         const urlOptions = Array.isArray(rawFieldOptions)
-          ? rawFieldOptions.filter((opt) =>
-              isActiveFilterOption(opt, fld.name),
-            )
+          ? rawFieldOptions.filter((opt) => isActiveFilterOption(opt, fld.name))
           : rawFieldOptions;
 
         const isPrimitiveArray =
@@ -298,7 +298,6 @@ export function useDatasetSchema({
           items: [...sourceOptions],
           value: fld.name === "is_conso" ? "All" : "Inactive",
         };
-
       } else if (
         fld.isFilter &&
         (fld.type === "text" || fld.type === "mtext")
@@ -344,8 +343,7 @@ export function useDatasetSchema({
               )
             : fld.options;
 
-        const effectiveType =
-          fld.filterType === "multi" ? "mselect" : fld.type;
+        const effectiveType = fld.filterType === "multi" ? "mselect" : fld.type;
 
         filterOptions[fld.name] = {
           name: fld.name,
@@ -364,7 +362,6 @@ export function useDatasetSchema({
         };
       }
     });
-
 
     const instFilter =
       filterOptions.institutions ||
@@ -412,7 +409,6 @@ export function useDatasetSchema({
       };
     }
 
-
     if (filterOptions.is_conso) {
       filterOptions.is_conso.show = true;
       if (!filterOptions.is_conso.value) {
@@ -431,6 +427,7 @@ export function useDatasetSchema({
         value: "All",
       };
     }
+
     if (activeKey === "connections") {
       filterOptions.connections_switch = {
         name: "connections_switch",
@@ -441,6 +438,12 @@ export function useDatasetSchema({
         items: [],
         value: "Connected",
       };
+    }
+
+    if (activeKey === "harvests" && filterOptions.updates) {
+      if (!filterOptions.updates.value) {
+        filterOptions.updates.value = "Last Hour";
+      }
     }
 
     if (activeKey === "audit") {
@@ -496,7 +499,9 @@ export function useDatasetSchema({
           if (wantsArray) {
             filterOptions[k].value = Array.isArray(val) ? val : [val];
           } else {
-            filterOptions[k].value = Array.isArray(val) ? (val[0] ?? null) : val;
+            filterOptions[k].value = Array.isArray(val)
+              ? (val[0] ?? null)
+              : val;
           }
         });
       } catch (_) {}
