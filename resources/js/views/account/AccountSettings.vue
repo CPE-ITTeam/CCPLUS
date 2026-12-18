@@ -5,14 +5,17 @@ import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useTheme } from 'vuetify';
-import { setAppLocale } from '@/plugins/i18n.js';
-import { CONSORTIUM_THEMES } from '@/plugins/vuetify.js';
 
 // 2. Services, Stores & Config
 import api from '@/services/api.js';
 import { useAuthStore } from '@/stores/useAuthStore.js';
 import { tableSetup } from '@/config/datasetConfig.js';
 import { buildLocalizedFyMonths, parseFiscalMonth } from '@/utils/fiscalMonths.js';
+import {
+  CONSORTIUM_THEMES,
+  getLanguageOptions,
+  getServerDefaults,
+} from '@/config/localization.js';
 
 // 3. Components
 import UserSettingsPanel from '@/components/panels/UserSettingsPanel.vue';
@@ -20,7 +23,7 @@ import HomeInstPanel from '@/components/panels/HomeInstPanel.vue';
 import ApiSettingsPanel from '@/components/panels/ApiSettingsPanel.vue';
 
 const route = useRoute();
-const { t, locale, availableLocales } = useI18n();
+const { t, locale } = useI18n();
 const authStore = useAuthStore();
 
 const VALID_THEMES = CONSORTIUM_THEMES.map((th) => th.id);
@@ -36,12 +39,13 @@ const applyTheme = (themeName) => {
 
 const activeTab = computed(() => route.meta?.tab || 'profile');
 
+const serverDefaults = getServerDefaults();
 const success = ref('');
 const failure = ref('');
 const loadingUser = ref(false);
 const inheritedFy = ref(null);
-const inheritedLang = ref('en');
-const inheritedTheme = ref('light');
+const inheritedLang = ref(serverDefaults.language);
+const inheritedTheme = ref(serverDefaults.theme);
 const serverDefaultTimeout = ref(120);
 const inheritedTimeout = ref(120);
 const acctSettings = ref({
@@ -98,15 +102,10 @@ const homePanelSubmitLabel = computed(() =>
 );
 
 const localizedFyMonths = computed(() =>
-  buildLocalizedFyMonths(locale.value),
+  buildLocalizedFyMonths(locale.value)
 );
 
-const languageOptions = computed(() =>
-  (availableLocales || ['en', 'de', 'es', 'fi', 'fr', 'hu']).map((code) => ({
-    id: code,
-    name: code.toUpperCase(),
-  }))
-);
+const languageOptions = computed(() => getLanguageOptions());
 
 const buildOptionsMap = () => {
   optionsMap.value.fiscalYr = localizedFyMonths.value.map((m) => ({
@@ -124,7 +123,7 @@ const getSettings = async () => {
     const records = resData?.records;
     if (records) {
       inheritedFy.value = parseFiscalMonth(resData?.defaultFiscalYr);
-      inheritedLang.value = resData?.defaultLanguage || 'en';
+      inheritedLang.value = resData?.defaultLanguage || serverDefaults.language;
       if (resData?.defaultTheme) {
         inheritedTheme.value = resData.defaultTheme;
       }
@@ -167,9 +166,9 @@ const getHomeInstSettings = async () => {
           name: consortium.name || '',
           admin_name: consortium.admin_name || '',
           email: consortium.email || '',
-          fiscalYr: consortium.fiscalYr || resData?.defaultFiscalYr || 'January',
-          language: consortium.language || resData?.defaultLanguage || 'en',
-          theme: consortium.theme || 'light',
+          fiscalYr: consortium.fiscalYr || resData?.defaultFiscalYr || serverDefaults.fiscalYr,
+          language: consortium.language || resData?.defaultLanguage || serverDefaults.language,
+          theme: consortium.theme || serverDefaults.theme,
           session_timeout: consortium.session_timeout ?? null,
         };
         inheritedTheme.value = homeInstSettings.value.theme;
@@ -213,11 +212,11 @@ async function userSubmit() {
         authStore.user.name = acctSettings.value.name;
         authStore.user.email = acctSettings.value.email;
         authStore.user.fiscalYr = acctSettings.value.fiscalYr;
+        authStore.user.language = acctSettings.value.language;
+        authStore.user.theme = acctSettings.value.theme;
       }
-      setAppLocale(acctSettings.value.language || inheritedLang.value || 'en');
-      const effectiveTheme = acctSettings.value.theme || inheritedTheme.value || 'light';
-      applyTheme(effectiveTheme);
-      authStore.setTheme(effectiveTheme);
+      authStore.applyEffectiveLocalization(true);
+      applyTheme(authStore.effective_theme);
       authStore.setSessionTimeout(acctSettings.value.session_timeout || inheritedTimeout.value || 120);
       await nextTick();
       success.value = resData.msg || t('account.update_success');
@@ -245,24 +244,28 @@ async function homeInstSubmit() {
         email: homeInstSettings.value.email,
         fiscalYr: homeInstSettings.value.fiscalYr,
         language: homeInstSettings.value.language,
-        theme: homeInstSettings.value.theme || 'light',
+        theme: homeInstSettings.value.theme || serverDefaults.theme,
         session_timeout: homeInstSettings.value.session_timeout ?? null,
       });
       const resData = response?.data !== undefined ? response.data : response;
       if (resData?.result) {
-        const savedTheme = homeInstSettings.value.theme || 'light';
+        const savedTheme = homeInstSettings.value.theme || serverDefaults.theme;
         inheritedTheme.value = savedTheme;
-        if (!acctSettings.value.theme) {
-          applyTheme(savedTheme);
-          authStore.setTheme(savedTheme);
-        }
+        inheritedLang.value = homeInstSettings.value.language || serverDefaults.language;
+
+        authStore.consortium = {
+          ...authStore.consortium,
+          fiscalYr: homeInstSettings.value.fiscalYr,
+          language: homeInstSettings.value.language,
+          theme: savedTheme,
+        };
+        authStore.applyEffectiveLocalization(true);
+        applyTheme(authStore.effective_theme);
+
         const effectiveConsoTimeout = homeInstSettings.value.session_timeout || serverDefaultTimeout.value || 120;
         inheritedTimeout.value = effectiveConsoTimeout;
         if (!acctSettings.value.session_timeout) {
           authStore.setSessionTimeout(effectiveConsoTimeout);
-        }
-        if (!acctSettings.value.language && homeInstSettings.value.language) {
-          setAppLocale(homeInstSettings.value.language);
         }
         await nextTick();
         homeInstSuccess.value = resData.msg || t('account.conso_update_success');
@@ -390,16 +393,31 @@ onMounted(() => {
       @submit="userSubmit"
     />
 
+    <HomeInstPanel
+      v-else-if="activeTab === 'institution'"
+      v-model="homeInstSettings"
+      :dataset="activeHomeDataset"
+      :title="homePanelTitle"
+      :icon="authStore.is_conso_admin ? 'mdi-lan' : 'mdi-domain'"
+      :submit-label="homePanelSubmitLabel"
+      :options-map="optionsMap"
+      :default-session-timeout="serverDefaultTimeout"
+      :is-server-admin="authStore.is_serveradmin"
+      :is-conso-admin="authStore.is_conso_admin"
+      :can-edit-org="canEditHomeInst"
+      :loading="loadingHomeInst"
+      :success="homeInstSuccess"
+      :failure="homeInstFailure"
+      @submit="homeInstSubmit"
+    />
 
-    <HomeInstPanel v-else-if="activeTab === 'institution'" v-model="homeInstSettings" :dataset="activeHomeDataset"
-      :title="homePanelTitle" :icon="authStore.is_conso_admin ? 'mdi-lan' : 'mdi-domain'"
-      :submit-label="homePanelSubmitLabel" :options-map="optionsMap" :default-session-timeout="serverDefaultTimeout"
-      :is-server-admin="authStore.is_serveradmin" :is-conso-admin="authStore.is_conso_admin"
-      :can-edit-org="canEditHomeInst" :loading="loadingHomeInst" :success="homeInstSuccess" :failure="homeInstFailure"
-      @submit="homeInstSubmit" />
-
-    <ApiSettingsPanel v-else-if="activeTab === 'api'" :access-token="acctSettings.access_token"
-      :token-expires="acctSettings.token_expires" :failure="failure" @make-token="makeToken"
-      @destroy-token="destroyToken" />
+    <ApiSettingsPanel
+      v-else-if="activeTab === 'api'"
+      :access-token="acctSettings.access_token"
+      :token-expires="acctSettings.token_expires"
+      :failure="failure"
+      @make-token="makeToken"
+      @destroy-token="destroyToken"
+    />
   </div>
 </template>

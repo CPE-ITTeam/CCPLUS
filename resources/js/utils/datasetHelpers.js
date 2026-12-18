@@ -1,5 +1,34 @@
 // resources/js/utils/datasetHelpers.js
+import i18n, { SUPPORTED_LANGUAGES } from '@/plugins/i18n.js';
+import { CONSORTIUM_THEMES } from '@/plugins/vuetify.js';
 import { buildFiscalYearOptions } from '@/composables/dataset/useDatasetSchema.js';
+
+export function getLanguageOptions() {
+  return SUPPORTED_LANGUAGES.map((lang) => ({
+    id: lang.code,
+    value: lang.code,
+    name: lang.label,
+    title: lang.label,
+  }));
+}
+
+export function getThemeOptions() {
+  const t = i18n.global.t;
+  return CONSORTIUM_THEMES.map((item) => {
+    const label = t(`account.theme_${item.id}`, item.name || item.id);
+    return {
+      id: item.id,
+      value: item.id,
+      name: label,
+      title: label,
+      primary: item.primary,
+    };
+  });
+}
+
+export function getFiscalYearOptions() {
+  return buildFiscalYearOptions();
+}
 
 export function parseIdList(raw) {
   if (!raw) return [];

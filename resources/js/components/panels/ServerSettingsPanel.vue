@@ -3,11 +3,14 @@
 import { ref, computed, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { setAppLocale, SUPPORTED_LANGUAGES } from '@/plugins/i18n.js';
 import api from '@/services/api.js';
 import { useAuthStore } from '@/stores/useAuthStore.js';
-import { timeZones } from '@/stores/useCCPlusStore.js';
 import { useValidationRules } from '@/composables/useValidationRules.js';
+import {
+  getLanguageOptions,
+  getTimezoneOptions,
+  getBootConfig,
+} from '@/config/localization.js';
 
 import { formatDurationMinutes } from '@/utils/datasetHelpers.js';
 import { FISCAL_MONTHS, buildLocalizedFyMonths } from '@/utils/fiscalMonths.js';
@@ -16,7 +19,6 @@ import LockTip from '@/components/ui/LockTip.vue';
 import NumberStepper from '@/components/ui/NumberStepper.vue';
 import SettingsPanelShell from '@/components/ui/SettingsPanelShell.vue';
 import YmInput from '@/components/ui/YmInput.vue';
-
 
 defineOptions({ name: 'ServerSettingsPanel', inheritAttrs: false });
 
@@ -40,14 +42,12 @@ const configSettings = ref({
 });
 const formValid = ref(true);
 
-const languageOptions = SUPPORTED_LANGUAGES.map((lang) => ({
-  title: lang.label,
-  value: lang.code,
-}));
+const languageOptions = computed(() => getLanguageOptions());
+const timezoneOptions = computed(() => getTimezoneOptions());
 
 const padValues = FISCAL_MONTHS.map((m) => m.pad);
 const localizedFyMonths = computed(() =>
-  buildLocalizedFyMonths(locale.value, padValues),
+  buildLocalizedFyMonths(locale.value, padValues)
 );
 
 const getSettings = async () => {
@@ -73,12 +73,20 @@ async function formSubmit() {
     const resData = response?.data !== undefined ? response.data : response;
     if (resData?.result) {
       success.value = resData.msg;
+      const bootCfg = getBootConfig();
       if (configSettings.value.default_locale) {
-        setAppLocale(configSettings.value.default_locale, false);
+        bootCfg.default_locale = configSettings.value.default_locale;
+      }
+      if (configSettings.value.time_zone) {
+        bootCfg.time_zone = configSettings.value.time_zone;
+      }
+      if (configSettings.value.fiscalYr) {
+        bootCfg.fiscalYr = configSettings.value.fiscalYr;
       }
       if (configSettings.value.session_timeout) {
-        authStore.sessionTimeout = Number(configSettings.value.session_timeout);
+        authStore.setSessionTimeout(configSettings.value.session_timeout);
       }
+      authStore.applyEffectiveLocalization(false);
     } else {
       failure.value = resData?.msg || t('server.save_error');
     }
@@ -101,8 +109,6 @@ onMounted(() => {
   getSettings();
 });
 </script>
-
-
 
 <template>
   <SettingsPanelShell
@@ -219,9 +225,12 @@ onMounted(() => {
             v-model="configSettings.time_zone"
             :label="$t('server.time_zone')"
             :placeholder="$t('server.select_time_zone')"
-            :items="timeZones"
+            :items="timezoneOptions"
+            item-title="title"
+            item-value="value"
             class="mb-5"
           />
+
           <NumberStepper
             v-model="configSettings.session_timeout"
             :label="$t('server.session_timeout', 'Session Timeout')"
@@ -232,11 +241,8 @@ onMounted(() => {
             :max="1440"
             :step="15"
           />
-
-
         </fieldset>
       </v-col>
-
 
       <!-- Group 4: Harvest Settings -->
       <v-col cols="12" sm="6" lg="3">

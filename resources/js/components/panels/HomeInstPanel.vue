@@ -6,11 +6,14 @@ import { useValidationRules } from '@/composables/useValidationRules.js';
 import { resolvePanelFieldState } from '@/utils/panelPermissions.js';
 import SettingsPanelShell from '@/components/ui/SettingsPanelShell.vue';
 import LockTip from '@/components/ui/LockTip.vue';
-import { CONSORTIUM_THEMES } from '@/plugins/vuetify.js';
 import NumberStepper from '@/components/ui/NumberStepper.vue';
 import { formatDurationMinutes } from '@/utils/datasetHelpers.js';
 import ThemeCell from '@/components/tables/cells/ThemeCell.vue';
-
+import {
+  getThemeOptions,
+  getLanguageOptions,
+  getFiscalYearOptions,
+} from '@/config/localization.js';
 
 const props = defineProps({
   dataset: { type: Object, required: true },
@@ -28,27 +31,24 @@ const props = defineProps({
   failure: { type: String, default: '' },
 });
 
-const themeOptions = computed(() =>
-  CONSORTIUM_THEMES.map((item) => ({
-    id: item.id,
-    name: t(`account.theme_${item.id}`),
-    primary: item.primary,
-    info: item.info,
-  }))
-);
-const getThemeColor = (id) =>
-  CONSORTIUM_THEMES.find((tItem) => tItem.id === id)?.primary || '#0066a1';
-
-const fteValue = computed({
-  get: () => Number(props.modelValue.fte ?? 0),
-  set: (val) => updateField('fte', val),
-});
-
 const emit = defineEmits(['update:modelValue', 'submit']);
 
 const { t } = useI18n();
 const { required, emailRule } = useValidationRules();
 const formValid = ref(true);
+
+const themeOptions = computed(() => getThemeOptions());
+const resolvedLanguageOptions = computed(() =>
+  props.optionsMap.language?.length > 0 ? props.optionsMap.language : getLanguageOptions()
+);
+const resolvedFyOptions = computed(() =>
+  props.optionsMap.fiscalYr?.length > 0 ? props.optionsMap.fiscalYr : getFiscalYearOptions()
+);
+
+const fteValue = computed({
+  get: () => Number(props.modelValue.fte ?? 0),
+  set: (val) => updateField('fte', val),
+});
 
 const isConsortiumPanel = computed(() => props.dataset?.dataset === 'consortia');
 
@@ -66,10 +66,6 @@ const fieldMap = computed(() => {
   });
   return map;
 });
-
-const resolvedFields = computed(() =>
-  Object.values(fieldMap.value).filter((field) => field.state.visible)
-);
 
 const updateField = (name, value) => {
   emit('update:modelValue', { ...props.modelValue, [name]: value });
@@ -144,7 +140,7 @@ const resolveSelectDisplay = (field) => {
 
         <v-row align="center" density="compact">
           <v-col cols="7">
-            <v-text-field :model-value="modelValue.ccp_key" :label="fieldMap.ccp_key?.label" readonly >
+            <v-text-field :model-value="modelValue.ccp_key" :label="fieldMap.ccp_key?.label" readonly>
               <template #append-inner>
                 <LockTip :text="$t('server.readonly_env_hint')" />
               </template>
@@ -184,12 +180,12 @@ const resolveSelectDisplay = (field) => {
         </SectionHeading>
 
         <v-select :model-value="modelValue.fiscalYr" :label="fieldMap.fiscalYr?.label"
-          :items="optionsMap.fiscalYr || []" item-value="id" item-title="name"
+          :items="resolvedFyOptions" item-value="id" item-title="name"
           :readonly="!fieldMap.fiscalYr?.state.editable" :rules="getFieldRules(fieldMap.fiscalYr)" class="mb-4"
           @update:model-value="updateField('fiscalYr', $event)" />
 
         <v-select :model-value="modelValue.language" :label="fieldMap.language?.label"
-          :items="optionsMap.language || []" item-value="id" item-title="name"
+          :items="resolvedLanguageOptions" item-value="id" item-title="name"
           :readonly="!fieldMap.language?.state.editable" :rules="getFieldRules(fieldMap.language)" class="mb-4"
           @update:model-value="updateField('language', $event)" />
 
@@ -221,19 +217,19 @@ const resolveSelectDisplay = (field) => {
           </template>
         </v-select>
 
-      <NumberStepper
-        :model-value="modelValue.session_timeout ?? defaultSessionTimeout"
-        :label="$t('server.session_timeout', 'Session Timeout')"
-        :display-text="formatDurationMinutes(modelValue.session_timeout ?? defaultSessionTimeout)"
-        :clearable="canEditOrg && modelValue.session_timeout !== null && modelValue.session_timeout !== undefined"
-        :readonly="!canEditOrg"
-        :disabled="!canEditOrg"
-        :min="15"
-        :max="defaultSessionTimeout"
-        :step="15"
-        @update:model-value="updateField('session_timeout', $event)"
-        @click:clear="updateField('session_timeout', null)"
-      />
+        <NumberStepper
+          :model-value="modelValue.session_timeout ?? defaultSessionTimeout"
+          :label="$t('server.session_timeout', 'Session Timeout')"
+          :display-text="formatDurationMinutes(modelValue.session_timeout ?? defaultSessionTimeout)"
+          :clearable="canEditOrg && modelValue.session_timeout !== null && modelValue.session_timeout !== undefined"
+          :readonly="!canEditOrg"
+          :disabled="!canEditOrg"
+          :min="15"
+          :max="defaultSessionTimeout"
+          :step="15"
+          @update:model-value="updateField('session_timeout', $event)"
+          @click:clear="updateField('session_timeout', null)"
+        />
 
         <div class="text-caption text-medium-emphasis mt-1">
           {{ modelValue.session_timeout ? $t('account.override_active') : `${$t('account.using_inherited_default')} (${defaultSessionTimeout}m)` }}
@@ -243,7 +239,6 @@ const resolveSelectDisplay = (field) => {
 
     <!-- 3-Column Treatment for Home Institution Panel -->
     <v-row v-else class="mt-0">
-      
       <v-col cols="12" md="6" lg="4" class="pt-0">
         <SectionHeading>
           <v-icon start size="22" class="me-2" aria-hidden="true">mdi-domain</v-icon>
@@ -271,7 +266,7 @@ const resolveSelectDisplay = (field) => {
           <v-col v-if="fieldMap.fte?.state.visible" :cols="fieldMap.status?.state.visible ? 7 : 12">
             <NumberStepper v-if="canEditOrg" v-model="fteValue"
               :label="fieldMap.fte.label" :min="0" :max="1000000" :rules="getFieldRules(fieldMap.fte)" />
-            <v-text-field v-else :model-value="modelValue.fte" :label="fieldMap.fte.label" readonly >
+            <v-text-field v-else :model-value="modelValue.fte" :label="fieldMap.fte.label" readonly>
               <template #append-inner>
                 <LockTip :text="$t('account.readonly_field_hint')" />
               </template>
@@ -286,10 +281,9 @@ const resolveSelectDisplay = (field) => {
             <LockTip v-if="!fieldMap.status.state.editable" :text="$t('account.readonly_field_hint')" class="ms-1" />
           </v-col>
         </v-row>
-
       </v-col>
-      
-            <!-- Column 2: Classification & Groups -->
+
+      <!-- Column 2: Classification & Groups -->
       <v-col cols="12" md="6" lg="4" class="pt-0">
         <SectionHeading>
           <v-icon start size="22" class="me-2" aria-hidden="true">mdi-shape-outline</v-icon>
@@ -311,7 +305,6 @@ const resolveSelectDisplay = (field) => {
               @update:model-value="updateField('type_id', $event)" />
           </template>
         </template>
-
 
         <template v-if="fieldMap.groups?.state.visible">
           <v-textarea v-if="!fieldMap.groups.state.editable" :model-value="formatLines(fieldMap.groups)"

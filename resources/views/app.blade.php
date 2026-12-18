@@ -12,12 +12,22 @@
     <meta name="apple-mobile-web-app-title" content="Dev">
     <meta name="theme-color" content="#1976d2">
 
-
-    <script>
-      window.ccplusConfig = {
-        default_locale: @json(\App\Models\GlobalSetting::where('name', 'default_locale')->value('value') ?? 'en'),
-      };
-    </script>
+    @php
+      try {
+          $ccplusConfig = [
+              'default_locale' => \App\Models\GlobalSetting::where('name', 'default_locale')->value('value') ?? 'en',
+              'time_zone'      => \App\Models\GlobalSetting::where('name', 'time_zone')->value('value') ?? config('app.timezone', 'UTC'),
+              'theme'          => 'light',
+          ];
+      } catch (\Throwable $e) {
+          $ccplusConfig = [
+              'default_locale' => 'en',
+              'time_zone'      => config('app.timezone', 'UTC'),
+              'theme'          => 'light',
+          ];
+      }
+    @endphp
+    <script id="ccplus-config" type="application/json">@json($ccplusConfig)</script>
 
     <!-- 
       All typography layouts, theme maps, icon vectors, and style sheets 

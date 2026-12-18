@@ -7,13 +7,17 @@ import api from '@/services/api.js';
 import { useAuthStore } from '@/stores/useAuthStore.js';
 import { useCCPlusStore } from '@/stores/useCCPlusStore.js';
 import SettingsPanelShell from '@/components/ui/SettingsPanelShell.vue';
+import ThemeCell from '@/components/tables/cells/ThemeCell.vue';
+import { formatLanguageLabel, getServerDefaults } from '@/config/localization.js';
+import { useRegistryProgress } from '@/composables/useRegistryProgress.js';
 
 const router = useRouter();
 const authStore = useAuthStore();
 const ccPlusStore = useCCPlusStore();
 const { consortia } = storeToRefs(ccPlusStore);
-import { useRegistryProgress } from '@/composables/useRegistryProgress.js';
 const { lastRefreshSummary, clearRegistrySummary } = useRegistryProgress();
+
+const serverDefaults = getServerDefaults();
 
 function refreshRowColor(status) {
   if (status === 'Failed' || status === 'Orphan') return 'error';
@@ -47,7 +51,6 @@ const canViewOrgCounts = computed(
     authStore.is_conso_admin ||
     (authStore.is_admin && orgCounts.value.institutions > 1)
 );
-
 
 const failedRecentCount = computed(() =>
   recentHarvests.value.filter((h) => isFailedHarvest(h)).length
@@ -223,7 +226,6 @@ async function copyReportJson() {
   }, 2000);
 }
 
-
 async function loadDashboard() {
   await Promise.all([
     fetchConsortiaIfNeeded(),
@@ -385,7 +387,8 @@ onMounted(() => {
     </v-row>
 
     <!-- DETAIL PANELS -->
-    <v-row> <!-- LAST REGISTRY REFRESH SUMMARY (SERVERADMIN ONLY) -->
+    <v-row>
+      <!-- LAST REGISTRY REFRESH SUMMARY (SERVERADMIN ONLY) -->
       <v-col v-if="authStore.is_serveradmin && lastRefreshSummary?.rows?.length > 0" cols="12" md="6">
         <SettingsPanelShell :title="`${$t('dialogs.refresh_results')} (${lastRefreshSummary.ranAt})`"
           icon="mdi-sync-alert">
@@ -429,7 +432,8 @@ onMounted(() => {
               <tr>
                 <th>Name</th>
                 <th>Key</th>
-                <th>Theme</th>
+                <th>{{ $t('fields.default_language') }}</th>
+                <th>{{ $t('fields.color_theme') }}</th>
                 <th class="text-end">Environment</th>
               </tr>
             </thead>
@@ -437,10 +441,11 @@ onMounted(() => {
               <tr v-for="conso in activeConsortia" :key="conso.id">
                 <td class="font-weight-medium">{{ conso.name }}</td>
                 <td class="text-caption text-medium-emphasis">{{ conso.ccp_key }}</td>
+                <td class="text-caption">
+                  {{ formatLanguageLabel(conso.language || serverDefaults.language) }}
+                </td>
                 <td>
-                  <v-chip size="x-small">
-                    {{ conso.theme || 'light' }}
-                  </v-chip>
+                  <ThemeCell :value="conso.theme || serverDefaults.theme" />
                 </td>
                 <td class="text-end">
                   <v-chip v-if="conso.ccp_key === authStore.ccp_key" size="x-small" color="success">
@@ -465,7 +470,6 @@ onMounted(() => {
           </template>
         </SettingsPanelShell>
       </v-col>
-
       <!-- SAVED REPORTS CARD (ALL USERS) -->
       <v-col cols="12" :md="canViewHarvests ? 6 : 12">
         <SettingsPanelShell :title="$t('routes.saved_reports')" icon="mdi-file-chart-outline">
@@ -501,6 +505,7 @@ onMounted(() => {
           </template>
         </SettingsPanelShell>
       </v-col>
+
       <!-- RECENT HARVESTS CARD (ADMINS) -->
       <v-col v-if="canViewHarvests" cols="12" md="6">
         <SettingsPanelShell :title="$t('routes.harvest_log')" icon="mdi-cloud-download-outline">
@@ -577,10 +582,9 @@ onMounted(() => {
             <v-progress-circular indeterminate size="32" />
           </div>
           <pre v-else class="pa-3 rounded-lg bg-grey-lighten-4 text-caption" style="max-height: 450px; overflow: auto;">{{
-        jsonOutput }}</pre>
+            jsonOutput }}</pre>
         </v-card-text>
       </v-card>
     </v-dialog>
-
   </v-container>
 </template>

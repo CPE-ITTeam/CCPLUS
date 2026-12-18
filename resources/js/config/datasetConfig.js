@@ -1,6 +1,10 @@
 // resources/js/config/datasetConfig.js
-import i18n, { SUPPORTED_LANGUAGES } from "@/plugins/i18n.js";
-import { CONSORTIUM_THEMES } from "@/plugins/vuetify.js";
+import i18n from "@/plugins/i18n.js";
+import {
+  getLanguageOptions,
+  getThemeOptions,
+  getTimezoneOptions,
+} from "@/config/localization.js";
 
 const t = (key) => i18n.global.t(key);
 
@@ -520,10 +524,9 @@ const rawTableSetup = {
           return t("fields.default_language");
         },
         type: "select",
-        options: SUPPORTED_LANGUAGES.map((lang) => ({
-          id: lang.code,
-          name: lang.label,
-        })),
+        get options() {
+          return getLanguageOptions();
+        },
         optVal: "id",
         optTxt: "name",
         header: "center",
@@ -537,12 +540,9 @@ const rawTableSetup = {
           return t("fields.color_theme");
         },
         type: "select",
-        options: CONSORTIUM_THEMES.map((item) => ({
-          id: item.id,
-          get name() {
-            return t(`account.theme_${item.id}`);
-          },
-        })),
+        get options() {
+          return getThemeOptions();
+        },
         optVal: "id",
         optTxt: "name",
         addValue: "light",
@@ -2558,11 +2558,41 @@ const rawTableSetup = {
         options: "fromLoader",
         optVal: "label",
         optTxt: "label",
-        cols: 6,
+        cols: 4,
         header: null,
         isFilter: true,
         filterCol: "fiscalYr",
         tableOrder: 7,
+      },
+      {
+        name: "language",
+        get label() {
+          return t("fields.default_language");
+        },
+        type: "select",
+        get options() {
+          return getLanguageOptions();
+        },
+        optVal: "id",
+        optTxt: "name",
+        cols: 4,
+        header: "center",
+        tableOrder: 15,
+      },
+      {
+        name: "theme",
+        get label() {
+          return t("fields.color_theme");
+        },
+        type: "select",
+        get options() {
+          return getThemeOptions();
+        },
+        optVal: "id",
+        optTxt: "name",
+        cols: 4,
+        header: "center",
+        tableOrder: 16,
       },
       {
         name: "password",

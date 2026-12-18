@@ -1,3 +1,4 @@
+// resources/js/plugins/vuetify.js
 import "vuetify/styles"; // Framework layout grids mount natively here
 import "vuetify/dist/vuetify-labs.css";
 import "@mdi/font/css/materialdesignicons.css";
@@ -29,7 +30,6 @@ const sharedInputDefaults = {
   variant: "outlined", // Gives fields a crisp border frame
   density: "comfortable", // Maximizes input height and breathing room
   persistentPlaceholder: true, // Keeps placeholder text always visible on empty fields
-  // class: "mb-3", // Adds uniform vertical breathing room below every input
 };
 
 // ─── SHARED LIGHT THEME TOKENS ───
@@ -63,6 +63,20 @@ export const CONSORTIUM_THEMES = [
   { id: "terracotta", primary: "#9a3412", info: "#b45309" }, // 7.31:1
 ];
 
+const BUILT_THEMES = Object.fromEntries(
+  CONSORTIUM_THEMES.map(({ id, primary, info }) => [
+    id,
+    {
+      dark: false,
+      colors: {
+        ...BASE_LIGHT_COLORS,
+        primary,
+        info,
+      },
+      variables: BASE_LIGHT_VARIABLES,
+    },
+  ])
+);
 
 export default createVuetify({
   aliases: {
@@ -72,8 +86,8 @@ export default createVuetify({
   locale: {
     adapter: createVueI18nAdapter({ i18n, useI18n }),
   },
+
   // ─── NATIVE FRAMEWORK GLOBAL OVERRIDES ───
-  
   defaults: {
     // ─── SHARED INPUT DEFAULTS SELECTION GROUP ───
     VAutocomplete: { ...sharedInputDefaults, class: "flex-grow-0" },
@@ -242,83 +256,8 @@ export default createVuetify({
     },
   },
 
-
   theme: {
     defaultTheme: "light",
-    themes: {
-      light: {
-        dark: false,
-        colors: {
-          ...BASE_LIGHT_COLORS,
-          primary: "#0066a1",
-          info: "#3686b4",
-        },
-        variables: BASE_LIGHT_VARIABLES,
-      },
-      crimson: {
-        dark: false,
-        colors: {
-          ...BASE_LIGHT_COLORS,
-          primary: "#991b1b",
-          info: "#b91c1c",
-        },
-        variables: BASE_LIGHT_VARIABLES,
-      },
-      emerald: {
-        dark: false,
-        colors: {
-          ...BASE_LIGHT_COLORS,
-          primary: "#0f6e56",
-          info: "#2a8c73",
-        },
-        variables: BASE_LIGHT_VARIABLES,
-      },
-      indigo: {
-        dark: false,
-        colors: {
-          ...BASE_LIGHT_COLORS,
-          primary: "#3730a3",
-          info: "#5550c4",
-        },
-        variables: BASE_LIGHT_VARIABLES,
-      },
-      plum: {
-        dark: false,
-        colors: {
-          ...BASE_LIGHT_COLORS,
-          primary: "#7a2048",
-          info: "#9e3b67",
-        },
-        variables: BASE_LIGHT_VARIABLES,
-      },
-      slate: {
-        dark: false,
-        colors: {
-          ...BASE_LIGHT_COLORS,
-          primary: "#334155",
-          info: "#52637a",
-        },
-        variables: BASE_LIGHT_VARIABLES,
-      },
-      teal: {
-        dark: false,
-        colors: {
-          ...BASE_LIGHT_COLORS,
-          primary: "#0e5a6d",
-          info: "#1d748a",
-        },
-        variables: BASE_LIGHT_VARIABLES,
-      },
-      terracotta: {
-        dark: false,
-        colors: {
-          ...BASE_LIGHT_COLORS,
-          primary: "#9a3412",
-          info: "#b45309",
-        },
-        variables: BASE_LIGHT_VARIABLES,
-      },
-    },
+    themes: BUILT_THEMES,
   },
-
 });

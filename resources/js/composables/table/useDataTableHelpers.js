@@ -1,7 +1,8 @@
-// resources/js/composables/table/useDataTableHelpers.JS
+// resources/js/composables/table/useDataTableHelpers.js
 
 import { ref } from 'vue';
 import { useAuthStore } from '@/stores/useAuthStore.js';
+import { resolveLocalization } from '@/config/localization.js';
 
 export function useDataTableHelpers() {
   const authStore = useAuthStore();
@@ -34,11 +35,13 @@ export function useDataTableHelpers() {
   }
 
   function resolveActiveTimeZone() {
-    return (
-      authStore.timezone ||
-      authStore.user?.timezone ||
-      Intl.DateTimeFormat().resolvedOptions().timeZone
-    );
+    if (authStore.effective_timezone) {
+      return authStore.effective_timezone;
+    }
+    return resolveLocalization({
+      user: authStore.user,
+      consortium: authStore.consortium,
+    }).timezone;
   }
 
   function formatDateDisplay(dateVal) {

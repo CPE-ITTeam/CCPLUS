@@ -8,21 +8,19 @@ import LockTip from '@/components/ui/LockTip.vue';
 import NumberStepper from '@/components/ui/NumberStepper.vue';
 import { formatDurationMinutes } from '@/utils/datasetHelpers.js';
 import ThemeCell from '@/components/tables/cells/ThemeCell.vue';
-import { CONSORTIUM_THEMES } from '@/plugins/vuetify.js';
+import {
+  getLanguageOptions,
+  getThemeOptions,
+  formatLanguageLabel,
+  formatThemeLabel,
+} from '@/config/localization.js';
 
 const props = defineProps({
   modelValue: { type: Object, required: true },
   title: { type: String, required: true },
   fyOptions: { type: Array, default: () => [] },
   languageOptions: { type: Array, default: () => [] },
-  themeOptions: {
-    type: Array,
-    default: () =>
-      CONSORTIUM_THEMES.map((th) => ({
-        id: th.id,
-        name: th.id.charAt(0).toUpperCase() + th.id.slice(1),
-      })),
-  },
+  themeOptions: { type: Array, default: () => [] },
   defaultFy: { type: Number, default: null },
   defaultLanguage: { type: String, default: '' },
   defaultTheme: { type: String, default: 'light' },
@@ -34,7 +32,6 @@ const props = defineProps({
   failure: { type: String, default: '' },
 });
 
-
 const emit = defineEmits(['update:modelValue', 'submit']);
 
 const { t } = useI18n();
@@ -42,6 +39,14 @@ const { required, emailRule, numberRule } = useValidationRules();
 const formValid = ref(true);
 const pw_show = ref(false);
 const pwc_show = ref(false);
+
+const resolvedLanguageOptions = computed(() =>
+  props.languageOptions.length > 0 ? props.languageOptions : getLanguageOptions()
+);
+
+const resolvedThemeOptions = computed(() =>
+  props.themeOptions.length > 0 ? props.themeOptions : getThemeOptions()
+);
 
 const updateField = (key, value) => {
   const next = { ...props.modelValue, [key]: value };
@@ -66,12 +71,18 @@ const defaultFyLabel = computed(() => {
 
 const defaultLangLabel = computed(() => {
   if (!props.defaultLanguage) return '';
-  return props.languageOptions.find((o) => o.id === props.defaultLanguage)?.name || props.defaultLanguage.toUpperCase();
+  return (
+    resolvedLanguageOptions.value.find((o) => o.id === props.defaultLanguage)?.name ||
+    formatLanguageLabel(props.defaultLanguage)
+  );
 });
 
 const defaultThemeLabel = computed(() => {
   if (!props.defaultTheme) return '';
-  return props.themeOptions.find((o) => o.id === props.defaultTheme)?.name || props.defaultTheme;
+  return (
+    resolvedThemeOptions.value.find((o) => o.id === props.defaultTheme)?.name ||
+    formatThemeLabel(props.defaultTheme)
+  );
 });
 </script>
 
@@ -166,7 +177,8 @@ const defaultThemeLabel = computed(() => {
           :hint="modelValue.fiscalYr ? $t('account.override_active') : $t('account.using_inherited_default')"
           persistent-hint class="mb-4" @update:model-value="updateField('fiscalYr', $event)" />
 
-        <v-select :model-value="modelValue.language" :label="$t('fields.default_language')" :items="languageOptions"
+        <v-select :model-value="modelValue.language" :label="$t('fields.default_language')"
+          :items="resolvedLanguageOptions"
           item-title="name" item-value="id" clearable
           :placeholder="defaultLangLabel" :persistent-placeholder="!!defaultLangLabel"
           :hint="modelValue.language ? $t('account.override_active') : $t('account.using_inherited_default')"
@@ -175,7 +187,7 @@ const defaultThemeLabel = computed(() => {
         <v-select
           :model-value="modelValue.theme"
           :label="$t('fields.color_theme', 'Color Theme')"
-          :items="themeOptions"
+          :items="resolvedThemeOptions"
           item-title="name"
           item-value="id"
           clearable
@@ -203,26 +215,22 @@ const defaultThemeLabel = computed(() => {
             </v-list-item>
           </template>
         </v-select>
-
-
-      <NumberStepper
-        :model-value="modelValue.session_timeout ?? defaultSessionTimeout"
-        :label="$t('server.session_timeout', 'Session Timeout')"
-        :display-text="formatDurationMinutes(modelValue.session_timeout ?? defaultSessionTimeout)"
-        :clearable="modelValue.session_timeout !== null && modelValue.session_timeout !== undefined"
-        :rules="[numberRule]"
-        :min="15"
-        :max="defaultSessionTimeout"
-        :step="15"
-        @update:model-value="updateField('session_timeout', $event)"
-        @click:clear="updateField('session_timeout', null)"
-      />
-
+        <NumberStepper
+          :model-value="modelValue.session_timeout ?? defaultSessionTimeout"
+          :label="$t('server.session_timeout', 'Session Timeout')"
+          :display-text="formatDurationMinutes(modelValue.session_timeout ?? defaultSessionTimeout)"
+          :clearable="modelValue.session_timeout !== null && modelValue.session_timeout !== undefined"
+          :rules="[numberRule]"
+          :min="15"
+          :max="defaultSessionTimeout"
+          :step="15"
+          @update:model-value="updateField('session_timeout', $event)"
+          @click:clear="updateField('session_timeout', null)"
+        />
 
         <div class="text-caption text-medium-emphasis mt-1">
           {{ modelValue.session_timeout ? $t('account.override_active') : `${$t('account.using_inherited_default')} (${defaultSessionTimeout}m)` }}
         </div>
-
       </v-col>
     </v-row>
   </SettingsPanelShell>

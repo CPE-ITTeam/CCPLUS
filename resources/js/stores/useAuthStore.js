@@ -2,29 +2,71 @@
 import { defineStore } from "pinia";
 import { useLocalStorage } from "@vueuse/core";
 import axios from "axios";
-import { setAppLocale, resetAppLocale } from "@/plugins/i18n.js";
-import { CONSORTIUM_THEMES } from "@/plugins/vuetify.js";
+import {
+  CONSORTIUM_THEMES,
+  setAppLocale,
+  resetAppLocale,
+  getServerDefaults,
+  resolveLocalization,
+} from "@/config/localization.js";
 
 export const useAuthStore = defineStore("useAuthStore", {
-  state: () => ({
-    isAuthenticated: false,
-    ccp_key: "",
-    theme: "light",
-    sessionTimeout: 120,
-    user: { id: null, name: "", inst_id: null, fiscalYr: "" },
-    roles: [],
-    adminInsts: [],
-    adminGroups: [],
-    token: useLocalStorage("user-token", null),
-    authErrorMessage: null,
-    authSuccessMessage: null,
-  }),
+  state: () => {
+    const server = getServerDefaults();
+    return {
+      isAuthenticated: false,
+      ccp_key: "",
+      theme: server.theme,
+      language: server.language,
+      timezone: server.timezone,
+      fiscalYr: server.fiscalYr,
+      sessionTimeout: 120,
+      consortium: {
+        language: null,
+        theme: null,
+        timezone: null,
+        fiscalYr: null,
+      },
+      user: {
+        id: null,
+        name: "",
+        inst_id: null,
+        fiscalYr: "",
+        language: null,
+        theme: null,
+        timezone: null,
+      },
+      roles: [],
+      adminInsts: [],
+      adminGroups: [],
+      token: useLocalStorage("user-token", null),
+      authErrorMessage: null,
+      authSuccessMessage: null,
+    };
+  },
 
   persist: {
     storage: sessionStorage,
   },
 
   getters: {
+    effectiveLocalization: (state) =>
+      resolveLocalization({
+        user: state.user,
+        consortium: state.consortium,
+      }),
+    effective_language() {
+      return this.effectiveLocalization.language;
+    },
+    effective_theme() {
+      return this.effectiveLocalization.theme;
+    },
+    effective_timezone() {
+      return this.effectiveLocalization.timezone;
+    },
+    effective_fiscalYr() {
+      return this.effectiveLocalization.fiscalYr;
+    },
     is_serveradmin: (state) => {
       return (
         state.isAuthenticated &&
@@ -81,12 +123,13 @@ export const useAuthStore = defineStore("useAuthStore", {
     user_inst_id: (state) => {
       return state.isAuthenticated ? state.user.inst_id : null;
     },
-    user_FYMo: (state) => {
-      return state.isAuthenticated ? state.user.fiscalYr : "";
+    user_FYMo() {
+      return this.isAuthenticated ? this.effective_fiscalYr : "";
     },
-    user_FYmm: (state) => {
-      return state.isAuthenticated && state.user?.fiscalYr
-        ? new Date(Date.parse(state.user.fiscalYr + " 1, 2019")).getMonth() + 1
+    user_FYmm() {
+      const fy = this.isAuthenticated ? this.effective_fiscalYr : "";
+      return fy
+        ? new Date(Date.parse(fy + " 1, 2019")).getMonth() + 1
         : 1;
     },
     admin_insts: (state) => state.adminInsts,
@@ -94,6 +137,18 @@ export const useAuthStore = defineStore("useAuthStore", {
   },
 
   actions: {
+    applyEffectiveLocalization(persistLocale = true) {
+      const resolved = resolveLocalization({
+        user: this.user,
+        consortium: this.consortium,
+      });
+      this.theme = resolved.theme;
+      this.language = resolved.language;
+      this.timezone = resolved.timezone;
+      this.fiscalYr = resolved.fiscalYr;
+      setAppLocale(resolved.language, persistLocale);
+    },
+
     // Direct login submission bridging backend validation parameters
     async login(credentials) {
       try {
@@ -139,11 +194,16 @@ export const useAuthStore = defineStore("useAuthStore", {
       this.adminInsts = [...payload.adminInsts];
       this.adminGroups = [...payload.adminGroups];
       this.ccp_key = payload.consoKey || "con_template";
-      this.theme = payload.theme || "light";
       this.sessionTimeout = Number(payload.sessionTimeout) || 120;
-      if (payload.language) {
-        setAppLocale(payload.language);
-      }
+
+      this.consortium = {
+        language: payload.consoLanguage ?? payload.language ?? null,
+        theme: payload.consoTheme ?? payload.theme ?? null,
+        timezone: payload.consoTimezone ?? payload.timezone ?? payload.time_zone ?? null,
+        fiscalYr: payload.consoFiscalYr ?? payload.fiscalYr ?? null,
+      };
+
+      this.applyEffectiveLocalization(true);
       this.isAuthenticated = true;
 
       localStorage.setItem("user-token", this.token);
@@ -154,11 +214,29 @@ export const useAuthStore = defineStore("useAuthStore", {
     },
 
     clearToken() {
+      const server = getServerDefaults();
       this.token = null;
       this.ccp_key = "";
-      this.theme = "light";
+      this.theme = server.theme;
+      this.language = server.language;
+      this.timezone = server.timezone;
+      this.fiscalYr = server.fiscalYr;
       this.sessionTimeout = 120;
-      this.user = { id: null, name: "", inst_id: null, fiscalYr: "" };
+      this.consortium = {
+        language: null,
+        theme: null,
+        timezone: null,
+        fiscalYr: null,
+      };
+      this.user = {
+        id: null,
+        name: "",
+        inst_id: null,
+        fiscalYr: "",
+        language: null,
+        theme: null,
+        timezone: null,
+      };
       this.roles = [];
       this.adminInsts = [];
       this.adminGroups = [];
@@ -169,7 +247,7 @@ export const useAuthStore = defineStore("useAuthStore", {
 
     setTheme(theme) {
       const validIds = CONSORTIUM_THEMES.map((t) => t.id);
-      this.theme = validIds.includes(theme) ? theme : "light";
+      this.theme = validIds.includes(theme) ? theme : getServerDefaults().theme;
     },
 
     setSessionTimeout(minutes) {
@@ -200,7 +278,6 @@ export const useAuthStore = defineStore("useAuthStore", {
       this.authSuccessMessage = null;
     },
 
-    // Core session context driver tracking active connection tenant databases
     // Core session context driver tracking active connection tenant databases
     async setConso(id, ccp_key, theme = null) {
       if (!this.is_serveradmin) return false;
@@ -240,21 +317,22 @@ export const useAuthStore = defineStore("useAuthStore", {
         }
 
         this.ccp_key = targetKey;
-        if (res?.data?.theme) {
-          this.theme = res.data.theme;
-        } else if (theme) {
-          this.theme = theme;
-        } else if (this.ccp_key === "con_template") {
-          this.theme = "light";
-        }
         if (res?.data?.sessionTimeout) {
           this.sessionTimeout = Number(res.data.sessionTimeout);
         }
-        if (res?.data?.language) {
-          setAppLocale(res.data.language);
-        } else if (this.ccp_key === "con_template") {
-          resetAppLocale();
-        }
+
+        this.consortium = {
+          language: res?.data?.consoLanguage ?? res?.data?.language ?? null,
+          theme: res?.data?.consoTheme ?? res?.data?.theme ?? theme ?? null,
+          timezone:
+            res?.data?.consoTimezone ??
+            res?.data?.timezone ??
+            res?.data?.time_zone ??
+            null,
+          fiscalYr: res?.data?.consoFiscalYr ?? res?.data?.fiscalYr ?? null,
+        };
+
+        this.applyEffectiveLocalization(true);
         return true;
       } catch (error) {
         console.error("Failed to update active tenant database scope:", error);
