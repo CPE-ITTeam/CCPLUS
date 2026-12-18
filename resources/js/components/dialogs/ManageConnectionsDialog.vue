@@ -10,6 +10,27 @@ const { t } = useI18n();
 const authStore = useAuthStore();
 const is_conso_admin = authStore.is_conso_admin;
 
+const SCOPE_STORAGE_KEY = 'ccplus_last_add_connection_scope';
+
+function getLastAddScope() {
+  try {
+    const raw = sessionStorage.getItem(SCOPE_STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return {
+    consoEnabled: false,
+    useInstGroups: null,
+    instIds: [],
+    groupIds: [],
+  };
+}
+
+function saveLastAddScope(scope) {
+  try {
+    sessionStorage.setItem(SCOPE_STORAGE_KEY, JSON.stringify(scope));
+  } catch {}
+}
+
 const props = defineProps({
   item: { type: Object, required: true },
   options: { type: Object, required: true },
@@ -40,12 +61,8 @@ const hasGroups = computed(() => groupOptions.value.length > 0);
 const requiredRule = (v) =>
   (Array.isArray(v) ? v.length > 0 : !!v) || t('validation.field_required');
 
-const isReportDisabled = computed(
-  () => !selectedPlatform.value || reportOptions.value.length === 0
-);
-const isScopeDisabled = computed(
-  () => props.item.type === 'Add' && selectedReports.value.length === 0
-);
+const isReportDisabled = computed(() => !selectedPlatform.value);
+const isScopeDisabled = computed(() => false);
 
 function onConsoSwitchChange(enabled) {
   if (enabled) {
@@ -66,10 +83,12 @@ function onScopeModeChange(isGroups) {
 
 function resetForm() {
   if (props.item.type === 'Add') {
-    consoEnabled.value = false;
-    useInstGroups.value = hasGroups.value;
-    selectedInstIds.value = [];
-    selectedGroupIds.value = [];
+    const saved = getLastAddScope();
+    consoEnabled.value = saved.consoEnabled;
+    useInstGroups.value =
+      saved.useInstGroups !== null ? saved.useInstGroups : hasGroups.value;
+    selectedInstIds.value = [...(saved.instIds || [])];
+    selectedGroupIds.value = [...(saved.groupIds || [])];
     selectedReports.value = [];
     selectedPlatform.value = null;
     reportOptions.value = [];
@@ -103,11 +122,31 @@ function updatePlatform(plat) {
     return;
   }
   mutableItem.id = plat.id;
-  reportOptions.value = Array.isArray(plat.reports)
-    ? (props.options.reports || [])
-        .filter((rpt) => plat.reports.includes(rpt.id))
-        .map((rpt) => rpt.name)
-    : [];
+
+  const allRptNames = (props.options.reports || []).map((rpt) => rpt.name);
+  if (Array.isArray(plat.reports) && plat.reports.length > 0) {
+    reportOptions.value = (props.options.reports || [])
+      .filter((rpt) => plat.reports.includes(rpt.id))
+      .map((rpt) => rpt.name);
+  } else {
+    const availFromFlags = ['PR', 'DR', 'TR', 'IR'].filter(
+      (key) => plat[key] && typeof plat[key] === 'object' && plat[key].available !== false
+    );
+    reportOptions.value = availFromFlags.length > 0 ? availFromFlags : allRptNames;
+  }
+
+  // Pre-select all available reports from the platform definition
+  selectedReports.value = [...reportOptions.value];
+  mutableItem.repts = [...selectedReports.value];
+  mutableItem.rept = selectedReports.value[0] || '';
+
+  // Restore last-chosen institution/group scope for Add mode
+  const saved = getLastAddScope();
+  consoEnabled.value = saved.consoEnabled;
+  useInstGroups.value =
+    saved.useInstGroups !== null ? saved.useInstGroups : hasGroups.value;
+  selectedInstIds.value = [...(saved.instIds || [])];
+  selectedGroupIds.value = [...(saved.groupIds || [])];
 }
 
 function updateReports(names) {
@@ -156,6 +195,16 @@ async function submitForm() {
   mutableItem.flags.conso = consoEnabled.value;
   mutableItem.flags.insts = consoEnabled.value || useInstGroups.value ? [] : [...selectedInstIds.value];
   mutableItem.flags.groups = consoEnabled.value || !useInstGroups.value ? [] : [...selectedGroupIds.value];
+
+  if (props.item.type === 'Add') {
+    saveLastAddScope({
+      consoEnabled: consoEnabled.value,
+      useInstGroups: useInstGroups.value,
+      instIds: [...selectedInstIds.value],
+      groupIds: [...selectedGroupIds.value],
+    });
+  }
+
   emit('submit', mutableItem);
 }
 
@@ -174,7 +223,6 @@ function deleteConnection() {
   emit('delete', mutableItem);
 }
 
-
 onMounted(() => {
   resetForm();
   if (dialogFooterTarget?.value) {
@@ -187,6 +235,7 @@ onBeforeUnmount(() => {
   setHasTeleportedActions?.(false);
 });
 </script>
+
 
 <template>
   <v-form ref="formRef" @submit.prevent="submitForm">

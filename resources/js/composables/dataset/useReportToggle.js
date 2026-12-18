@@ -134,15 +134,19 @@ export function useReportToggle({
           }
           _item.conso = computeRowScope(_item);
           _item.can_delete = _item.conso !== '';
-
           reptItem.value.flags = { ...data.flags };
           allItems.splice(a_idx, 1, _item);
-          const f_idx = filteredItems.findIndex((fi) => fi.id == data.id);
-          if (f_idx >= 0) filteredItems.splice(f_idx, 1, _item);
+          if (typeof updateItems === 'function') {
+            updateItems();
+          } else {
+            const f_idx = filteredItems.findIndex((fi) => fi.id == data.id);
+            if (f_idx >= 0) filteredItems.splice(f_idx, 1, _item);
+          }
           dtKey.value++;
         } else {
           ccPlusStore.notifyError(resData.msg);
         }
+
       } catch (error) {
         console.error('Error updating report toggle', error);
         ccPlusStore.notifyError(t('messages.unexpected_server_error'));
