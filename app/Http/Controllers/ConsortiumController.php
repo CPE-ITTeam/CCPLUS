@@ -38,6 +38,12 @@ class ConsortiumController extends BaseController
             ->all();
     }
 
+    private function serverTimeZone(): string
+    {
+        return \App\Models\GlobalSetting::where('name', 'time_zone')->value('value')
+            ?? config('app.timezone', 'UTC');
+    }
+
     private function normalizeFiscalYr($value): ?string
     {
         if (is_null($value) || $value === '') {
@@ -60,7 +66,9 @@ class ConsortiumController extends BaseController
         ?string $adminName = null,
         ?string $adminEmail = null
     ): Consortium {
-        $defaultLanguage = config('ccplus.language', config('app.locale', 'en'));
+        $defaultLanguage = \App\Models\GlobalSetting::where('name', 'default_locale')->value('value')
+            ?? config('ccplus.language', config('app.locale', 'en'));
+        $defaultTimeZone = $this->serverTimeZone();
         $globalTimeout   = (int) (\App\Models\GlobalSetting::where('name', 'session_timeout')->value('value') ?: config('session.lifetime', 120));
 
         if ($adminName !== null) {
@@ -73,13 +81,11 @@ class ConsortiumController extends BaseController
         $consortium->fiscalYr          = $consortium->effectiveFiscalYr();
         $consortium->language          = $consortium->language ?: $defaultLanguage;
         $consortium->theme             = $consortium->theme ?: 'light';
+        $consortium->time_zone         = $consortium->time_zone ?: $defaultTimeZone;
         $consortium->effective_timeout = $consortium->session_timeout ?: $globalTimeout;
         $consortium->status            = $consortium->is_active ? 'Active' : 'Inactive';
         $consortium->can_edit          = $canEdit;
         $consortium->can_delete        = false;
-
-        return $consortium;
-
 
         return $consortium;
     }
@@ -194,6 +200,7 @@ class ConsortiumController extends BaseController
             'records' => $consortia,
             'options' => [
                 'defaultFiscalYr' => config('ccplus.fiscalYr'),
+                'defaultTimeZone' => $this->serverTimeZone(),
                 'fiscalYr'        => $months,
                 'language'        => $languages,
                 'theme'           => self::themeOptions(),
@@ -212,6 +219,7 @@ class ConsortiumController extends BaseController
             'admin_confirm_pass' => 'required|same:admin_pass',
             'language'           => 'nullable|string|max:10',
             'theme'              => self::themeRule(),
+            'time_zone'          => 'nullable|timezone',
         ], [
             'ccp_key.unique' => __('validation.duplicate_ccp_key', ['value' => $request->input('ccp_key')]),
         ]);
@@ -241,7 +249,6 @@ class ConsortiumController extends BaseController
         } catch (\Exception $dbError) {
             return $this->respondError(__('users.conso_db_create_failed', ['error' => $dbError->getMessage()]), 500);
         }
-
         DB::purge('consodb');
         config(['database.connections.consodb.database' => $consoDb]);
         session(['ccp_key' => $input['ccp_key']]);
@@ -257,6 +264,7 @@ class ConsortiumController extends BaseController
             $this->dropTenantDatabase($consoDb);
             return $this->respondError(__('users.conso_seed_failed', ['code' => $exitCode]));
         }
+
         try {
             DB::statement("GRANT ALL PRIVILEGES ON `{$consoDb}`.* TO '{$dbAdminUser}'@'{$_host}'");
             DB::statement("GRANT SELECT ON `{$consoDb}`.* TO '{$dbConsoUser}'@'{$_host}'");
@@ -267,7 +275,9 @@ class ConsortiumController extends BaseController
             return $this->respondError(__('users.conso_grant_failed', ['error' => $grantError->getMessage()]), 500);
         }
 
-        $defaultLanguage = config('ccplus.language', config('app.locale', 'en'));
+        $defaultLanguage = \App\Models\GlobalSetting::where('name', 'default_locale')->value('value')
+            ?? config('ccplus.language', config('app.locale', 'en'));
+        $defaultTimeZone = $this->serverTimeZone();
         $adminDisplayName = trim((string) ($input['admin_name'] ?? '')) ?: 'CC-Plus Administrator';
 
         $consortiumData = $request->only('ccp_key', 'name', 'email');
@@ -275,11 +285,11 @@ class ConsortiumController extends BaseController
         $consortiumData['fiscalYr']   = $this->normalizeFiscalYr($input['fiscalYr'] ?? null);
         $consortiumData['language']   = trim((string) ($input['language'] ?? '')) ?: $defaultLanguage;
         $consortiumData['theme']      = trim((string) ($input['theme'] ?? '')) ?: 'light';
+        $rawTz = trim((string) ($input['time_zone'] ?? ''));
+        $consortiumData['time_zone']  = (strlen($rawTz) > 0 && $rawTz !== $defaultTimeZone) ? $rawTz : null;
         $consortiumData['is_active']  = 1;
 
         $consortium = Consortium::create($consortiumData);
-
-        $adminDisplayName = trim((string) ($input['admin_name'] ?? '')) ?: 'CC-Plus Administrator';
 
         DB::table("{$consoDb}.users")->insert([
             [
@@ -321,6 +331,7 @@ class ConsortiumController extends BaseController
             'email'           => 'nullable|email',
             'language'        => 'nullable|string|max:10',
             'theme'           => self::themeRule(),
+            'time_zone'       => 'nullable|timezone',
             'session_timeout' => 'nullable|integer|min:15|max:1440',
         ]);
 
@@ -364,6 +375,12 @@ class ConsortiumController extends BaseController
             $consortium->theme = strlen($theme) > 0 ? $theme : 'light';
         }
 
+        if ($request->has('time_zone')) {
+            $tz = trim((string) $request->input('time_zone'));
+            $defaultTimeZone = $this->serverTimeZone();
+            $consortium->time_zone = (strlen($tz) > 0 && $tz !== $defaultTimeZone) ? $tz : null;
+        }
+
         if ($request->has('session_timeout')) {
             $timeout = $request->input('session_timeout');
             $consortium->session_timeout = ($timeout !== null && $timeout !== '') ? (int) $timeout : null;
@@ -405,7 +422,8 @@ class ConsortiumController extends BaseController
         $consortium = Consortium::where('ccp_key', $ccpKey)->firstOrFail();
         $this->hydrateConsortium($consortium, true);
 
-        $defaultLanguage = config('ccplus.language', config('app.locale', 'en'));
+        $defaultLanguage = \App\Models\GlobalSetting::where('name', 'default_locale')->value('value')
+            ?? config('ccplus.language', config('app.locale', 'en'));
         $globalTimeout   = (int) (\App\Models\GlobalSetting::where('name', 'session_timeout')->value('value') ?: config('session.lifetime', 120));
 
         return response()->json([
@@ -413,6 +431,7 @@ class ConsortiumController extends BaseController
             'consortium'            => $consortium,
             'defaultFiscalYr'       => config('ccplus.fiscalYr'),
             'defaultLanguage'       => $defaultLanguage,
+            'defaultTimeZone'       => $this->serverTimeZone(),
             'defaultSessionTimeout' => $globalTimeout,
         ], 200);
     }
@@ -430,6 +449,7 @@ class ConsortiumController extends BaseController
             'email'           => 'required|email|max:255',
             'language'        => 'nullable|string|max:10',
             'theme'           => self::themeRule(),
+            'time_zone'       => 'nullable|timezone',
             'session_timeout' => 'nullable|integer|min:15|max:1440',
         ]);
 
@@ -457,11 +477,16 @@ class ConsortiumController extends BaseController
             $consortium->theme = strlen($theme) > 0 ? $theme : 'light';
         }
 
+        if ($request->has('time_zone')) {
+            $tz = trim((string) $request->input('time_zone'));
+            $defaultTimeZone = $this->serverTimeZone();
+            $consortium->time_zone = (strlen($tz) > 0 && $tz !== $defaultTimeZone) ? $tz : null;
+        }
+
         if ($request->has('session_timeout')) {
             $timeout = $request->input('session_timeout');
             $consortium->session_timeout = ($timeout !== null && $timeout !== '') ? (int) $timeout : null;
         }
-
         if ($user->isServerAdmin() && $request->has('status')) {
             $consortium->is_active = ($request->input('status') === 'Active' || $request->input('status') === true || $request->input('status') == 1) ? 1 : 0;
         }
@@ -497,6 +522,7 @@ class ConsortiumController extends BaseController
                 'msg'         => count($ids) . ' consortium(s) set to Active.',
             ]);
         }
+
         if ($action === 'Set Inactive') {
             $remainingActive = Consortium::whereNotIn('id', $ids)
                 ->where('is_active', 1)

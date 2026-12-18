@@ -4,6 +4,7 @@ import {
   getThemeOptions,
   getFiscalYearOptions,
   getServerDefaults,
+  formatPhone,
 } from '@/config/localization.js';
 import { buildFiscalYearOptions } from '@/composables/dataset/useDatasetSchema.js';
 import { useAuthStore } from '@/stores/useAuthStore.js';
@@ -99,6 +100,10 @@ export function hydrateEditItem(item, datasetKey, config, fiscalYrOptions = []) 
     localizedItem.fiscalYr = normalizeFiscalYearInput(localizedItem.fiscalYr, fiscalYrOptions);
   }
 
+  if (localizedItem.phone) {
+    localizedItem.phone = formatPhone(localizedItem.phone, localizedItem.language);
+  }
+
   return localizedItem;
 }
 
@@ -134,13 +139,14 @@ export function buildNewItemDefaults(config, options = {}, defaultFiscalYr = 1) 
       item[fld.name] = matchedOpt
         ? matchedOpt.label
         : normalizeFiscalYearInput(defaultFiscalYr, fyOptions);
-    } else if (fld.name === 'language' || fld.name === 'theme') {
+    } else if (fld.name === 'language' || fld.name === 'theme' || fld.name === 'time_zone') {
       const authStore = useAuthStore();
       const defaults =
         config.urlRoot === '/api/users'
           ? authStore.effectiveLocalization
           : getServerDefaults();
-      item[fld.name] = fld.addValue ?? defaults[fld.name] ?? null;
+      const key = fld.name === 'time_zone' ? 'timezone' : fld.name;
+      item[fld.name] = fld.addValue ?? defaults[key] ?? null;
     } else {
       item[fld.name] = null;
     }

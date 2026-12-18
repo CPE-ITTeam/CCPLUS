@@ -14,6 +14,7 @@ import { buildLocalizedFyMonths, parseFiscalMonth } from '@/utils/fiscalMonths.j
 import {
   CONSORTIUM_THEMES,
   getLanguageOptions,
+  getTimezoneOptions,
   getServerDefaults,
 } from '@/config/localization.js';
 
@@ -46,14 +47,17 @@ const loadingUser = ref(false);
 const inheritedFy = ref(null);
 const inheritedLang = ref(serverDefaults.language);
 const inheritedTheme = ref(serverDefaults.theme);
+const inheritedTimeZone = ref(serverDefaults.timezone);
 const serverDefaultTimeout = ref(120);
 const inheritedTimeout = ref(120);
 const acctSettings = ref({
   name: '',
   email: '',
+  phone: '',
   fiscalYr: null,
   language: null,
   theme: null,
+  time_zone: null,
   session_timeout: null,
   password: null,
   confirm_pass: null,
@@ -70,6 +74,7 @@ const homeInstSettings = ref({});
 const optionsMap = ref({
   fiscalYr: [],
   language: [],
+  time_zone: [],
   type: [],
   groups: [],
 });
@@ -106,6 +111,7 @@ const localizedFyMonths = computed(() =>
 );
 
 const languageOptions = computed(() => getLanguageOptions());
+const timezoneOptions = computed(() => getTimezoneOptions());
 
 const buildOptionsMap = () => {
   optionsMap.value.fiscalYr = localizedFyMonths.value.map((m) => ({
@@ -113,6 +119,7 @@ const buildOptionsMap = () => {
     name: m.label,
   }));
   optionsMap.value.language = languageOptions.value;
+  optionsMap.value.time_zone = timezoneOptions.value;
 };
 
 const getSettings = async () => {
@@ -127,6 +134,9 @@ const getSettings = async () => {
       if (resData?.defaultTheme) {
         inheritedTheme.value = resData.defaultTheme;
       }
+      if (resData?.defaultTimeZone) {
+        inheritedTimeZone.value = resData.defaultTimeZone;
+      }
       if (resData?.defaultSessionTimeout) {
         inheritedTimeout.value = Number(resData.defaultSessionTimeout) || 120;
       }
@@ -135,6 +145,7 @@ const getSettings = async () => {
         fiscalYr: parseFiscalMonth(records.fiscalYr),
         language: records.language || null,
         theme: records.theme || null,
+        time_zone: records.time_zone || null,
         session_timeout: records.session_timeout ?? null,
         password: null,
         confirm_pass: null,
@@ -146,9 +157,7 @@ const getSettings = async () => {
   } catch (error) {
     console.error('Error fetching user settings:', error.message);
   }
-};
-
-const getHomeInstSettings = async () => {
+};const getHomeInstSettings = async () => {
   buildOptionsMap();
 
   if (authStore.is_conso_admin) {
@@ -169,9 +178,12 @@ const getHomeInstSettings = async () => {
           fiscalYr: consortium.fiscalYr || resData?.defaultFiscalYr || serverDefaults.fiscalYr,
           language: consortium.language || resData?.defaultLanguage || serverDefaults.language,
           theme: consortium.theme || serverDefaults.theme,
+          time_zone: consortium.time_zone || resData?.defaultTimeZone || serverDefaults.timezone,
           session_timeout: consortium.session_timeout ?? null,
         };
         inheritedTheme.value = homeInstSettings.value.theme;
+        inheritedLang.value = homeInstSettings.value.language;
+        inheritedTimeZone.value = homeInstSettings.value.time_zone;
         inheritedTimeout.value = consortium.session_timeout || serverDefaultTimeout.value;
         applyTheme(acctSettings.value.theme || homeInstSettings.value.theme);
       }
@@ -211,9 +223,11 @@ async function userSubmit() {
       if (authStore.user) {
         authStore.user.name = acctSettings.value.name;
         authStore.user.email = acctSettings.value.email;
+        authStore.user.phone = acctSettings.value.phone;
         authStore.user.fiscalYr = acctSettings.value.fiscalYr;
         authStore.user.language = acctSettings.value.language;
         authStore.user.theme = acctSettings.value.theme;
+        authStore.user.time_zone = acctSettings.value.time_zone;
       }
       authStore.applyEffectiveLocalization(true);
       applyTheme(authStore.effective_theme);
@@ -245,6 +259,7 @@ async function homeInstSubmit() {
         fiscalYr: homeInstSettings.value.fiscalYr,
         language: homeInstSettings.value.language,
         theme: homeInstSettings.value.theme || serverDefaults.theme,
+        time_zone: homeInstSettings.value.time_zone || null,
         session_timeout: homeInstSettings.value.session_timeout ?? null,
       });
       const resData = response?.data !== undefined ? response.data : response;
@@ -252,12 +267,14 @@ async function homeInstSubmit() {
         const savedTheme = homeInstSettings.value.theme || serverDefaults.theme;
         inheritedTheme.value = savedTheme;
         inheritedLang.value = homeInstSettings.value.language || serverDefaults.language;
+        inheritedTimeZone.value = homeInstSettings.value.time_zone || serverDefaults.timezone;
 
         authStore.consortium = {
           ...authStore.consortium,
           fiscalYr: homeInstSettings.value.fiscalYr,
           language: homeInstSettings.value.language,
           theme: savedTheme,
+          time_zone: homeInstSettings.value.time_zone || serverDefaults.timezone,
         };
         authStore.applyEffectiveLocalization(true);
         applyTheme(authStore.effective_theme);
@@ -381,9 +398,11 @@ onMounted(() => {
       :title="$t('account.title', { name: authStore.user.name })"
       :fy-options="localizedFyMonths"
       :language-options="languageOptions"
+      :timezone-options="timezoneOptions"
       :default-fy="inheritedFy"
       :default-language="inheritedLang"
       :default-theme="inheritedTheme"
+      :default-timezone="inheritedTimeZone"
       :default-session-timeout="inheritedTimeout"
       :is-admin="authStore.is_admin"
       :is-server-admin="authStore.is_serveradmin"

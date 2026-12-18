@@ -57,8 +57,20 @@ class SessionController extends BaseController
         $newToken = $targetUser->createToken($tokenName)->plainTextToken;
 
         $globalTimeout = (int) (GlobalSetting::where('name', 'session_timeout')->value('value') ?: config('session.lifetime', 120));
-        $effectiveTimeout = (int) ($targetUser->session_timeout ?: ($consortium->session_timeout ?: $globalTimeout));
-        $effectiveTheme = $targetUser->theme ?: ($consortium->theme ?: 'light');
+        $serverLang = GlobalSetting::where('name', 'default_locale')->value('value')
+            ?? config('ccplus.language', config('app.locale', 'en'));
+        $serverTz = GlobalSetting::where('name', 'time_zone')->value('value')
+            ?? config('app.timezone', 'UTC');
+
+        $consoTheme    = $consortium->theme ?: 'light';
+        $consoLang     = $consortium->language ?: $serverLang;
+        $consoTz       = $consortium->time_zone ?: $serverTz;
+        $consoFiscalYr = $consortium->effectiveFiscalYr();
+
+        $effectiveTimeout  = (int) ($targetUser->session_timeout ?: ($consortium->session_timeout ?: $globalTimeout));
+        $effectiveTheme    = $targetUser->theme ?: $consoTheme;
+        $effectiveLang     = $targetUser->language ?: $consoLang;
+        $effectiveTimezone = $targetUser->time_zone ?: $consoTz;
 
         session([
             'conso_id' => $consortium->id,
@@ -73,7 +85,13 @@ class SessionController extends BaseController
             'roles'          => $targetUser->allRoles(),
             'adminInsts'     => $targetUser->adminInsts(),
             'adminGroups'    => $targetUser->adminGroups(),
+            'consoTheme'     => $consoTheme,
+            'consoLanguage'  => $consoLang,
+            'consoTimezone'  => $consoTz,
+            'consoFiscalYr'  => $consoFiscalYr,
             'theme'          => $effectiveTheme,
+            'language'       => $effectiveLang,
+            'timezone'       => $effectiveTimezone,
             'sessionTimeout' => $effectiveTimeout,
         ]);
     }

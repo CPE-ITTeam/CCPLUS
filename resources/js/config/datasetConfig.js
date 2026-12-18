@@ -445,7 +445,7 @@ const rawTableSetup = {
     ],
   },
 
-  // ─── /consortia (Consortia • key: consortia) ───
+// ─── /consortia (Consortia • key: consortia) ───
   consortia: {
     urlRoot: "/api/consortia",
     get title() {
@@ -515,7 +515,7 @@ const rawTableSetup = {
         optVal: "label",
         optTxt: "label",
         order: 6,
-        cols: 4,
+        cols: 6,
         tableOrder: 5,
       },
       {
@@ -531,7 +531,7 @@ const rawTableSetup = {
         optTxt: "name",
         header: "center",
         order: 7,
-        cols: 4,
+        cols: 6,
         tableOrder: 6,
       },
       {
@@ -547,8 +547,24 @@ const rawTableSetup = {
         optTxt: "name",
         addValue: "light",
         order: 8,
-        cols: 4,
+        cols: 6,
         tableOrder: 7,
+      },
+      {
+        name: "time_zone",
+        get label() {
+          return t("server.time_zone");
+        },
+        type: "select",
+        get options() {
+          return getTimezoneOptions();
+        },
+        optVal: "id",
+        optTxt: "name",
+        header: null,
+        order: 9,
+        cols: 6,
+        tableOrder: 11,
       },
       {
         name: "admin_pass",
@@ -557,7 +573,7 @@ const rawTableSetup = {
         },
         type: "password",
         visible: ["Add"],
-        order: 9,
+        order: 10,
         cols: 6,
         tableOrder: 9,
       },
@@ -568,7 +584,7 @@ const rawTableSetup = {
         },
         type: "passconf",
         visible: ["Add"],
-        order: 10,
+        order: 11,
         cols: 6,
         tableOrder: 10,
       },
@@ -577,6 +593,7 @@ const rawTableSetup = {
     bulkOptions: ["Set Active", "Set Inactive", "Delete"],
     sortby: "name",
   },
+
 
   // ─── /credentials/audit (CredentialsAudit • key: audit) ───
   audit: {
@@ -2527,7 +2544,6 @@ const rawTableSetup = {
           return t("fields.user_name");
         },
         cols: 6,
-
         tableOrder: 4,
       },
       {
@@ -2544,6 +2560,7 @@ const rawTableSetup = {
         get label() {
           return t("fields.phone_number");
         },
+        type: "phone",
         cols: 6,
         header: null,
         tableOrder: 9,
@@ -2558,7 +2575,7 @@ const rawTableSetup = {
         options: "fromLoader",
         optVal: "label",
         optTxt: "label",
-        cols: 4,
+        cols: 6,
         header: null,
         isFilter: true,
         filterCol: "fiscalYr",
@@ -2576,7 +2593,7 @@ const rawTableSetup = {
         },
         optVal: "id",
         optTxt: "name",
-        cols: 4,
+        cols: 6,
         header: "center",
         tableOrder: 15,
       },
@@ -2591,9 +2608,24 @@ const rawTableSetup = {
         },
         optVal: "id",
         optTxt: "name",
-        cols: 4,
+        cols: 6,
         header: "center",
         tableOrder: 16,
+      },
+      {
+        name: "time_zone",
+        get label() {
+          return t("server.time_zone");
+        },
+        type: "select",
+        get options() {
+          return getTimezoneOptions();
+        },
+        optVal: "id",
+        optTxt: "name",
+        cols: 6,
+        header: null,
+        tableOrder: 17,
       },
       {
         name: "password",
@@ -2619,7 +2651,6 @@ const rawTableSetup = {
           return t("fields.inst_roles");
         },
         type: "array",
-
         cols: 6,
         tableOrder: 10,
       },
@@ -2629,7 +2660,6 @@ const rawTableSetup = {
           return t("fields.group_roles");
         },
         type: "array",
-
         cols: 6,
         tableOrder: 11,
       },
@@ -2691,6 +2721,10 @@ const rawTableSetup = {
       "password",
       "name",
       "phone",
+      "fiscalYr",
+      "language",
+      "theme",
+      "time_zone",
       "status",
       "inst_id",
       "inst_roles",
@@ -2698,6 +2732,7 @@ const rawTableSetup = {
     ],
     sortby: "email",
   },
+
 };
 
 // ─────────────────────────────────────────────────────────────────────────

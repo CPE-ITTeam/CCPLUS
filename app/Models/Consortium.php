@@ -25,6 +25,7 @@ class Consortium extends Model
         'fiscalYr',
         'language',
         'theme',
+        'time_zone',
         'session_timeout',
         'is_active',
     ];

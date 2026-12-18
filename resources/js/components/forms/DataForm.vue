@@ -10,8 +10,8 @@ import { useI18n } from 'vue-i18n';
 import StatusAlerts from '@/components/ui/StatusAlerts.vue';
 import NumberStepper from '@/components/ui/NumberStepper.vue';
 import ThemeCell from '@/components/tables/cells/ThemeCell.vue';
+import { formatPhone } from '@/config/localization.js';
 import { buildFiscalYearOptions } from '@/composables/dataset/useDatasetSchema.js';
-
 
 const { t } = useI18n();
 const ccPlusStore = useCCPlusStore();
@@ -425,7 +425,6 @@ onUnmounted(() => {
                 }}
               </div>
             </v-sheet>
-
             <div v-else-if="
               opType == 'Add' &&
               m_schema.dataset == 'credentials' &&
@@ -445,6 +444,12 @@ onUnmounted(() => {
               <strong class="text-body-2 ms-2 text-medium-emphasis">{{ field.label }}</strong>
             </div>
 
+            <!-- Phone Fields -->
+            <v-text-field v-else-if="field.type === 'phone'" v-model="formValues[field.name]" :label="field.label"
+              type="tel" :prepend-inner-icon="field.icon" :hint="field.helperText"
+              :rules="field.required ? [requiredRule] : []"
+              @blur="formValues[field.name] = formatPhone(formValues[field.name])" />
+
             <!-- Password Fields -->
             <v-text-field v-else-if="field.type === 'password'" v-model="formValues[field.name]" :label="field.label"
               :type="pw_show ? 'text' : 'password'" autocomplete="new-password"
@@ -460,12 +465,12 @@ onUnmounted(() => {
             <v-textarea v-else-if="field.type === 'textarea'" v-model="formValues[field.name]" :label="field.label"
               rows="3" auto-grow :rules="field.required ? [requiredRule] : []" :prepend-inner-icon="field.icon"
               :hint="field.helperText" />
+
             <!-- Standard Select Fields -->
             <v-select v-else-if="field.type === 'select'" v-model="formValues[field.name]" :label="field.label"
               :items="getSelectItems(field)" :item-title="field.optTxt || 'title'" :item-value="field.optVal || 'value'"
               :prepend-inner-icon="field.icon" :hint="field.helperText" :clearable="!field.required"
               :rules="field.required ? [requiredRule] : []" @update:modelValue="selectChanged(field.name)">
-
 
               <template v-if="field.name === 'theme'" #selection="{ item }">
                 <ThemeCell :value="item?.value || formValues.theme || 'light'" :label="item?.title" />

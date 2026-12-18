@@ -11,8 +11,10 @@ import ThemeCell from '@/components/tables/cells/ThemeCell.vue';
 import {
   getLanguageOptions,
   getThemeOptions,
+  getTimezoneOptions,
   formatLanguageLabel,
   formatThemeLabel,
+  formatPhone,
 } from '@/config/localization.js';
 
 const props = defineProps({
@@ -21,9 +23,11 @@ const props = defineProps({
   fyOptions: { type: Array, default: () => [] },
   languageOptions: { type: Array, default: () => [] },
   themeOptions: { type: Array, default: () => [] },
+  timezoneOptions: { type: Array, default: () => [] },
   defaultFy: { type: Number, default: null },
   defaultLanguage: { type: String, default: '' },
   defaultTheme: { type: String, default: 'light' },
+  defaultTimezone: { type: String, default: '' },
   defaultSessionTimeout: { type: Number, default: 120 },
   isAdmin: { type: Boolean, default: false },
   isServerAdmin: { type: Boolean, default: false },
@@ -46,6 +50,10 @@ const resolvedLanguageOptions = computed(() =>
 
 const resolvedThemeOptions = computed(() =>
   props.themeOptions.length > 0 ? props.themeOptions : getThemeOptions()
+);
+
+const resolvedTimezoneOptions = computed(() =>
+  props.timezoneOptions.length > 0 ? props.timezoneOptions : getTimezoneOptions()
 );
 
 const updateField = (key, value) => {
@@ -91,7 +99,7 @@ const defaultThemeLabel = computed(() => {
     :submit-label="$t('account.save_settings')" :loading="loading" :success="success" :failure="failure"
     @submit="$emit('submit')">
     <v-row class="mt-0">
-      <!-- Column 1: Name, Email, Password -->
+      <!-- Column 1: Name, Email, Phone, Password -->
       <v-col cols="12" md="6" lg="4" class="pt-0">
         <SectionHeading>
           <v-icon start size="22" class="me-2" aria-hidden="true">mdi-card-account-details-outline</v-icon>
@@ -102,13 +110,17 @@ const defaultThemeLabel = computed(() => {
           @update:model-value="updateField('name', $event)" />
 
         <v-text-field :model-value="modelValue.email" :label="$t('auth.email')"
-          :rules="isServerAdmin ? [required] : [required, emailRule]"
-          class="mb-4" @update:model-value="updateField('email', $event)" />
+          :rules="isServerAdmin ? [required] : [required, emailRule]" class="mb-4"
+          @update:model-value="updateField('email', $event)" />
+
+        <v-text-field :model-value="modelValue.phone" :label="$t('fields.phone_number')" type="tel" class="mb-4"
+          @update:model-value="updateField('phone', $event)"
+          @blur="updateField('phone', formatPhone(modelValue.phone))" />
 
         <v-text-field :model-value="modelValue.password" :label="$t('fields.password')"
           :type="pw_show ? 'text' : 'password'" autocomplete="new-password"
-          :append-inner-icon="pw_show ? 'mdi-eye' : 'mdi-eye-off'"
-          @update:model-value="updateField('password', $event)" @click:append-inner="pw_show = !pw_show" />
+          :append-inner-icon="pw_show ? 'mdi-eye' : 'mdi-eye-off'" @update:model-value="updateField('password', $event)"
+          @click:append-inner="pw_show = !pw_show" />
 
         <v-text-field v-if="modelValue.password" :model-value="modelValue.confirm_pass"
           :label="$t('fields.confirm_password')" :type="pwc_show ? 'text' : 'password'" autocomplete="new-password"
@@ -116,7 +128,7 @@ const defaultThemeLabel = computed(() => {
           @update:model-value="updateField('confirm_pass', $event)" @click:append-inner="pwc_show = !pwc_show" />
       </v-col>
 
-      <!-- Column 2: Home Institution, Roles & API Token -->
+      <!-- Column 2: Home Institution & Roles -->
       <v-col cols="12" md="6" lg="4" class="pt-0">
         <SectionHeading>
           <v-icon start size="22" class="me-2" aria-hidden="true">mdi-shield-account-outline</v-icon>
@@ -164,7 +176,7 @@ const defaultThemeLabel = computed(() => {
         </CodeBlock>
       </v-col>
 
-      <!-- Column 3: Preferences (FY, Language, Theme & Session Timeout) -->
+      <!-- Column 3: Preferences (FY, Language, Theme, Time Zone & Session Timeout) -->
       <v-col cols="12" md="12" lg="4" class="pt-0">
         <SectionHeading>
           <v-icon start size="22" class="me-2" aria-hidden="true">mdi-tune-variant</v-icon>
@@ -172,61 +184,46 @@ const defaultThemeLabel = computed(() => {
         </SectionHeading>
 
         <v-select :model-value="modelValue.fiscalYr" :label="$t('fields.fiscal_year_start')" :items="fyOptions"
-          item-title="label" item-value="value" clearable
-          :placeholder="defaultFyLabel" :persistent-placeholder="!!defaultFyLabel"
+          item-title="label" item-value="value" clearable :placeholder="defaultFyLabel"
+          :persistent-placeholder="!!defaultFyLabel"
           :hint="modelValue.fiscalYr ? $t('account.override_active') : $t('account.using_inherited_default')"
           persistent-hint class="mb-4" @update:model-value="updateField('fiscalYr', $event)" />
 
         <v-select :model-value="modelValue.language" :label="$t('fields.default_language')"
-          :items="resolvedLanguageOptions"
-          item-title="name" item-value="id" clearable
-          :placeholder="defaultLangLabel" :persistent-placeholder="!!defaultLangLabel"
+          :items="resolvedLanguageOptions" item-title="name" item-value="id" clearable :placeholder="defaultLangLabel"
+          :persistent-placeholder="!!defaultLangLabel"
           :hint="modelValue.language ? $t('account.override_active') : $t('account.using_inherited_default')"
           persistent-hint class="mb-4" @update:model-value="updateField('language', $event)" />
 
-        <v-select
-          :model-value="modelValue.theme"
-          :label="$t('fields.color_theme', 'Color Theme')"
-          :items="resolvedThemeOptions"
-          item-title="name"
-          item-value="id"
-          clearable
-          :placeholder="defaultThemeLabel"
+        <v-select :model-value="modelValue.theme" :label="$t('fields.color_theme', 'Color Theme')"
+          :items="resolvedThemeOptions" item-title="name" item-value="id" clearable :placeholder="defaultThemeLabel"
           :persistent-placeholder="!!defaultThemeLabel"
           :hint="modelValue.theme ? $t('account.override_active') : $t('account.using_inherited_default')"
-          persistent-hint
-          class="mb-4"
-          @update:model-value="updateField('theme', $event)"
-        >
+          persistent-hint class="mb-4" @update:model-value="updateField('theme', $event)">
           <template v-if="modelValue.theme" #selection="{ item }">
-            <ThemeCell
-              :value="item?.value || modelValue.theme"
-              :label="item?.title"
-            />
+            <ThemeCell :value="item?.value || modelValue.theme" :label="item?.title" />
           </template>
 
           <template #item="{ item, props: itemProps }">
             <v-list-item v-bind="itemProps" :title="undefined">
-              <ThemeCell
-                :value="itemProps?.value ?? item?.value"
-                :label="item?.title || itemProps?.title"
-                class="my-1"
-              />
+              <ThemeCell :value="itemProps?.value ?? item?.value" :label="item?.title || itemProps?.title"
+                class="my-1" />
             </v-list-item>
           </template>
         </v-select>
-        <NumberStepper
-          :model-value="modelValue.session_timeout ?? defaultSessionTimeout"
+        <v-autocomplete :model-value="modelValue.time_zone" :label="$t('server.time_zone')"
+          :items="resolvedTimezoneOptions" item-title="name" item-value="id" clearable
+          :placeholder="defaultTimezone" :persistent-placeholder="!!defaultTimezone"
+          :hint="modelValue.time_zone ? $t('account.override_active') : $t('account.using_inherited_default')"
+          persistent-hint class="mb-4" @update:model-value="updateField('time_zone', $event)" />
+
+        <NumberStepper :model-value="modelValue.session_timeout ?? defaultSessionTimeout"
           :label="$t('server.session_timeout', 'Session Timeout')"
           :display-text="formatDurationMinutes(modelValue.session_timeout ?? defaultSessionTimeout)"
           :clearable="modelValue.session_timeout !== null && modelValue.session_timeout !== undefined"
-          :rules="[numberRule]"
-          :min="15"
-          :max="defaultSessionTimeout"
-          :step="15"
+          :rules="[numberRule]" :min="15" :max="defaultSessionTimeout" :step="15"
           @update:model-value="updateField('session_timeout', $event)"
-          @click:clear="updateField('session_timeout', null)"
-        />
+          @click:clear="updateField('session_timeout', null)" />
 
         <div class="text-caption text-medium-emphasis mt-1">
           {{ modelValue.session_timeout ? $t('account.override_active') : `${$t('account.using_inherited_default')} (${defaultSessionTimeout}m)` }}

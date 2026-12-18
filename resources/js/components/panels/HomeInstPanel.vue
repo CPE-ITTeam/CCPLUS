@@ -13,6 +13,7 @@ import {
   getThemeOptions,
   getLanguageOptions,
   getFiscalYearOptions,
+  getTimezoneOptions,
 } from '@/config/localization.js';
 
 const props = defineProps({
@@ -43,6 +44,9 @@ const resolvedLanguageOptions = computed(() =>
 );
 const resolvedFyOptions = computed(() =>
   props.optionsMap.fiscalYr?.length > 0 ? props.optionsMap.fiscalYr : getFiscalYearOptions()
+);
+const resolvedTimezoneOptions = computed(() =>
+  props.optionsMap.time_zone?.length > 0 ? props.optionsMap.time_zone : getTimezoneOptions()
 );
 
 const fteValue = computed({
@@ -172,7 +176,7 @@ const resolveSelectDisplay = (field) => {
           @update:model-value="updateField('email', $event)" />
       </v-col>
 
-      <!-- Column 3: Consortium Preferences (FY, Language, Theme & Session Timeout) -->
+      <!-- Column 3: Consortium Preferences (FY, Language, Theme, Time Zone & Session Timeout) -->
       <v-col cols="12" md="12" lg="4" class="pt-0">
         <SectionHeading>
           <v-icon start size="22" class="me-2" aria-hidden="true">mdi-tune-variant</v-icon>
@@ -217,6 +221,17 @@ const resolveSelectDisplay = (field) => {
           </template>
         </v-select>
 
+        <v-autocomplete
+          :model-value="modelValue.time_zone"
+          :label="$t('server.time_zone')"
+          :items="resolvedTimezoneOptions"
+          item-value="id"
+          item-title="name"
+          :readonly="!canEditOrg"
+          class="mb-4"
+          @update:model-value="updateField('time_zone', $event)"
+        />
+
         <NumberStepper
           :model-value="modelValue.session_timeout ?? defaultSessionTimeout"
           :label="$t('server.session_timeout', 'Session Timeout')"
@@ -230,7 +245,6 @@ const resolveSelectDisplay = (field) => {
           @update:model-value="updateField('session_timeout', $event)"
           @click:clear="updateField('session_timeout', null)"
         />
-
         <div class="text-caption text-medium-emphasis mt-1">
           {{ modelValue.session_timeout ? $t('account.override_active') : `${$t('account.using_inherited_default')} (${defaultSessionTimeout}m)` }}
         </div>

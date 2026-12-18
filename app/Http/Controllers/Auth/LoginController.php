@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Auth;
 
 /*
 |-----------------------------------------------------------------------------------
-| Login Controller: 
+| Login Controller:
 |     Only two methods here to support GET routes for /login and /logout.
 |
 | Most of authentication is in Fortify and app/Http/Providers/FortifyServiceProvider
@@ -92,20 +92,35 @@ class LoginController extends BaseController
         $userPayload['user_FYmm'] = $user->getFY();
 
         $globalTimeout = (int) (GlobalSetting::where('name', 'session_timeout')->value('value') ?: config('session.lifetime', 120));
-        $effectiveTimeout = (int) ($user->session_timeout ?: ($authenticatedConso->session_timeout ?: $globalTimeout));
-        $effectiveTheme = $user->theme ?: ($authenticatedConso->theme ?: 'light');
-        $defaultLang = config('ccplus.language', config('app.locale', 'en'));
-        $effectiveLang = $user->language ?: ($authenticatedConso->language ?: $defaultLang);
+        $serverLang = GlobalSetting::where('name', 'default_locale')->value('value')
+            ?? config('ccplus.language', config('app.locale', 'en'));
+        $serverTz = GlobalSetting::where('name', 'time_zone')->value('value')
+            ?? config('app.timezone', 'UTC');
+
+        $consoTheme    = $authenticatedConso->theme ?: 'light';
+        $consoLang     = $authenticatedConso->language ?: $serverLang;
+        $consoTz       = $authenticatedConso->time_zone ?: $serverTz;
+        $consoFiscalYr = $authenticatedConso->effectiveFiscalYr();
+
+        $effectiveTimeout  = (int) ($user->session_timeout ?: ($authenticatedConso->session_timeout ?: $globalTimeout));
+        $effectiveTheme    = $user->theme ?: $consoTheme;
+        $effectiveLang     = $user->language ?: $consoLang;
+        $effectiveTimezone = $user->time_zone ?: $consoTz;
 
         // Setup return data including the access token, user info, roles, and admin institutions/groups
-        $success['token'] = $user->createToken($token_name)->plainTextToken;
-        $success['user'] = $userPayload;
-        $success['roles'] = $user->allRoles();
-        $success['adminInsts'] = $user->adminInsts();
-        $success['adminGroups'] = $user->adminGroups();
-        $success['consoKey'] = $activeKey;
-        $success['theme'] = $effectiveTheme;
-        $success['language'] = $effectiveLang;
+        $success['token']          = $user->createToken($token_name)->plainTextToken;
+        $success['user']           = $userPayload;
+        $success['roles']          = $user->allRoles();
+        $success['adminInsts']     = $user->adminInsts();
+        $success['adminGroups']    = $user->adminGroups();
+        $success['consoKey']       = $activeKey;
+        $success['consoTheme']     = $consoTheme;
+        $success['consoLanguage']  = $consoLang;
+        $success['consoTimezone']  = $consoTz;
+        $success['consoFiscalYr']  = $consoFiscalYr;
+        $success['theme']          = $effectiveTheme;
+        $success['language']       = $effectiveLang;
+        $success['timezone']       = $effectiveTimezone;
         $success['sessionTimeout'] = $effectiveTimeout;
 
         return $this->sendResponse($success, __('auth.authenticated'));

@@ -36,6 +36,7 @@ class UserController extends BaseController
         $defaultFiscalYr = $defaults['fiscalYr'];
         $defaultLanguage = $defaults['language'];
         $defaultTheme    = $defaults['theme'];
+        $defaultTimeZone = $defaults['time_zone'];
 
         $filter_options = [
             'statuses' => ['ALL', 'Active', 'Inactive'],
@@ -82,6 +83,7 @@ class UserController extends BaseController
                 'fiscalYr'    => $rec->fiscalYr ?: $defaultFiscalYr,
                 'language'    => $rec->language ?: $defaultLanguage,
                 'theme'       => $rec->theme ?: $defaultTheme,
+                'time_zone'   => $rec->time_zone ?: $defaultTimeZone,
                 'can_edit'    => $rec->canManage(),
                 'can_delete'  => $rec->canManage(),
             ];
@@ -112,6 +114,7 @@ class UserController extends BaseController
         $filter_options['defaultFiscalYr'] = $defaultFiscalYr;
         $filter_options['defaultLanguage'] = $defaultLanguage;
         $filter_options['defaultTheme']    = $defaultTheme;
+        $filter_options['defaultTimeZone'] = $defaultTimeZone;
 
         return response()->json(['records' => $data, 'options' => $filter_options, 'result' => true], 200);
     }
@@ -140,6 +143,7 @@ class UserController extends BaseController
         $data['fiscalYr']        = $user->fiscalYr ?: null;
         $data['language']        = $user->language ?: null;
         $data['theme']           = $user->theme ?: null;
+        $data['time_zone']       = $user->time_zone ?: null;
         $data['session_timeout'] = $user->session_timeout ?: null;
 
         if ($user->institution) {
@@ -170,6 +174,7 @@ class UserController extends BaseController
         $inheritedFy    = $defaults['fiscalYr'];
         $inheritedLang  = $defaults['language'];
         $inheritedTheme = $defaults['theme'];
+        $inheritedTimeZone = $defaults['time_zone'];
         $globalTimeout = (int) (\App\Models\GlobalSetting::where('name', 'session_timeout')->value('value') ?: config('session.lifetime', 120));
         $inheritedTimeout = (int) ($conso?->session_timeout ?: $globalTimeout);
 
@@ -178,6 +183,7 @@ class UserController extends BaseController
             'defaultFiscalYr'       => $inheritedFy,
             'defaultLanguage'       => $inheritedLang,
             'defaultTheme'          => $inheritedTheme,
+            'defaultTimeZone'       => $inheritedTimeZone,
             'defaultSessionTimeout' => $inheritedTimeout,
             'options'               => [],
             'result'                => true,
@@ -195,11 +201,12 @@ class UserController extends BaseController
         }
 
         $this->validate($request, [
-            'name'     => 'required',
-            'email'    => 'required|email',
-            'password' => 'required|same:confirm_pass',
-            'inst_id'  => 'required',
-            'theme'    => ConsortiumController::themeRule(),
+            'name'      => 'required',
+            'email'     => 'required|email',
+            'password'  => 'required|same:confirm_pass',
+            'inst_id'   => 'required',
+            'theme'     => ConsortiumController::themeRule(),
+            'time_zone' => 'nullable|timezone',
         ]);
 
         $input = $request->all();
@@ -225,6 +232,10 @@ class UserController extends BaseController
         if (array_key_exists('theme', $input)) {
             $theme = trim((string) $input['theme']);
             $input['theme'] = (strlen($theme) > 0 && $theme !== $defaults['theme']) ? $theme : null;
+        }
+        if (array_key_exists('time_zone', $input)) {
+            $tz = trim((string) $input['time_zone']);
+            $input['time_zone'] = (strlen($tz) > 0 && $tz !== $defaults['time_zone']) ? $tz : null;
         }
 
         // Extract role selection before User::create()
@@ -335,13 +346,13 @@ class UserController extends BaseController
             'fiscalYr'    => $user->fiscalYr ?: $defaultFiscalYr,
             'language'    => $user->language ?: $defaults['language'],
             'theme'       => $user->theme ?: $defaults['theme'],
+            'time_zone'   => $user->time_zone ?: $defaults['time_zone'],
             'can_edit'    => true,
             'can_delete'  => true,
         ];
 
         return $this->respondSuccess(__('users.created'), $new_user);
     }
-
 
     /**
      * Update the specified resource in storage.
@@ -361,6 +372,7 @@ class UserController extends BaseController
 
         $fields = [
             'theme'           => ConsortiumController::themeRule(),
+            'time_zone'       => 'nullable|timezone',
             'session_timeout' => 'nullable|integer|min:15|max:1440',
         ];
 
@@ -378,7 +390,7 @@ class UserController extends BaseController
         }
         $input = Arr::except($input, ['confirm_pass']);
 
-        // Normalize fiscalYr, language, theme, and session_timeout (null = inherit nearest default)
+        // Normalize fiscalYr, language, theme, time_zone, and session_timeout (null = inherit nearest default)
         $defaults = $this->consortiumDefaults($request);
         $defaultFiscalYr = $defaults['fiscalYr'];
         if (array_key_exists('fiscalYr', $input)) {
@@ -392,6 +404,10 @@ class UserController extends BaseController
             $theme = trim((string) $input['theme']);
             $input['theme'] = (strlen($theme) > 0 && $theme !== $defaults['theme']) ? $theme : null;
         }
+        if (array_key_exists('time_zone', $input)) {
+            $tz = trim((string) $input['time_zone']);
+            $input['time_zone'] = (strlen($tz) > 0 && $tz !== $defaults['time_zone']) ? $tz : null;
+        }
         if (array_key_exists('session_timeout', $input)) {
             $timeout = $input['session_timeout'];
             $input['session_timeout'] = ($timeout !== null && $timeout !== '') ? (int) $timeout : null;
@@ -402,10 +418,12 @@ class UserController extends BaseController
             $userData = array_intersect_key($input, array_flip([
                 'name',
                 'email',
+                'phone',
                 'password',
                 'fiscalYr',
                 'language',
                 'theme',
+                'time_zone',
                 'session_timeout',
             ]));
             $user->update($userData);
@@ -416,6 +434,7 @@ class UserController extends BaseController
             $updated_user['fiscalYr']        = $user->fiscalYr ?: $defaultFiscalYr;
             $updated_user['language']        = $user->language;
             $updated_user['theme']           = $user->theme;
+            $updated_user['time_zone']       = $user->time_zone;
             $updated_user['session_timeout'] = $user->session_timeout;
 
             return $this->respondSuccess(__('users.updated'), $updated_user);
@@ -544,6 +563,7 @@ class UserController extends BaseController
         $updated_user['fiscalYr']    = $user->fiscalYr ?: $defaultFiscalYr;
         $updated_user['language']    = $user->language ?: $defaults['language'];
         $updated_user['theme']       = $user->theme ?: $defaults['theme'];
+        $updated_user['time_zone']   = $user->time_zone ?: $defaults['time_zone'];
         $updated_user['user_role']   = $user->fullRoleName();
         $updated_user['uroles']      = $user->fullRoleName();
         $updated_user['inst_roles']  = $inst_roles;
@@ -554,6 +574,7 @@ class UserController extends BaseController
         return $this->respondSuccess(__('users.updated'), $updated_user);
     }
 
+
     private function consortiumDefaults(?Request $request = null): array
     {
         $tenantKey = ($request ? $request->header('X-Tenant') : request()->header('X-Tenant'))
@@ -562,11 +583,14 @@ class UserController extends BaseController
         $conso = $tenantKey ? Consortium::where('ccp_key', $tenantKey)->first() : null;
         $serverLang = \App\Models\GlobalSetting::where('name', 'default_locale')->value('value')
             ?? config('ccplus.language', config('app.locale', 'en'));
+        $serverTz = \App\Models\GlobalSetting::where('name', 'time_zone')->value('value')
+            ?? config('app.timezone', 'UTC');
 
         return [
-            'fiscalYr' => $conso ? $conso->effectiveFiscalYr() : config('ccplus.fiscalYr', 'January'),
-            'language' => $conso?->language ?: $serverLang,
-            'theme'    => $conso?->theme ?: 'light',
+            'fiscalYr'  => $conso ? $conso->effectiveFiscalYr() : config('ccplus.fiscalYr', 'January'),
+            'language'  => $conso?->language ?: $serverLang,
+            'theme'     => $conso?->theme ?: 'light',
+            'time_zone' => $conso?->time_zone ?: $serverTz,
         ];
     }
 
@@ -622,14 +646,28 @@ class UserController extends BaseController
         }
     }
     /**
-     * Import users from a CSV file to the database.
+     * Import users from a CSV/XLSX file to the database.
      */
     public function import(Request $request)
     {
         $thisUser = auth()->user();
         abort_unless($thisUser->hasAnyRole(['Admin']), 403);
 
-        $parsed = $this->parseCsvUpload($request);
+        $parsed = $this->parseMappedCsvUpload($request, [
+            'id'          => ['ID', 'User ID', 'fields.id'],
+            'email'       => ['Email', 'Email Address', 'fields.email_address'],
+            'password'    => ['Password', 'fields.password'],
+            'name'        => ['Name', 'User Name', 'fields.user_name'],
+            'phone'       => ['Phone', 'Phone Number', 'fields.phone_number'],
+            'fiscalYr'    => ['Fiscal Year Start', 'Fiscal Year', 'fields.fiscal_year_start'],
+            'language'    => ['Default Language', 'Language', 'fields.default_language'],
+            'theme'       => ['Color Theme', 'Theme', 'fields.color_theme'],
+            'time_zone'   => ['Time Zone', 'Timezone', 'server.time_zone'],
+            'status'      => ['Status', 'fields.status'],
+            'inst_id'     => ['Institution ID', 'Home Institution', 'Inst ID', 'fields.home_institution'],
+            'inst_roles'  => ['Institution Roles', 'Inst Roles', 'fields.inst_roles'],
+            'group_roles' => ['Group Roles', 'fields.group_roles'],
+        ]);
         if (isset($parsed['error'])) {
             return $this->respondError($parsed['error']);
         }
@@ -640,19 +678,16 @@ class UserController extends BaseController
         $all_groups = InstitutionGroup::get();
         $all_roles = Role::orderBy('id', 'ASC')->get(['name', 'id']);
         $serverAdminEmail = config('ccplus.server_admin');
+        $defaults = $this->consortiumDefaults($request);
+        $validThemes = array_column(\App\Models\Consortium::THEMES ?? [], 'id') ?: ['light', 'crimson', 'emerald', 'indigo', 'plum', 'slate', 'teal', 'terracotta'];
 
         $num_skipped = 0;
         $num_updated = 0;
         $num_created = 0;
 
         foreach ($rows as $row) {
-            $rawId = Arr::get($row, 0, '');
-            if ($rawId === '' || !is_numeric($rawId) || count($row) < 2) {
-                continue;
-            }
-
-            $cur_user_id = intval($rawId);
-            $_email = trim(Arr::get($row, 1, ''));
+            $rawId = trim((string) ($row['id'] ?? ''));
+            $_email = trim((string) ($row['email'] ?? ''));
 
             if (
                 $_email === 'ServerAdmin' ||
@@ -664,9 +699,9 @@ class UserController extends BaseController
                 continue;
             }
 
+            $cur_user_id = ($rawId !== '' && is_numeric($rawId)) ? intval($rawId) : 0;
             $current_user = $cur_user_id > 0 ? $users->where('id', $cur_user_id)->first() : null;
             if ($current_user) {
-                // Prevent email collision with a different existing user
                 $existing_user = $users->where('email', $_email)->where('id', '!=', $current_user->id)->first();
                 if (!is_null($existing_user)) {
                     $_email = trim($current_user->email);
@@ -690,21 +725,21 @@ class UserController extends BaseController
                 }
             }
 
-            $rawPassword = trim(Arr::get($row, 2, ''));
+            $rawPassword = trim((string) ($row['password'] ?? ''));
             if (is_null($current_user) && $rawPassword === '') {
                 $num_skipped++;
                 continue;
             }
 
-            $rawName   = trim(Arr::get($row, 3, ''));
-            $rawPhone  = trim(Arr::get($row, 4, ''));
-            $rawStatus = trim(Arr::get($row, 5, ''));
-            $rawInst   = trim(Arr::get($row, 6, ''));
+            $rawName   = trim((string) ($row['name'] ?? ''));
+            $rawPhone  = trim((string) ($row['phone'] ?? ''));
+            $rawStatus = trim((string) ($row['status'] ?? ''));
+            $rawInst   = trim((string) ($row['inst_id'] ?? ''));
 
             $_name   = strlen($rawName) > 0 ? $rawName : null;
             $_phone  = strlen($rawPhone) > 0 ? $rawPhone : null;
             $_active = strtolower($rawStatus) === 'inactive' ? 0 : 1;
-            $_inst   = strlen($rawInst) > 0 ? intval($rawInst) : 1;
+            $_inst   = ($rawInst !== '' && is_numeric($rawInst)) ? intval($rawInst) : 1;
 
             $user_inst = $institutions->where('id', $_inst)->first();
             if (!$user_inst || !$user_inst->canManage()) {
@@ -723,6 +758,22 @@ class UserController extends BaseController
                 $_user['password'] = $rawPassword;
             }
 
+            if (array_key_exists('fiscalYr', $row) && trim((string) $row['fiscalYr']) !== '') {
+                $_user['fiscalYr'] = $this->normalizeFiscalYr($row['fiscalYr'], $defaults['fiscalYr']);
+            }
+            if (array_key_exists('language', $row)) {
+                $lang = trim((string) $row['language']);
+                $_user['language'] = (strlen($lang) > 0 && $lang !== $defaults['language']) ? $lang : null;
+            }
+            if (array_key_exists('theme', $row)) {
+                $theme = trim((string) $row['theme']);
+                $_user['theme'] = (strlen($theme) > 0 && in_array($theme, $validThemes, true) && $theme !== $defaults['theme']) ? $theme : null;
+            }
+            if (array_key_exists('time_zone', $row)) {
+                $tz = trim((string) $row['time_zone']);
+                $_user['time_zone'] = strlen($tz) > 0 ? $tz : null;
+            }
+
             if (is_null($current_user)) {
                 if ($cur_user_id > 0) {
                     $_user['id'] = $cur_user_id;
@@ -738,8 +789,8 @@ class UserController extends BaseController
 
             $import_roles = collect([]);
 
-            // Institution roles (col 7)
-            $rawInstRoles = trim(Arr::get($row, 7, ''));
+            // Institution roles
+            $rawInstRoles = trim((string) ($row['inst_roles'] ?? ''));
             if ($rawInstRoles !== '') {
                 $inst_roles = preg_split('/,/', preg_replace('/, /', ',', $rawInstRoles));
                 foreach ($inst_roles as $inputRole) {
@@ -765,8 +816,8 @@ class UserController extends BaseController
                 }
             }
 
-            // Group roles (col 8)
-            $rawGroupRoles = trim(Arr::get($row, 8, ''));
+            // Group roles
+            $rawGroupRoles = trim((string) ($row['group_roles'] ?? ''));
             if ($rawGroupRoles !== '') {
                 $group_roles = preg_split('/,/', preg_replace('/, /', ',', $rawGroupRoles));
                 foreach ($group_roles as $inputRole) {
@@ -818,7 +869,6 @@ class UserController extends BaseController
 
             $current_user->load('roles');
         }
-
         $msg = $this->formatImportSummary(
             __('users.import_success'),
             $num_updated,
