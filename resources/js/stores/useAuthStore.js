@@ -2,8 +2,8 @@
 import { defineStore } from "pinia";
 import { useLocalStorage } from "@vueuse/core";
 import axios from "axios";
-import { setAppLocale } from "@/plugins/i18n.js";
-import { CONSORTIUM_THEMES } from '@/plugins/vuetify.js';
+import { setAppLocale, resetAppLocale } from "@/plugins/i18n.js";
+import { CONSORTIUM_THEMES } from "@/plugins/vuetify.js";
 
 export const useAuthStore = defineStore("useAuthStore", {
   state: () => ({
@@ -35,7 +35,8 @@ export const useAuthStore = defineStore("useAuthStore", {
       return (
         state.isAuthenticated &&
         state.roles.some(
-          (r) => r.name === "ServerAdmin" || (r.name === "Admin" && r.inst_id === 1)
+          (r) =>
+            r.name === "ServerAdmin" || (r.name === "Admin" && r.inst_id === 1),
         )
       );
     },
@@ -45,7 +46,7 @@ export const useAuthStore = defineStore("useAuthStore", {
         (state.roles.some(
           (r) =>
             r.name === "ServerAdmin" ||
-            (r.name === "Admin" && (r.inst_id === 1 || r.group_id > 0))
+            (r.name === "Admin" && (r.inst_id === 1 || r.group_id > 0)),
         ) ||
           state.roles.filter((r) => r.name === "Admin").length > 1)
       );
@@ -53,13 +54,21 @@ export const useAuthStore = defineStore("useAuthStore", {
 
     has_multi_inst: (state) => {
       if (!state.isAuthenticated) return false;
-      if (state.roles.some((r) => r.name === "ServerAdmin" || ((r.name === "Admin" || r.name === "Viewer") && r.inst_id === 1))) {
+      if (
+        state.roles.some(
+          (r) =>
+            r.name === "ServerAdmin" ||
+            ((r.name === "Admin" || r.name === "Viewer") && r.inst_id === 1),
+        )
+      ) {
         return true;
       }
       if (state.roles.some((r) => r.group_id > 0)) {
         return true;
       }
-      const distinctInsts = new Set(state.roles.map((r) => r.inst_id).filter((id) => id > 0));
+      const distinctInsts = new Set(
+        state.roles.map((r) => r.inst_id).filter((id) => id > 0),
+      );
       return distinctInsts.size > 1;
     },
 
@@ -100,12 +109,13 @@ export const useAuthStore = defineStore("useAuthStore", {
           this.handleLoginSuccess(response.data.data);
         } else {
           this.setLoginError(
-            response.data.message || "Unknown error during log in!"
+            response.data.message || "Unknown error during log in!",
           );
         }
       } catch (error) {
         this.setLoginError(
-          error.response?.data?.message || "Server authentication connection failed."
+          error.response?.data?.message ||
+            "Server authentication connection failed.",
         );
       }
     },
@@ -154,6 +164,7 @@ export const useAuthStore = defineStore("useAuthStore", {
       this.adminGroups = [];
       this.isAuthenticated = false;
       localStorage.removeItem("user-token");
+      resetAppLocale();
     },
 
     setTheme(theme) {
@@ -176,10 +187,18 @@ export const useAuthStore = defineStore("useAuthStore", {
       if (!this.is_serveradmin) return;
       this.ccp_key = ccp_key || "con_template";
     },
-    setLoginError(message) { this.authErrorMessage = message; },
-    clearLoginError() { this.authErrorMessage = null; },
-    setSuccessMessage(message) { this.authSuccessMessage = message; },
-    clearSuccessMessage() { this.authSuccessMessage = null; },
+    setLoginError(message) {
+      this.authErrorMessage = message;
+    },
+    clearLoginError() {
+      this.authErrorMessage = null;
+    },
+    setSuccessMessage(message) {
+      this.authSuccessMessage = message;
+    },
+    clearSuccessMessage() {
+      this.authSuccessMessage = null;
+    },
 
     // Core session context driver tracking active connection tenant databases
     // Core session context driver tracking active connection tenant databases
@@ -200,7 +219,7 @@ export const useAuthStore = defineStore("useAuthStore", {
               Accept: "application/json",
             },
             withCredentials: true,
-          }
+          },
         );
 
         if (res?.data?.token) {
@@ -231,12 +250,16 @@ export const useAuthStore = defineStore("useAuthStore", {
         if (res?.data?.sessionTimeout) {
           this.sessionTimeout = Number(res.data.sessionTimeout);
         }
+        if (res?.data?.language) {
+          setAppLocale(res.data.language);
+        } else if (this.ccp_key === "con_template") {
+          resetAppLocale();
+        }
         return true;
       } catch (error) {
         console.error("Failed to update active tenant database scope:", error);
         return false;
       }
     },
-
   },
 });

@@ -55,4 +55,15 @@ export function setAppLocale(locale, persist = true) {
   document.documentElement.setAttribute('lang', locale);
 }
 
+export function resetAppLocale() {
+  localStorage.removeItem('ccplus_locale');
+  const serverDefault = window.ccplusConfig?.default_locale;
+  const target =
+    serverDefault && supportedLocales.includes(serverDefault)
+      ? serverDefault
+      : 'en';
+  i18n.global.locale.value = target;
+  document.documentElement.setAttribute('lang', target);
+}
+
 export default i18n;
