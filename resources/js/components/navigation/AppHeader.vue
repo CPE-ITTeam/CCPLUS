@@ -1,4 +1,19 @@
 <!-- components/navigation/AppHeader.vue -->
+<script setup>
+import { useAuthStore } from '@/stores/useAuthStore.js';
+import { useExternalLinks } from '@/composables/useExternalLinks';
+import { ROUTE_ICONS } from '@/config/routeIcons.js';
+import AppLogo from '@/components/ui/AppLogo.vue';
+import LanguageSwitcher from '@/components/ui/LanguageSwitcher.vue';
+
+const authStore = useAuthStore();
+const { moreLinks } = useExternalLinks();
+
+function apiLogout() {
+  authStore.logoutStateClear();
+}
+</script>
+
 <template>
   <v-toolbar class="pa-2">
     <template #prepend>
@@ -28,21 +43,21 @@
           <v-list-item
             v-if="!authStore.is_serveradmin"
             to="/account/profile"
-            prepend-icon="mdi-account-edit-outline"
+            :prepend-icon="ROUTE_ICONS.Profile"
             :title="$t('nav.my_profile')"
           />
 
           <v-list-item
             v-if="!authStore.is_serveradmin"
-            to="/account/institution"
-            :prepend-icon="authStore.is_conso_admin ? 'mdi-lan' : 'mdi-domain'"
+            :to="authStore.is_conso_admin ? '/consortia/settings' : '/account/institution'"
+            :prepend-icon="authStore.is_conso_admin ? ROUTE_ICONS.Consortia : ROUTE_ICONS.HomeInstitution"
             :title="authStore.is_conso_admin ? $t('routes.consortium_settings') : $t('routes.home_institution')"
           />
 
           <v-list-item
             v-if="!authStore.is_serveradmin"
             to="/account/api"
-            prepend-icon="mdi-api"
+            :prepend-icon="ROUTE_ICONS.API"
             :title="$t('nav.api_settings')"
           />
 
@@ -50,21 +65,21 @@
           <v-list-item
             v-if="authStore.is_serveradmin"
             to="/server/settings"
-            prepend-icon="mdi-cog-outline"
+            :prepend-icon="ROUTE_ICONS.ServerSettings"
             :title="$t('routes.server_settings')"
           />
 
           <v-list-item
             v-if="authStore.is_serveradmin"
             to="/server/mailsettings"
-            prepend-icon="mdi-email-outline"
+            :prepend-icon="ROUTE_ICONS.MailSettings"
             :title="$t('routes.mail_settings')"
           />
 
           <v-list-item
             v-if="authStore.is_serveradmin"
-            to="/server/api"
-            prepend-icon="mdi-api"
+            to="/account/api"
+            :prepend-icon="ROUTE_ICONS.API"
             :title="$t('nav.api_settings')"
           />
 
@@ -78,8 +93,6 @@
             @click="apiLogout"
           />
         </v-list>
-
-
       </v-menu>
 
       <!-- System External COUNTER Links Menu -->
@@ -107,17 +120,3 @@
     </div>
   </v-toolbar>
 </template>
-
-<script setup>
-import { useAuthStore } from '@/stores/useAuthStore.js';
-import { useExternalLinks } from '@/composables/useExternalLinks';
-import AppLogo from '@/components/ui/AppLogo.vue';
-import LanguageSwitcher from '@/components/ui/LanguageSwitcher.vue';
-
-const authStore = useAuthStore();
-const { moreLinks } = useExternalLinks();
-
-function apiLogout() {
-  authStore.logoutStateClear();
-}
-</script>

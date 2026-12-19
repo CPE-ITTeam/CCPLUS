@@ -5,6 +5,8 @@ import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/useAuthStore.js';
 import { downloadImportTemplate } from '@/utils/excelJsExporter.js';
 import { getImportSchema } from '@/config/importSchemas.js';
+import { ROUTE_ICONS } from '@/config/routeIcons.js';
+import SettingsPanelShell from '@/components/ui/SettingsPanelShell.vue';
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -35,7 +37,7 @@ const steps = computed(() => {
   if (isServerAdmin.value) {
     list.push({
       number: '0',
-      icon: 'mdi-server-security',
+      icon: ROUTE_ICONS.Server,
       color: 'deep-purple',
       title: 'Server & Consortium Initialization',
       subtitle: 'ServerAdmin prerequisite before tenant setup',
@@ -46,8 +48,8 @@ const steps = computed(() => {
         'Create or activate the consortium tenant under Consortia before switching into its environment.',
       ],
       actions: [
-        { label: 'Server Settings', icon: 'mdi-cog', route: 'ServerSettings' },
-        { label: 'Consortia', icon: 'mdi-domain', route: 'ConsortiaTable' },
+        { label: 'Server Settings', icon: ROUTE_ICONS.ServerSettings, route: 'ServerSettings' },
+        { label: 'Consortia', icon: ROUTE_ICONS.ConsortiaTable, route: 'ConsortiaTable' },
       ],
       templates: [],
     });
@@ -56,7 +58,7 @@ const steps = computed(() => {
   if (isConsoAdmin.value || !isSingleInst.value) {
     list.push({
       number: '1',
-      icon: 'mdi-office-building-cog-outline',
+      icon: ROUTE_ICONS.Institutions,
       color: 'primary',
       title: 'Set Up Organization Structure (Types → Institutions → Groups)',
       subtitle: 'Import or create in dependency order',
@@ -69,10 +71,10 @@ const steps = computed(() => {
       ],
       actions: [
         ...(isConsoAdmin.value
-          ? [{ label: 'Institution Types', icon: 'mdi-tag-multiple-outline', route: 'InstitutionsTypesTable' }]
+          ? [{ label: 'Institution Types', icon: ROUTE_ICONS.InstitutionsTypesTable, route: 'InstitutionsTypesTable' }]
           : []),
-        { label: 'Institutions', icon: 'mdi-bank-outline', route: 'InstitutionsTable' },
-        { label: 'Institution Groups', icon: 'mdi-account-group-outline', route: 'InstitutionGroupsTable' },
+        { label: 'Institutions', icon: ROUTE_ICONS.InstitutionsTable, route: 'InstitutionsTable' },
+        { label: 'Institution Groups', icon: ROUTE_ICONS.InstitutionGroupsTable, route: 'InstitutionGroupsTable' },
       ],
       templates: [
         ...(isConsoAdmin.value
@@ -86,7 +88,7 @@ const steps = computed(() => {
 
   list.push({
     number: '2',
-    icon: 'mdi-cloud-sync-outline',
+    icon: ROUTE_ICONS.Platforms,
     color: 'teal',
     title: 'Verify Platforms & Run Full COUNTER Registry Refresh',
     subtitle: 'Sync latest COUNTER R5 / R5.1 endpoints & report definitions',
@@ -97,14 +99,14 @@ const steps = computed(() => {
       'Confirm that the platforms your consortium or institution subscribes to are marked Active.',
     ],
     actions: [
-      { label: 'Go to Platforms', icon: 'mdi-apps', route: 'Platforms' },
+      { label: 'Go to Platforms', icon: ROUTE_ICONS.Platforms, route: 'Platforms' },
     ],
     templates: [],
   });
 
   list.push({
     number: '3',
-    icon: 'mdi-connection',
+    icon: ROUTE_ICONS.ConnectionsTable,
     color: 'indigo',
     title: 'Configure Platform Connections & SUSHI Credentials',
     subtitle: 'Choose the workflow that matches your scope',
@@ -115,15 +117,15 @@ const steps = computed(() => {
       'Single Institution Onboarding: Go straight to Credentials → Export, choose "All Active Platforms — Onboarding Setup Sheet", fill in only the platforms you subscribe to (leaving unsupported gray cells & unused rows untouched), and Import.',
     ],
     actions: [
-      { label: '1. Connections', icon: 'mdi-lan-connect', route: 'ConnectionsTable' },
-      { label: '2. Credentials', icon: 'mdi-key-variant', route: 'CredentialsTable' },
+      { label: '1. Connections', icon: ROUTE_ICONS.ConnectionsTable, route: 'ConnectionsTable' },
+      { label: '2. Credentials', icon: ROUTE_ICONS.CredentialsTable, route: 'CredentialsTable' },
     ],
     templates: [],
   });
 
   list.push({
     number: '4',
-    icon: 'mdi-calendar-import',
+    icon: ROUTE_ICONS.Harvests,
     color: 'cyan-darken-2',
     title: 'Run Initial Manual Harvest (Historical Backfill)',
     subtitle: 'Queue prior months before automated monthly harvesting takes over',
@@ -134,16 +136,16 @@ const steps = computed(() => {
       'Monitor active jobs in Harvest Queue and inspect completion codes or vendor exceptions in Harvest Log.',
     ],
     actions: [
-      { label: 'Manual Harvest', icon: 'mdi-play-circle-outline', route: 'ManualHarvest' },
-      { label: 'Harvest Queue', icon: 'mdi-tray-full', route: 'HarvestQueue' },
-      { label: 'Harvest Log', icon: 'mdi-history', route: 'HarvestLog' },
+      { label: 'Manual Harvest', icon: ROUTE_ICONS.ManualHarvest, route: 'ManualHarvest' },
+      { label: 'Harvest Queue', icon: ROUTE_ICONS.HarvestQueue, route: 'HarvestQueue' },
+      { label: 'Harvest Log', icon: ROUTE_ICONS.HarvestLog, route: 'HarvestLog' },
     ],
     templates: [],
   });
 
   list.push({
     number: '5',
-    icon: 'mdi-chart-box-outline',
+    icon: ROUTE_ICONS.Reports,
     color: 'green-darken-2',
     title: 'Build, Run & Save Usage Reports',
     subtitle: 'Explore COUNTER metrics and schedule recurring exports',
@@ -154,15 +156,15 @@ const steps = computed(() => {
       'Save recurring institutional or consortial reports under Saved Reports for one-click re-runs and Excel exports.',
     ],
     actions: [
-      { label: 'Run / Build Report', icon: 'mdi-file-chart-outline', route: 'CreateReport' },
-      { label: 'Saved Reports', icon: 'mdi-content-save-outline', route: 'SavedReports' },
+      { label: 'Run / Build Report', icon: ROUTE_ICONS.CreateReport, route: 'CreateReport' },
+      { label: 'Saved Reports', icon: ROUTE_ICONS.SavedReports, route: 'SavedReports' },
     ],
     templates: [],
   });
 
   list.push({
     number: '6',
-    icon: 'mdi-account-key-outline',
+    icon: ROUTE_ICONS.Users,
     color: 'blue-grey-darken-1',
     title: 'Invite Additional Users & Assign Roles',
     subtitle: 'Delegate institutional reporting and administration',
@@ -175,7 +177,7 @@ const steps = computed(() => {
     actions: [
       {
         label: 'Manage Users',
-        icon: 'mdi-account-multiple-plus-outline',
+        icon: ROUTE_ICONS.UserTable,
         route: isSingleInst.value ? 'AccountUsers' : 'UserTable',
       },
     ],
@@ -186,7 +188,7 @@ const steps = computed(() => {
 
   list.push({
     number: '7',
-    icon: 'mdi-shield-check-outline',
+    icon: ROUTE_ICONS.CredentialsAudit,
     color: 'amber-darken-3',
     title: 'Audit Credentials & Resolve Bad Credentials',
     subtitle: 'Verify COUNTER API status and clear authentication errors',
@@ -197,14 +199,15 @@ const steps = computed(() => {
       'Review Bad Credentials to identify invalid Customer IDs, Requestor IDs, API Keys, or IP-whitelist blocks flagged during harvests, update the keys, and re-test.',
     ],
     actions: [
-      { label: 'Credentials Audit', icon: 'mdi-clipboard-check-outline', route: 'CredentialsAudit' },
-      { label: 'Bad Credentials', icon: 'mdi-alert-circle-outline', route: 'BadCredentials' },
+      { label: 'Credentials Audit', icon: ROUTE_ICONS.CredentialsAudit, route: 'CredentialsAudit' },
+      { label: 'Bad Credentials', icon: ROUTE_ICONS.BadCredentials, route: 'BadCredentials' },
     ],
     templates: [],
   });
 
   return list;
 });
+
 </script>
 <template>
   <v-container fluid class="pa-4">
@@ -236,29 +239,15 @@ const steps = computed(() => {
       </div>
     </v-card>
 
-    <v-card
-      v-for="step in steps"
-      :key="step.number"
-      variant="flat"
-      border
-      class="mb-4 rounded-lg"
-    >
-      <v-card-item>
-        <template #prepend>
-          <v-avatar :color="step.color" size="40" class="font-weight-bold text-white">
-            {{ step.number }}
-          </v-avatar>
-        </template>
-
-        <v-card-title class="text-subtitle-1 font-weight-bold">
-          {{ step.title }}
-        </v-card-title>
-        <v-card-subtitle>
+    <div v-for="step in steps" :key="step.number" class="mb-4">
+      <SettingsPanelShell
+        :title="`Step ${step.number}: ${step.title}`"
+        :icon="step.icon"
+      >
+        <div class="text-caption text-medium-emphasis mb-2">
           {{ step.subtitle }}
-        </v-card-subtitle>
-      </v-card-item>
+        </div>
 
-      <v-card-text class="pt-1">
         <p class="text-body-2 mb-3">
           {{ step.summary }}
         </p>
@@ -295,7 +284,7 @@ const steps = computed(() => {
             {{ tpl.label }}
           </v-btn>
         </div>
-      </v-card-text>
-    </v-card>
+      </SettingsPanelShell>
+    </div>
   </v-container>
 </template>

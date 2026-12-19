@@ -5,6 +5,7 @@ import { useRouter, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useTheme } from 'vuetify';
 import { CONSORTIUM_THEMES } from '@/plugins/vuetify.js';
+import { getRouteIcon } from '@/config/routeIcons.js';
 
 import { useIdle } from '@vueuse/core';
 import { storeToRefs } from 'pinia';
@@ -77,18 +78,8 @@ function hasGroupBreak(index) {
 }
 
 // Consistent navigation icons for desktop tabs and mobile menus
-function getNavIcon(path = '') {
-  if (path.includes('account')) return 'mdi-view-dashboard-outline';
-  if (path.includes('conso')) return 'mdi-domain';
-  if (path.includes('inst')) return 'mdi-bank-outline';
-  if (path.includes('user')) return 'mdi-account-group-outline';
-  if (path.includes('plat')) return 'mdi-layers-outline';
-  if (path.includes('cred')) return 'mdi-key-outline';
-  if (path.includes('harv')) return 'mdi-cloud-download-outline';
-  if (path.includes('rep')) return 'mdi-file-chart-outline';
-  if (path.includes('conf')) return 'mdi-tune';
-  if (path.includes('serv')) return 'mdi-server';
-  return 'mdi-text-box-outline';
+function getNavIcon(item) {
+  return getRouteIcon(item);
 }
 
 // Extract specialized static routes safely (used if AppHeader triggers 900/999)

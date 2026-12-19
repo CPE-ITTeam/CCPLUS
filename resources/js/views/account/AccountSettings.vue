@@ -17,6 +17,7 @@ import {
   getTimezoneOptions,
   getServerDefaults,
 } from '@/config/localization.js';
+import { ROUTE_ICONS } from '@/config/routeIcons.js';
 
 // 3. Components
 import UserSettingsPanel from '@/components/panels/UserSettingsPanel.vue';
@@ -399,50 +400,24 @@ onMounted(() => {
 
 <template>
   <div v-if="authStore?.user">
-    <UserSettingsPanel
-      v-if="activeTab === 'profile'"
-      v-model="acctSettings"
-      :title="$t('account.title', { name: authStore.user.name })"
-      :fy-options="localizedFyMonths"
-      :language-options="languageOptions"
-      :timezone-options="timezoneOptions"
-      :default-fy="inheritedFy"
-      :default-language="inheritedLang"
-      :default-theme="inheritedTheme"
-      :default-timezone="inheritedTimeZone"
-      :default-session-timeout="inheritedTimeout"
-      :is-admin="authStore.is_admin"
-      :is-server-admin="authStore.is_serveradmin"
-      :loading="loadingUser"
-      :success="success"
-      :failure="failure"
-      @submit="userSubmit"
-    />
-        <HomeInstPanel
-      v-else-if="activeTab === 'institution' || activeTab === 'consortium'"
-      v-model="homeInstSettings"
-      :dataset="activeHomeDataset"
-      :title="homePanelTitle"
-      :icon="isConsortiumTab ? 'mdi-lan' : 'mdi-domain'"
+    <UserSettingsPanel v-if="activeTab === 'profile'" v-model="acctSettings"
+      :title="$t('account.title', { name: authStore.user.name })" :fy-options="localizedFyMonths"
+      :language-options="languageOptions" :timezone-options="timezoneOptions" :default-fy="inheritedFy"
+      :default-language="inheritedLang" :default-theme="inheritedTheme" :default-timezone="inheritedTimeZone"
+      :default-session-timeout="inheritedTimeout" :is-admin="authStore.is_admin"
+      :is-server-admin="authStore.is_serveradmin" :loading="loadingUser" :success="success" :failure="failure"
+      @submit="userSubmit" />
+    <HomeInstPanel v-else-if="activeTab === 'institution' || activeTab === 'consortium'" v-model="homeInstSettings"
+      :dataset="activeHomeDataset" :title="homePanelTitle"
+      :icon="isConsortiumTab ? ROUTE_ICONS.Consortia : ROUTE_ICONS.HomeInstitution"
       :submit-label="homePanelSubmitLabel"
-      :options-map="optionsMap"
-      :default-session-timeout="serverDefaultTimeout"
-      :is-server-admin="authStore.is_serveradmin"
-      :is-conso-admin="authStore.is_conso_admin"
-      :can-edit-org="canEditHomeInst"
-      :loading="loadingHomeInst"
-      :success="homeInstSuccess"
-      :failure="homeInstFailure"
-      @submit="homeInstSubmit"
-    />
+      :options-map="optionsMap" :default-session-timeout="serverDefaultTimeout"
+      :is-server-admin="authStore.is_serveradmin" :is-conso-admin="authStore.is_conso_admin"
+      :can-edit-org="canEditHomeInst" :loading="loadingHomeInst" :success="homeInstSuccess" :failure="homeInstFailure"
+      @submit="homeInstSubmit" />
 
-    <ApiSettingsPanel
-      v-else-if="activeTab === 'api'"
-      :access-token="acctSettings.access_token"
-      :token-expires="acctSettings.token_expires"
-      :failure="failure"
-      @make-token="makeToken"
-      @destroy-token="destroyToken"
-    />
+    <ApiSettingsPanel v-else-if="activeTab === 'api'" :access-token="acctSettings.access_token"
+      :token-expires="acctSettings.token_expires" :failure="failure" @make-token="makeToken"
+      @destroy-token="destroyToken" />
   </div>
 </template>

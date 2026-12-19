@@ -17,6 +17,9 @@ export default {
     manage_roles: "Manage Roles",
     na: "N/A",
     no_roles_assigned: "No specific institutional or group roles assigned.",
+    onboarding_banner_desc:
+      "Step-by-step walk-through & downloadable Excel templates for setting up organizations, platforms, credentials, harvests, and reports.",
+    open_guide: "Open Guide",
     organization_and_roles: "Organization & Permissions",
     override_active: "Personal override active (clear to use default)",
     preferences: "Preferences",
@@ -162,7 +165,8 @@ export default {
   credentials: {
     leave_blank_placeholder: "Leave blank to save as Incomplete",
     live_test_results: "Live Test Results",
-    no_connectors_required: "No credential parameters are required for this platform.",
+    no_connectors_required:
+      "No credential parameters are required for this platform.",
     service_status: "Service Status",
     status_request_failed: "Service status request failed.",
     test_credentials: "Test Credentials",
@@ -234,7 +238,7 @@ export default {
     all_statuses: "All Statuses",
     all_unvalidated: "All Unvalidated",
     api_key: "API Key",
-    available_reports: 'Available Reports',
+    available_reports: "Available Reports",
     ccplus_system_id: "CC+ System ID",
     color_theme: "Color Theme",
     confirm_password: "Confirm Password",
@@ -342,7 +346,7 @@ export default {
     reports: "Report(s)",
     requestor_id: "Requestor ID",
     required: "Required",
-    required_credentials: 'Required Credentials',
+    required_credentials: "Required Credentials",
     result: "Result",
     result_date: "Harvested",
     retry_url: "Retry URL",
@@ -379,7 +383,7 @@ export default {
   },
 
   harvest: {
-        all_available_reports: "All Connected",
+    all_available_reports: "All Connected",
     all_conso_platforms: "All Consortium Platforms",
     all_institutions: "All Institutions",
     all_platforms: "All Platforms",
@@ -604,6 +608,7 @@ export default {
     mail_settings: "Mail Settings",
     manual_harvest: "Manual Harvest",
     my_profile: "My Profile",
+    onboarding_guide: "Getting Started & Onboarding Guide",
     permissions: "Permissions",
     platforms: "Platforms",
     queue_workers: "Queue Workers",
@@ -703,7 +708,8 @@ export default {
     selection_options: "Selection options",
     show_all: "Show all rows",
     show_selected_only: "Show selected only",
-    truncated_warning: "Display is limited to the most recent records. Use the filters above to narrow your results.",
+    truncated_warning:
+      "Display is limited to the most recent records. Use the filters above to narrow your results.",
     view_error_details: "View Error Details",
   },
 

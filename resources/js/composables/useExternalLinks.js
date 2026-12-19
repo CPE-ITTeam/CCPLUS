@@ -22,6 +22,8 @@ export function useExternalLinks() {
     // Documentation Links
     ccInstall:
       "https://github.com/CPE-ITTeam/CCPLUS/blob/main/docs/installation.markdown",
+    ccOnboarding:
+      "https://github.com/CPE-ITTeam/CCPLUS/blob/dev-vue3/docs/onboarding.markdown",
     onboarding: "https://kyvl.libwizard.com/f/ccplus-local",
     kyvlGuide: "https://kyvl.org/ccplus/about",
 
@@ -107,6 +109,11 @@ export function useExternalLinks() {
     { title: "COUNTER API", href: LINKS.counterApi, icon: "mdi-api" },
     { title: "Registry", href: LINKS.registry, icon: "mdi-database-outline" },
     { title: "Registry API", href: LINKS.registryApi, icon: "mdi-code-json" },
+    {
+      title: "Onboarding markdown",
+      href: LINKS.ccOnboarding,
+      icon: "mdi-file-document-outline",
+    },
   ];
 
   const urlFinderLinks = [
