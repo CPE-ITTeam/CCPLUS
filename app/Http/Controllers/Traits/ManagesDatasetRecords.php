@@ -104,7 +104,6 @@ trait ManagesDatasetRecords
         $query = $this->modelClass::whereIn('id', $ids);
         $this->scopeBulkQuery($query, $user);
         $records = $query->get();
-        $allowedIds = $records->pluck('id')->toArray();
 
         // 1. Allow child controller to handle custom bulk actions first
         $customResponse = $this->handleCustomBulkAction($action, $records, $request);
@@ -121,16 +120,30 @@ trait ManagesDatasetRecords
                 $this->modelClass::whereIn('id', $affectedIds)->update(['is_active' => $newIsActive]);
             }
 
-            return response()->json(['result' => true, 'msg' => '', 'affectedIds' => $affectedIds], 200);
+            return response()->json([
+                'result'      => true,
+                'msg'         => $this->bulkSuccessMessage($action, count($affectedIds)),
+                'affectedIds' => $affectedIds,
+            ], 200);
         }
 
-        // 3. Standard 'Delete'
+        // 3. Standard 'Delete' (respects canDeleteRecord + beforeDeleteRecord hooks)
         if ($action === 'Delete') {
-            if (!empty($allowedIds)) {
-                $this->modelClass::whereIn('id', $allowedIds)->delete();
+            $affectedIds = [];
+            foreach ($records as $record) {
+                if ($this->canDeleteRecord($record) !== true) {
+                    continue;
+                }
+                $this->beforeDeleteRecord($record);
+                $record->delete();
+                $affectedIds[] = $record->id;
             }
 
-            return response()->json(['result' => true, 'msg' => '', 'affectedIds' => $allowedIds], 200);
+            return response()->json([
+                'result'      => true,
+                'msg'         => $this->bulkSuccessMessage($action, count($affectedIds)),
+                'affectedIds' => $affectedIds,
+            ], 200);
         }
 
         return $this->respondError(__('messages.bulk_unrecognized'));
@@ -142,6 +155,14 @@ trait ManagesDatasetRecords
     protected function canBulkManage($user): bool
     {
         return $user && $user->isAdmin();
+    }
+
+    /**
+     * Override in child controllers to customize the bulk completion message.
+     */
+    protected function bulkSuccessMessage(string $action, int $count): string
+    {
+        return '';
     }
 
     /**

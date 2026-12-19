@@ -10,43 +10,18 @@ use Illuminate\Http\Request;
 class InstitutionTypeController extends BaseController
 {
     protected string $modelClass = InstitutionType::class;
-    protected string $modelLabel = 'Institution type';
+    protected string $modelLabel = 'Institution Type';
 
-    /**
-     * Handle bulk actions for institution types.
-     */
-    public function bulk(Request $request)
+    protected function canBulkManage($user): bool
     {
-        if (!auth()->user()->isConsoAdmin()) {
-            return $this->respondError(__('institutions.not_authorized'));
-        }
-
-        $action = $request->input('action');
-        $ids = $request->input('ids', []);
-
-        if ($action === 'Delete') {
-            $affectedIds = [];
-
-            foreach ($ids as $id) {
-                $type = InstitutionType::find($id);
-                if (!$type || $this->canDeleteRecord($type) !== true) {
-                    continue;
-                }
-
-                $this->beforeDeleteRecord($type);
-                $type->delete();
-                $affectedIds[] = $type->id;
-            }
-
-            return response()->json([
-                'result'      => true,
-                'msg'         => __('institutions.type_deleted'),
-                'affectedIds' => $affectedIds,
-            ], 200);
-        }
-
-        return $this->respondError(__('common.invalid_action', ['action' => $action]));
+        return $user && $user->isConsoAdmin();
     }
+
+    protected function bulkSuccessMessage(string $action, int $count): string
+    {
+        return $action === 'Delete' ? __('institutions.type_deleted') : '';
+    }
+
 
     /**
      * Display a listing of the resource.
