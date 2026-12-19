@@ -445,7 +445,7 @@ const rawTableSetup = {
     ],
   },
 
-// ─── /consortia (Consortia • key: consortia) ───
+  // ─── /consortia (Consortia • key: consortia) ───
   consortia: {
     urlRoot: "/api/consortia",
     get title() {
@@ -593,7 +593,6 @@ const rawTableSetup = {
     bulkOptions: ["Set Active", "Set Inactive", "Delete"],
     sortby: "name",
   },
-
 
   // ─── /credentials/audit (CredentialsAudit • key: audit) ───
   audit: {
@@ -1033,6 +1032,10 @@ const rawTableSetup = {
       "institution",
       "prov_id",
       "platform",
+      "PR",
+      "DR",
+      "TR",
+      "IR",
       "customer_id",
       "requestor_id",
       "api_key",
@@ -1734,9 +1737,25 @@ const rawTableSetup = {
         visible: false,
       },
       {
-        name: "required_credentials",
+        name: "req_customer_id",
         get label() {
-          return t("fields.required_credentials");
+          return t("fields.customer_id");
+        },
+        editable: false,
+        visible: false,
+      },
+      {
+        name: "req_requestor_id",
+        get label() {
+          return t("fields.requestor_id");
+        },
+        editable: false,
+        visible: false,
+      },
+      {
+        name: "req_api_key",
+        get label() {
+          return t("fields.api_key");
         },
         editable: false,
         visible: false,
@@ -1873,7 +1892,9 @@ const rawTableSetup = {
     static: [
       "id",
       "available_reports",
-      "required_credentials",
+      "req_customer_id",
+      "req_requestor_id",
+      "req_api_key",
       "conso",
       "results",
       "institutions",
@@ -1898,7 +1919,9 @@ const rawTableSetup = {
       "id",
       "platform",
       "available_reports",
-      "required_credentials",
+      "req_customer_id",
+      "req_requestor_id",
+      "req_api_key",
       "pr_insts",
       "pr_groups",
       "dr_insts",
@@ -2751,7 +2774,6 @@ const rawTableSetup = {
     ],
     sortby: "email",
   },
-
 };
 
 // ─────────────────────────────────────────────────────────────────────────

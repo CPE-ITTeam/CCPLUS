@@ -754,8 +754,169 @@ class CredentialController extends BaseController
         return response()->json(['result' => true, 'msg' => '', 'unset_ids' => array_values($unset_ids)]);
     }
 
+
     /**
-     * Import credentials from a CSV file to the database.
+     * Generate pre-populated setup sheet rows (all active platforms x selected scope)
+     * plus scope options for one-step Credentials + Connections onboarding.
+     */
+    public function setupTemplate(Request $request)
+    {
+        $thisUser = auth()->user();
+        abort_unless($thisUser->hasAnyRole(['Admin']), 403);
+
+        $consoAdmin = $thisUser->isConsoAdmin();
+        $adminInstIds = $consoAdmin ? [] : array_map('intval', (array) $thisUser->adminInsts());
+
+        $institutions = Institution::where('is_active', 1)
+            ->where('id', '>', 1)
+            ->when(!$consoAdmin, fn($q) => $q->whereIn('id', $adminInstIds))
+            ->orderBy('name', 'ASC')
+            ->get(['id', 'name', 'local_id']);
+
+        $groups = $consoAdmin
+            ? InstitutionGroup::with('institutions:id,name,local_id,is_active')
+                ->orderBy('name', 'ASC')
+                ->get(['id', 'name'])
+            : collect();
+
+        $scopeType = (string) $request->input('scope_type', 'home'); // filtered | home | consortium | institution | group
+        $scopeId   = (int) $request->input('scope_id', 0);
+        $filterInstIds  = array_values(array_filter(array_map('intval', (array) $request->input('inst_ids', []))));
+        $filterGroupIds = array_values(array_filter(array_map('intval', (array) $request->input('group_ids', []))));
+        $onlyConnected  = $request->boolean('only_connected', false);
+
+        // Resolve target institution records from either active filter chips or single scope selector
+        $targetInsts = collect();
+        if (!empty($filterInstIds) || !empty($filterGroupIds)) {
+            $resolvedIds = collect($filterInstIds);
+            if ($consoAdmin && !empty($filterGroupIds)) {
+                $groupMemberIds = $groups->whereIn('id', $filterGroupIds)
+                    ->flatMap(fn($g) => $g->institutions->where('is_active', 1)->pluck('id'));
+                $resolvedIds = $resolvedIds->merge($groupMemberIds);
+            }
+            $uniqueIds = $resolvedIds->unique()->values()->all();
+
+            if ($consoAdmin && in_array(1, $uniqueIds, true)) {
+                $consoInst = Institution::find(1, ['id', 'name', 'local_id']);
+                if ($consoInst) {
+                    $targetInsts->push($consoInst);
+                }
+            }
+            $otherIds = array_diff($uniqueIds, [1]);
+            if (!empty($otherIds)) {
+                $targetInsts = $targetInsts->merge(
+                    $institutions->whereIn('id', $otherIds)->sortBy('name')->values()
+                );
+            }
+        } elseif ($scopeType === 'consortium') {
+            abort_unless($consoAdmin, 403);
+            $consoInst = Institution::find(1, ['id', 'name', 'local_id']);
+            if ($consoInst) {
+                $targetInsts = collect([$consoInst]);
+            }
+        } elseif ($scopeType === 'group') {
+            abort_unless($consoAdmin, 403);
+            $grp = $groups->firstWhere('id', $scopeId);
+            if ($grp) {
+                $targetInsts = $grp->institutions->where('is_active', 1)->sortBy('name')->values();
+            }
+        } elseif ($scopeType === 'institution' && $scopeId > 1) {
+            $inst = $institutions->firstWhere('id', $scopeId);
+            if ($inst) {
+                $targetInsts = collect([$inst]);
+            }
+        } else {
+            $home = ($thisUser->inst_id > 1)
+                ? Institution::find($thisUser->inst_id, ['id', 'name', 'local_id'])
+                : $institutions->first();
+            if ($home) {
+                $targetInsts = collect([$home]);
+            }
+        }
+
+        if ($targetInsts->isEmpty()) {
+            return $this->respondError('No target institution found for the selected scope.');
+        }
+
+        $platforms = GlobalProvider::with(['connections.reports', 'registries'])
+            ->where('is_active', 1)
+            ->orderBy('name', 'ASC')
+            ->get();
+
+        $targetInstIds = $targetInsts->pluck('id')->all();
+        $existingCreds = Credential::whereIn('inst_id', $targetInstIds)
+            ->get()
+            ->keyBy(fn($c) => "{$c->inst_id}-{$c->prov_id}");
+
+        $rows = [];
+        foreach ($targetInsts as $inst) {
+            foreach ($platforms as $platform) {
+                $enabledReports = $platform->enabledReports($inst->id);
+                $hasAnyConnection = false;
+                foreach (['PR', 'DR', 'TR', 'IR'] as $rName) {
+                    if (!empty($enabledReports[$rName]['active'])) {
+                        $hasAnyConnection = true;
+                        break;
+                    }
+                }
+
+                $cred = $existingCreds->get("{$inst->id}-{$platform->id}");
+                if ($onlyConnected && !$hasAnyConnection && !$cred) {
+                    continue;
+                }
+
+                $reqMap = ['customer_id' => false, 'requestor_id' => false, 'api_key' => false];
+                foreach ($platform->connectionFields() as $cf) {
+                    if (!empty($cf['required']) && array_key_exists($cf['name'], $reqMap)) {
+                        $reqMap[$cf['name']] = true;
+                    }
+                }
+
+                $formatCredVal = function (string $field) use ($cred, $reqMap): string {
+                    $existing = $cred?->{$field};
+                    if ($existing !== null && $existing !== '' && $existing !== '-required-') {
+                        return (string) $existing;
+                    }
+                    return $reqMap[$field] ? '-required-' : '';
+                };
+
+                $reportCells = [];
+                foreach (['PR', 'DR', 'TR', 'IR'] as $rName) {
+                    $info = $enabledReports[$rName] ?? ['available' => false, 'active' => false];
+                    if (empty($info['available'])) {
+                        $reportCells[$rName] = '';
+                    } elseif ($hasAnyConnection) {
+                        $reportCells[$rName] = !empty($info['active']) ? 'Y' : 'N';
+                    } else {
+                        $reportCells[$rName] = 'Y';
+                    }
+                }
+
+                $rows[] = [
+                    'inst_id'      => $inst->id,
+                    'local_id'     => $inst->local_id ?? '',
+                    'institution'  => $inst->name,
+                    'prov_id'      => $platform->id,
+                    'platform'     => $platform->name,
+                    'PR'           => $reportCells['PR'],
+                    'DR'           => $reportCells['DR'],
+                    'TR'           => $reportCells['TR'],
+                    'IR'           => $reportCells['IR'],
+                    'customer_id'  => $formatCredVal('customer_id'),
+                    'requestor_id' => $formatCredVal('requestor_id'),
+                    'api_key'      => $formatCredVal('api_key'),
+                ];
+            }
+        }
+
+        return response()->json([
+            'result' => true,
+            'rows'   => $rows,
+        ], 200);
+    }
+
+    /**
+     * Import credentials (and optional report connections) from a CSV/XLSX file to the database.
      */
     public function import(Request $request)
     {
@@ -768,6 +929,10 @@ class CredentialController extends BaseController
             'institution'  => ['Institution', 'Institution Name', 'fields.institution'],
             'platform_id'  => ['Platform ID', 'Global ID', 'Prov ID', 'fields.platform_id'],
             'platform'     => ['Platform', 'Platform Name', 'fields.platform'],
+            'PR'           => ['PR'],
+            'DR'           => ['DR'],
+            'TR'           => ['TR'],
+            'IR'           => ['IR'],
             'customer_id'  => ['Customer ID', 'fields.customer_id'],
             'requestor_id' => ['Requestor ID', 'fields.requestor_id'],
             'api_key'      => ['API Key', 'fields.api_key'],
@@ -783,7 +948,8 @@ class CredentialController extends BaseController
         $institutions = Institution::when(!$consoAdmin, fn($qry) => $qry->whereIn('id', $adminInsts))
             ->orderBy('name', 'ASC')
             ->get();
-        $all_platforms = GlobalProvider::with('connections')->get(['id', 'name', 'is_active']);
+        $all_platforms = GlobalProvider::with('connections.reports', 'registries')->get(['id', 'name', 'is_active']);
+        $masterReports = Report::where('parent_id', 0)->pluck('id', 'name')->all();
 
         $updated = 0;
         $skipped = 0;
@@ -801,9 +967,32 @@ class CredentialController extends BaseController
                 continue;
             }
 
+            $exists = Credential::where('inst_id', $institution->id)
+                ->where('prov_id', $platform->id)
+                ->first();
+
+            $hasAnyCredInput =
+                trim((string) ($row['customer_id'] ?? '')) !== '' ||
+                trim((string) ($row['requestor_id'] ?? '')) !== '' ||
+                trim((string) ($row['api_key'] ?? '')) !== '' ||
+                trim((string) ($row['extra_args'] ?? '')) !== '';
+
+            $hasReportColumns =
+                array_key_exists('PR', $row) ||
+                array_key_exists('DR', $row) ||
+                array_key_exists('TR', $row) ||
+                array_key_exists('IR', $row);
+
+            // Skip untouched rows from an All-Platforms setup sheet (no existing credential and no entered credentials)
+            if (!$exists && !$hasAnyCredInput) {
+                $skipped++;
+                continue;
+            }
+
             $connectedInstIds = $platform->connectedInstitutions();
-            if (!in_array($institution->id, $connectedInstIds) && !in_array(1, $connectedInstIds)) {
-                Connection::create([
+            $connection = $platform->connections->firstWhere('inst_id', $institution->id);
+            if (!$connection && !in_array(1, $connectedInstIds, true)) {
+                $connection = Connection::create([
                     'global_id' => $platform->id,
                     'is_active' => 1,
                     'inst_id'   => $institution->id,
@@ -811,9 +1000,32 @@ class CredentialController extends BaseController
                 $platform->unsetRelation('connections');
             }
 
-            $exists = Credential::where('inst_id', $institution->id)
-                ->where('prov_id', $platform->id)
-                ->first();
+            // Sync PR/DR/TR/IR report attachments if those columns were included in the sheet
+            if ($connection && $hasReportColumns) {
+                $availableMasterIds = $platform->master_reports();
+                $attachIds = [];
+                $detachIds = [];
+
+                foreach (['PR', 'DR', 'TR', 'IR'] as $rName) {
+                    $rptId = $masterReports[$rName] ?? null;
+                    if (!$rptId || !array_key_exists($rName, $row)) {
+                        continue;
+                    }
+                    $flag = $this->parseBoolFlag($row[$rName]);
+                    if ($flag === true && in_array($rptId, $availableMasterIds, true)) {
+                        $attachIds[] = $rptId;
+                    } elseif ($flag === false) {
+                        $detachIds[] = $rptId;
+                    }
+                }
+
+                if (!empty($attachIds)) {
+                    $connection->reports()->syncWithoutDetaching($attachIds);
+                }
+                if (!empty($detachIds)) {
+                    $connection->reports()->detach($detachIds);
+                }
+            }
 
             $custId = array_key_exists('customer_id', $row) ? $row['customer_id'] : ($exists?->customer_id ?? '');
             $reqId  = array_key_exists('requestor_id', $row) ? $row['requestor_id'] : ($exists?->requestor_id ?? '');

@@ -121,6 +121,84 @@ export async function downloadImportTemplate(datasetKey, title = '') {
 }
 
 /**
+ * Builds and downloads a pre-populated Credentials + Connections one-step setup workbook (.xlsx).
+ * Blank PR/DR/TR/IR cells (unsupported reports) and blank Customer ID/Requestor ID/API Key cells
+ * (not required by that platform) are shaded light gray (#E2E8F0).
+ */
+export async function exportCredentialsSetupWorkbook({
+  rows,
+  scopeLabel = 'Setup',
+  consoKey = 'CCPlus',
+  requiredLabel = 'Required',
+}) {
+  const schema = getImportSchema('credentials');
+  if (!schema) return;
+
+  const workbook = new ExcelJS.Workbook();
+  buildHowToImportSheet(workbook, 'credentials', schema.sheetName);
+
+  const dataSheet = workbook.addWorksheet(schema.sheetName);
+  dataSheet.views = [{ showGridLines: true, state: 'frozen', ySplit: 1 }];
+
+  const setupColumns = schema.columns.filter((col) => col.field !== 'extra_args');
+  dataSheet.columns = setupColumns.map((col) => ({
+    header: col.header,
+    key: col.field,
+    width: Math.max(col.header.length + 5, 14),
+  }));
+
+  const headerRow = dataSheet.getRow(1);
+  headerRow.font = { bold: true };
+  headerRow.height = 22;
+
+  const reportFields = new Set(['PR', 'DR', 'TR', 'IR']);
+  const credFields = new Set(['customer_id', 'requestor_id', 'api_key']);
+  const grayFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+
+  (rows || []).forEach((rawRow) => {
+    const rowObj = {};
+    setupColumns.forEach((col) => {
+      const val = rawRow[col.field] ?? '';
+      rowObj[col.field] = val === '-required-' ? requiredLabel : val;
+    });
+
+    const addedRow = dataSheet.addRow(rowObj);
+
+    setupColumns.forEach((col, idx) => {
+      const cell = addedRow.getCell(idx + 1);
+      if (reportFields.has(col.field)) {
+        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        if (cell.value === '') {
+          cell.fill = grayFill;
+        } else if (cell.value === 'Y') {
+          cell.font = { bold: true, color: { argb: 'FF166534' } };
+        }
+      } else if (credFields.has(col.field)) {
+        if (cell.value === '') {
+          cell.fill = grayFill;
+        } else if (cell.value === requiredLabel) {
+          cell.alignment = { horizontal: 'center', vertical: 'middle' };
+          cell.font = { bold: true, color: { argb: 'FF1E3A8A' } };
+        }
+      }
+    });
+  });
+
+  dataSheet.columns.forEach((column) => {
+    let maxLen = column.header ? String(column.header).length : 0;
+    column.eachCell({ includeEmpty: true }, (cell) => {
+      if (cell?.value !== undefined && cell?.value !== null) {
+        maxLen = Math.max(maxLen, String(cell.value).length);
+      }
+    });
+    column.width = maxLen < 10 ? 12 : Math.min(maxLen + 3, 55);
+  });
+
+  const safeScope = String(scopeLabel || 'Setup').replace(/[^a-zA-Z0-9_-]+/g, '_');
+  await triggerWorkbookDownload(workbook, `CCplus_${consoKey}_${safeScope}_CredentialsSetup.xlsx`);
+}
+
+/**
  * Modernized Export Utility for CCplus datasets using ExcelJS.
  */
 export async function exportDatasetToExcel({
@@ -172,7 +250,6 @@ export async function exportDatasetToExcel({
       header,
       key: header,
     }));
-
     const headerRow = itemsSheet.getRow(1);
     headerRow.font = { bold: true };
 
@@ -181,12 +258,38 @@ export async function exportDatasetToExcel({
       headers.every((key) => safeDataRows[0][key] === '' || safeDataRows[0][key] == null);
 
     if (!isTemplateOnly) {
+      const schema = getImportSchema(datasetKey);
+      const refHeaders = datasetKey === 'connections' && schema
+        ? new Set(
+            schema.columns
+              .filter((c) => ['req_customer_id', 'req_requestor_id', 'req_api_key'].includes(c.field))
+              .map((c) => c.header)
+          )
+        : new Set();
+
       safeDataRows.forEach((row) => {
         const rowData = {};
         headers.forEach((key) => {
           rowData[key] = row[key] === null || row[key] === undefined ? '' : row[key];
         });
-        itemsSheet.addRow(rowData);
+        const addedRow = itemsSheet.addRow(rowData);
+
+        if (refHeaders.size > 0) {
+          headers.forEach((key, idx) => {
+            if (!refHeaders.has(key)) return;
+            const cell = addedRow.getCell(idx + 1);
+            cell.alignment = { horizontal: 'center', vertical: 'middle' };
+            if (cell.value === '') {
+              cell.fill = {
+                type: 'pattern',
+                pattern: 'solid',
+                fgColor: { argb: 'FFE2E8F0' },
+              };
+            } else {
+              cell.font = { bold: true, color: { argb: 'FF1E3A8A' } };
+            }
+          });
+        }
       });
     }
 

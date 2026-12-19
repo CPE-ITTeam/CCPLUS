@@ -52,6 +52,7 @@ Route::middleware('ccplusAuth')->group(function () {
 
     Route::dataset('credentials', CredentialController::class, ['bulk' => true, 'import' => true]);
     Route::controller(CredentialController::class)->prefix('credentials')->name('credentials.')->group(function () {
+        Route::get('/setup-template', 'setupTemplate')->name('setupTemplate');
         Route::post('/test', 'test')->name('test');
         Route::post('/unset', 'unset')->name('unset');
     });

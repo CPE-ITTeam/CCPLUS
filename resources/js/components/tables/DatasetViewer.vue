@@ -18,6 +18,8 @@ import { useCCPlusStore } from '@/stores/useCCPlusStore.js';
 import { useDatasetActions } from '@/composables/dataset/useDatasetActions.js';
 import { useDatasetBulk } from '@/composables/dataset/useDatasetBulk.js';
 import { useDatasetExporter } from '@/composables/dataset/useDatasetExporter.js';
+import ExportCredentialsDialog from '@/components/dialogs/ExportCredentialsDialog.vue';
+import { exportCredentialsSetupWorkbook } from '@/utils/excelJsExporter.js';
 import { useDatasetFilters } from '@/composables/dataset/useDatasetFilters.js';
 import { useDatasetForm } from '@/composables/dataset/useDatasetForm.js';
 import { useDatasetLoader } from '@/composables/dataset/useDatasetLoader.js';
@@ -357,7 +359,71 @@ const exportable = computed(() => {
 // ============================================================================
 // PART 5: CORE COMPONENT DATA LIFECYCLES & EVENT BRIDGES
 // ============================================================================
+const credExportDialog = ref(false);
+const credExportLoading = ref(false);
+
+async function runCredentialsExport({ mode, scopeType, instId, groupId }) {
+  const config = datasetConfig.credentials;
+  if (mode === 'filtered') {
+    credExportDialog.value = false;
+    await triggerExcelExport(config.title);
+    return;
+  }
+
+  credExportLoading.value = true;
+  try {
+    const params = { scope_type: scopeType };
+    if (scopeType === 'filtered') {
+      const instIds = [...(Array.isArray(filterOptions.institutions?.value) ? filterOptions.institutions.value : [])];
+      if (filterOptions.is_conso?.value === 'Active' && !instIds.includes(1)) {
+        instIds.unshift(1);
+      }
+      params.inst_ids = instIds;
+      params.group_ids = Array.isArray(filterOptions.groups?.value) ? filterOptions.groups.value : [];
+    } else if (scopeType === 'institution') {
+      params.scope_id = instId || 0;
+    } else if (scopeType === 'group') {
+      params.scope_id = groupId || 0;
+    }
+
+    const { data } = await api.get('/api/credentials/setup-template', { params });
+    if (!data?.result) {
+      ccPlusStore.notifyError(data?.msg || 'Unable to generate setup sheet.');
+      return;
+    }
+
+    let scopeLabel = 'Setup';
+    if (scopeType === 'filtered') {
+      scopeLabel = 'SelectedScope';
+    } else if (scopeType === 'consortium') {
+      scopeLabel = 'Consortium';
+    } else if (scopeType === 'group' && groupId) {
+      scopeLabel = (allOptions.groups || []).find((g) => Number(g.id) === Number(groupId))?.name || 'Group';
+    } else if (scopeType === 'institution' && instId) {
+      scopeLabel = (allOptions.institutions || []).find((i) => Number(i.id) === Number(instId))?.name || 'Institution';
+    } else if (authStore.user?.institution?.name) {
+      scopeLabel = authStore.user.institution.name;
+    }
+
+    await exportCredentialsSetupWorkbook({
+      rows: data.rows || [],
+      scopeLabel,
+      consoKey: consoKey.value || 'CCPlus',
+      requiredLabel: t('fields.required', 'Required'),
+    });
+    credExportDialog.value = false;
+  } catch (err) {
+    ccPlusStore.notifyError(err.response?.data?.msg || err.message || 'Unable to generate setup sheet.');
+  } finally {
+    credExportLoading.value = false;
+  }
+}
+
 async function handleExport() {
+  if (props.datasetKey === 'credentials') {
+    credExportDialog.value = true;
+    return;
+  }
   const config = datasetConfig[props.datasetKey];
   if (props.datasetKey === 'platforms') {
     try {
@@ -584,7 +650,6 @@ watch(locale, () => {
         </BaseDialogLayout>
       </v-dialog>
 
-
       <!-- 6. Dialog Three: Bulk Action Type Selection -->
       <v-dialog v-model="typeDialog" max-width="500">
         <BaseDialogLayout content-class="pb-2" @close="typeDialog = false">
@@ -604,6 +669,22 @@ watch(locale, () => {
           </template>
         </BaseDialogLayout>
       </v-dialog>
+
+            <!-- 7. Dialog Four: Credentials Export / Onboarding Setup Sheet -->
+      <ExportCredentialsDialog
+        v-model="credExportDialog"
+        :is-conso-admin="is_conso_admin"
+        :home-inst-id="Number(authStore.user?.inst_id || 0)"
+        :institutions="allOptions.institutions || []"
+        :groups="allOptions.groups || []"
+        :selected-inst-ids="Array.isArray(filterOptions.institutions?.value) ? filterOptions.institutions.value : []"
+        :selected-group-ids="Array.isArray(filterOptions.groups?.value) ? filterOptions.groups.value : []"
+        :is-conso-filter-active="filterOptions.is_conso?.value === 'Active'"
+        :filtered-row-count="filteredItems.length"
+        :selected-row-count="selectedRows.length"
+        :loading="credExportLoading"
+        @export="runCredentialsExport"
+      />
 
     </v-sheet>
   </div>

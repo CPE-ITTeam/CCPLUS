@@ -7,7 +7,6 @@ import { useAuthStore } from '@/stores/useAuthStore.js';
 import BaseDialogLayout from '@/components/dialogs/BaseDialogLayout.vue';
 import StatusAlerts from '@/components/ui/StatusAlerts.vue';
 import { getImportSchema } from '@/config/importSchemas.js';
-import { downloadImportTemplate } from '@/utils/excelJsExporter.js';
 import { prepareImportPayloadFile } from '@/utils/excelJsImporter.js';
 
 const props = defineProps({
@@ -179,10 +178,6 @@ async function handleFileSelected(fileInput) {
   }
 }
 
-async function handleDownloadTemplate() {
-  await downloadImportTemplate(props.dataset, activeSchema.value?.sheetName || '');
-}
-
 async function runImport() {
   if (!csv_upload.value || !preparedFile.value) {
     failure.value = t('imports.csv_file_required');
@@ -229,8 +224,6 @@ async function runImport() {
   }
 }
 </script>
-
-<!-- components/dialogs/ImportDialog.vue -->
 <template>
   <BaseDialogLayout @close="emit('close')">
     <template #title>
@@ -252,18 +245,8 @@ async function runImport() {
           {{ row }}
         </div>
 
-        <!-- Template Download & Live Column Reference Bar -->
+        <!-- Live Column & Rules Reference Toggle -->
         <div v-if="activeSchema" class="d-flex flex-wrap align-center ga-2 my-3">
-          <v-btn
-            size="small"
-            variant="tonal"
-            color="primary"
-            prepend-icon="mdi-microsoft-excel"
-            @click="handleDownloadTemplate"
-          >
-            {{ $t('imports.download_template', 'Download Blank Template (.xlsx)') }}
-          </v-btn>
-
           <v-btn
             size="small"
             variant="text"
@@ -275,9 +258,9 @@ async function runImport() {
           </v-btn>
         </div>
 
-                <!-- Expandable Live Column & Rules Reference -->
+        <!-- Expandable Live Column & Rules Reference -->
         <v-expand-transition>
-          <v-sheet v-if="showGuide && activeSchema" border rounded class="pa-3 mb-4 bg-surface-variant/20">
+          <v-sheet v-if="showGuide && activeSchema" border rounded class="pa-3 mb-4">
             <ul class="text-caption text-medium-emphasis ps-4 mb-3">
               <li v-for="(note, nIdx) in activeSchema.notes" :key="nIdx" class="mb-1">
                 {{ note }}
@@ -310,6 +293,7 @@ async function runImport() {
         </v-expand-transition>
 
         <v-divider class="my-4" />
+
         <!-- Input Configurations Row -->
         <v-row no-gutters class="ga-3">
           <v-col cols="12">

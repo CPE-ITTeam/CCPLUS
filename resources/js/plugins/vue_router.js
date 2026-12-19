@@ -341,34 +341,13 @@ const routes = [
   authRoute({
     path: "/platforms",
     name: "Platforms",
-    redirect: { name: "PlatformsTable" },
+    component: Platforms,
     show: 1,
     group: "data",
     role: "Admin",
     level: 1,
     titleKey: "routes.platforms",
-    children: [
-      authRoute({
-        path: "platforms",
-        name: "PlatformsTable",
-        show: 1,
-        role: "Admin",
-        level: 2,
-        titleKey: "routes.platforms",
-        component: Platforms,
-      }),
-      authRoute({
-        path: "connections",
-        name: "ConnectionsTable",
-        show: 1,
-        role: "Admin",
-        level: 2,
-        titleKey: "routes.connections",
-        component: Connections,
-      }),
-    ],
   }),
-
   authRoute({
     path: "/credentials",
     name: "Credentials",
@@ -380,6 +359,15 @@ const routes = [
     level: 1,
     titleKey: "routes.credentials",
     children: [
+      authRoute({
+        path: "connections",
+        name: "ConnectionsTable",
+        show: 1,
+        role: "Admin",
+        level: 2,
+        titleKey: "routes.connections",
+        component: Connections,
+      }),
       authRoute({
         path: "credentials",
         name: "CredentialsTable",
@@ -561,11 +549,8 @@ const routes = [
   }),
 
   /* ----------------------------------------------------
-      Backward-Compatible Legacy Redirects & Fallback
+      Fallback
   ------------------------------------------------------- */
-  { path: "/profile", redirect: { name: "Profile" } },
-  { path: "/ccplusApi", redirect: { name: "API" } },
-  { path: "/consortia/connections", redirect: { name: "ConnectionsTable" } },
   {
     path: "/:pathMatch(.*)*",
     name: "NotFound",

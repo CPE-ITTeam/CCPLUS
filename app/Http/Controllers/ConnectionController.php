@@ -14,9 +14,7 @@ use Illuminate\Support\Arr;
 
 class ConnectionController extends BaseController
 {
-    /**
-     * Return provider connection data as JSON response.
-     */
+
     /**
      * Return provider connection data as JSON response.
      */
@@ -90,7 +88,6 @@ class ConnectionController extends BaseController
 
         return response()->json(['records' => $connections, 'options' => $options, 'result' => true], 200);
     }
-
 
     /**
      * Store newly added report connections (delegates to access).
@@ -350,7 +347,7 @@ class ConnectionController extends BaseController
                 $conso = false;
                 if (count($insts) > 0) {
                     if (in_array(1, $insts) && $consoAdmin) {
-                        $insts =;
+                        $insts = [1];
                     }
                     $keep_insts = array_unique(array_merge($keep_insts, $insts));
                     foreach ($insts as $inst_id) {
@@ -533,16 +530,13 @@ class ConnectionController extends BaseController
 
         $defaultReg = $global->default_registry();
         $rawConnectors = $defaultReg ? $defaultReg->connectors : [];
-        $connectorIds = is_string($rawConnectors)
+        $connectorIds = array_map('intval', is_string($rawConnectors)
             ? (json_decode($rawConnectors, true) ?? [])
-            : (is_array($rawConnectors) ? $rawConnectors : []);
-        $reqCreds = [];
-        foreach ($connectorIds as $cid) {
-            if (isset($connectorMap[$cid])) {
-                $reqCreds[] = $connectorMap[$cid];
-            }
-        }
-        $rec['required_credentials'] = implode(', ', $reqCreds);
+            : (is_array($rawConnectors) ? $rawConnectors : []));
+
+        $rec['req_customer_id']  = in_array(1, $connectorIds, true) ? '-required-' : '';
+        $rec['req_requestor_id'] = in_array(2, $connectorIds, true) ? '-required-' : '';
+        $rec['req_api_key']      = in_array(3, $connectorIds, true) ? '-required-' : '';
 
         $scopes = [];
         if ($hasConso) $scopes[] = 'Conso';
