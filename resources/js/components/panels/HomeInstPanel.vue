@@ -15,6 +15,7 @@ import {
   getFiscalYearOptions,
   getTimezoneOptions,
 } from '@/config/localization.js';
+import { ROUTE_ICONS } from '@/config/routeIcons.js';
 
 const props = defineProps({
   dataset: { type: Object, required: true },
@@ -54,7 +55,9 @@ const fteValue = computed({
   set: (val) => updateField('fte', val),
 });
 
-const isConsortiumPanel = computed(() => props.dataset?.dataset === 'consortia');
+const isConsortiumPanel = computed(
+  () => props.dataset?.dataset === 'consortia' || props.dataset?.urlRoot === '/api/consortia'
+);
 
 const fieldMap = computed(() => {
   const map = {};
@@ -134,7 +137,7 @@ const resolveSelectDisplay = (field) => {
       <!-- Column 1: Conso Name, Key + Status on one line -->
       <v-col cols="12" md="6" lg="4" class="pt-0">
         <SectionHeading>
-          <v-icon start size="22" class="me-2" aria-hidden="true">mdi-lan</v-icon>
+          <v-icon start size="22" class="me-2" aria-hidden="true">{{ ROUTE_ICONS.Consortia }}</v-icon>
           {{ $t('account.conso_identity') }}
         </SectionHeading>
 
@@ -183,70 +186,45 @@ const resolveSelectDisplay = (field) => {
           {{ $t('account.preferences') }}
         </SectionHeading>
 
-        <v-select :model-value="modelValue.fiscalYr" :label="fieldMap.fiscalYr?.label"
-          :items="resolvedFyOptions" item-value="id" item-title="name"
-          :readonly="!fieldMap.fiscalYr?.state.editable" :rules="getFieldRules(fieldMap.fiscalYr)" class="mb-4"
+        <v-select :model-value="modelValue.fiscalYr" :label="fieldMap.fiscalYr?.label" :items="resolvedFyOptions"
+          item-value="id" item-title="name" :readonly="!fieldMap.fiscalYr?.state.editable"
+          :rules="getFieldRules(fieldMap.fiscalYr)" class="mb-4"
           @update:model-value="updateField('fiscalYr', $event)" />
 
-        <v-select :model-value="modelValue.language" :label="fieldMap.language?.label"
-          :items="resolvedLanguageOptions" item-value="id" item-title="name"
-          :readonly="!fieldMap.language?.state.editable" :rules="getFieldRules(fieldMap.language)" class="mb-4"
+        <v-select :model-value="modelValue.language" :label="fieldMap.language?.label" :items="resolvedLanguageOptions"
+          item-value="id" item-title="name" :readonly="!fieldMap.language?.state.editable"
+          :rules="getFieldRules(fieldMap.language)" class="mb-4"
           @update:model-value="updateField('language', $event)" />
 
-        <v-select
-          :model-value="modelValue.theme || 'light'"
-          :label="$t('account.color_theme')"
-          :items="themeOptions"
-          item-value="id"
-          item-title="name"
-          :readonly="!canEditOrg"
-          class="mb-4"
-          @update:model-value="updateField('theme', $event)"
-        >
+        <v-select :model-value="modelValue.theme || 'light'" :label="$t('account.color_theme')" :items="themeOptions"
+          item-value="id" item-title="name" :readonly="!canEditOrg" class="mb-4"
+          @update:model-value="updateField('theme', $event)">
           <template #selection="{ item }">
-            <ThemeCell
-              :value="item?.value || modelValue.theme || 'light'"
-              :label="item?.title"
-            />
+            <ThemeCell :value="item?.value || modelValue.theme || 'light'" :label="item?.title" />
           </template>
 
           <template #item="{ item, props: itemProps }">
             <v-list-item v-bind="itemProps" :title="undefined">
-              <ThemeCell
-                :value="itemProps?.value ?? item?.value"
-                :label="item?.title || itemProps?.title"
-                class="my-1"
-              />
+              <ThemeCell :value="itemProps?.value ?? item?.value" :label="item?.title || itemProps?.title"
+                class="my-1" />
             </v-list-item>
           </template>
         </v-select>
 
-        <v-autocomplete
-          :model-value="modelValue.time_zone"
-          :label="$t('server.time_zone')"
-          :items="resolvedTimezoneOptions"
-          item-value="id"
-          item-title="name"
-          :readonly="!canEditOrg"
-          class="mb-4"
-          @update:model-value="updateField('time_zone', $event)"
-        />
+        <v-autocomplete :model-value="modelValue.time_zone" :label="$t('server.time_zone')"
+          :items="resolvedTimezoneOptions" item-value="id" item-title="name" :readonly="!canEditOrg" class="mb-4"
+          @update:model-value="updateField('time_zone', $event)" />
 
-        <NumberStepper
-          :model-value="modelValue.session_timeout ?? defaultSessionTimeout"
+        <NumberStepper :model-value="modelValue.session_timeout ?? defaultSessionTimeout"
           :label="$t('server.session_timeout', 'Session Timeout')"
           :display-text="formatDurationMinutes(modelValue.session_timeout ?? defaultSessionTimeout)"
           :clearable="canEditOrg && modelValue.session_timeout !== null && modelValue.session_timeout !== undefined"
-          :readonly="!canEditOrg"
-          :disabled="!canEditOrg"
-          :min="15"
-          :max="defaultSessionTimeout"
-          :step="15"
+          :readonly="!canEditOrg" :disabled="!canEditOrg" :min="15" :max="defaultSessionTimeout" :step="15"
           @update:model-value="updateField('session_timeout', $event)"
-          @click:clear="updateField('session_timeout', null)"
-        />
+          @click:clear="updateField('session_timeout', null)" />
         <div class="text-caption text-medium-emphasis mt-1">
-          {{ modelValue.session_timeout ? $t('account.override_active') : `${$t('account.using_inherited_default')} (${defaultSessionTimeout}m)` }}
+          {{ modelValue.session_timeout ? $t('account.override_active') : `${$t('account.using_inherited_default')}
+          (${defaultSessionTimeout}m)` }}
         </div>
       </v-col>
     </v-row>
@@ -255,7 +233,7 @@ const resolveSelectDisplay = (field) => {
     <v-row v-else class="mt-0">
       <v-col cols="12" md="6" lg="4" class="pt-0">
         <SectionHeading>
-          <v-icon start size="22" class="me-2" aria-hidden="true">mdi-domain</v-icon>
+          <v-icon start size="22" class="me-2" aria-hidden="true">{{ ROUTE_ICONS.HomeInstitution }}</v-icon>
           {{ $t('account.profile_details') }}
         </SectionHeading>
 
@@ -269,8 +247,7 @@ const resolveSelectDisplay = (field) => {
 
         <v-text-field v-if="fieldMap.local_id?.state.visible" :model-value="modelValue.local_id"
           :label="fieldMap.local_id.label" :readonly="!fieldMap.local_id.state.editable"
-          :rules="getFieldRules(fieldMap.local_id)" class="mb-4"
-          @update:model-value="updateField('local_id', $event)">
+          :rules="getFieldRules(fieldMap.local_id)" class="mb-4" @update:model-value="updateField('local_id', $event)">
           <template v-if="!fieldMap.local_id.state.editable" #append-inner>
             <LockTip :text="$t('account.readonly_field_hint')" />
           </template>
@@ -278,8 +255,8 @@ const resolveSelectDisplay = (field) => {
 
         <v-row align="center" density="compact">
           <v-col v-if="fieldMap.fte?.state.visible" :cols="fieldMap.status?.state.visible ? 7 : 12">
-            <NumberStepper v-if="canEditOrg" v-model="fteValue"
-              :label="fieldMap.fte.label" :min="0" :max="1000000" :rules="getFieldRules(fieldMap.fte)" />
+            <NumberStepper v-if="canEditOrg" v-model="fteValue" :label="fieldMap.fte.label" :min="0" :max="1000000"
+              :rules="getFieldRules(fieldMap.fte)" />
             <v-text-field v-else :model-value="modelValue.fte" :label="fieldMap.fte.label" readonly>
               <template #append-inner>
                 <LockTip :text="$t('account.readonly_field_hint')" />
@@ -307,8 +284,8 @@ const resolveSelectDisplay = (field) => {
         <template v-if="fieldMap.type?.state.visible || fieldMap.type_id?.state.visible">
           <template v-for="typeField in [fieldMap.type || fieldMap.type_id]" :key="typeField.name">
             <v-text-field v-if="!typeField.state.editable"
-              :model-value="modelValue.type || resolveSelectDisplay(typeField)"
-              :label="typeField.label" readonly class="mb-4">
+              :model-value="modelValue.type || resolveSelectDisplay(typeField)" :label="typeField.label" readonly
+              class="mb-4">
               <template #append-inner>
                 <LockTip :text="$t('account.readonly_field_hint')" />
               </template>
