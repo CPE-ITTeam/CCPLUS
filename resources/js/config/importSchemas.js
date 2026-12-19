@@ -69,13 +69,16 @@ const DATASET_IMPORT_METADATA = {
   connections: {
     sheetName: 'Connections',
     notes: [
-      'Connection imports act as a FULL REPLACEMENT for each Platform ID included in the file, adding, updating, or removing report mappings.',
+      'In "Additions & Updates" mode (default), listed Institution and Group IDs are merged with your existing connections. In "Full Replacement" mode, each Platform ID row replaces all report mappings for that platform (omitted platforms are left unchanged).',
       'Including Institution ID 1 in any Insts column establishes a consortium-wide connection for that report (ignoring other IDs for that report).',
-      'Human-readable columns (such as Platform Name) are included for readability only and ignored on import.',
+      'Human-readable columns (Platform Name, Available Reports, Required Credentials) are included for reference only and ignored on import.',
     ],
     fieldHints: {
-      platform_id: { type: 'Integer > 0', required: 'Yes', defaultVal: '—', notes: 'Unique CC+ Global Platform ID' },
-      platform: { type: 'String', required: 'No', defaultVal: 'Ignored', notes: 'Readability only; not imported' },
+      id: { type: 'Integer > 0', required: 'Yes*', defaultVal: '—', notes: 'Unique CC+ Global Platform ID (required unless matching by Platform Name)' },
+      platform_id: { type: 'Integer > 0', required: 'Yes*', defaultVal: '—', notes: 'Unique CC+ Global Platform ID' },
+      platform: { type: 'String', required: 'No', defaultVal: 'Ignored', notes: 'Readability only; used as fallback if ID is blank' },
+      available_reports: { type: 'String', required: 'No', defaultVal: 'Ignored', notes: 'Readability only; reports supported by this platform' },
+      required_credentials: { type: 'String', required: 'No', defaultVal: 'Ignored', notes: 'Readability only; SUSHI credential fields required by this platform' },
       pr_insts: { type: 'CSV IDs', required: 'No', defaultVal: 'None', notes: 'Institution IDs connected for PR (1 = Conso-wide)' },
       pr_groups: { type: 'CSV IDs', required: 'No', defaultVal: 'None', notes: 'Institution Group IDs connected for PR' },
       dr_insts: { type: 'CSV IDs', required: 'No', defaultVal: 'None', notes: 'Institution IDs connected for DR (1 = Conso-wide)' },
@@ -89,7 +92,7 @@ const DATASET_IMPORT_METADATA = {
   credentials: {
     sheetName: 'Credentials',
     notes: [
-      'Rows require a matching Institution (CC+ System ID or Local ID) AND a valid Platform ID.',
+      'If a platform is not yet connected to the institution, importing credentials will automatically create that connection (report types can then be configured on the Connections page).',
       'If required SUSHI credential fields are blank, Status automatically sets to "Incomplete" (or "Suspended" if the Institution/Platform is inactive).',
       'Human-readable columns (Institution Name, Platform Name) are ignored on import.',
     ],
@@ -105,7 +108,7 @@ const DATASET_IMPORT_METADATA = {
       extra_args: { type: 'String', required: 'No', defaultVal: 'NULL', notes: 'Optional provider-specific query parameters' },
     },
   },
-  platforms: {
+    platforms: {
     sheetName: 'Platforms',
     notes: [
       'Only additions and updates are supported; existing platforms are never deleted via import.',
@@ -131,7 +134,9 @@ const DATASET_IMPORT_METADATA = {
       extra_args: { type: 'String', required: 'No', defaultVal: 'NULL', notes: 'Optional extra SUSHI parameters' },
     },
   },
-};/**
+};
+
+/**
  * Builds the live import schema dynamically from datasetConfig[datasetKey].exportFields
  * so column order, headers, and newly added/removed fields never drift out of sync.
  */

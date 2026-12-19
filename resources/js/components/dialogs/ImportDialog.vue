@@ -36,6 +36,7 @@ const datasets = computed(() => ({
   institutions: {
     title: t('imports.institutions_title'),
     intro: t('imports.institutions_intro'),
+    lockedHint: t('imports.institutions_locked_hint'),
     rows: [
       t('imports.backup_instruction', { dataset: t('routes.institutions') }),
       t('imports.destructive_warning'),
@@ -71,6 +72,7 @@ const datasets = computed(() => ({
   users: {
     title: t('imports.users_title'),
     intro: t('imports.users_intro'),
+    lockedHint: t('imports.users_locked_hint'),
     rows: [
       t('imports.backup_instruction', { dataset: t('routes.users') }),
       t('imports.destructive_warning'),
@@ -88,12 +90,14 @@ const datasets = computed(() => ({
       t('imports.destructive_warning'),
     ],
     import_types: [
+      { title: t('imports.full_replacement'), value: 'Full Replacement' },
       { title: t('imports.additions_and_updates'), value: 'Additions & Updates' },
     ],
   },
   credentials: {
     title: t('imports.credentials_title'),
     intro: t('imports.credentials_intro'),
+    lockedHint: t('imports.credentials_locked_hint'),
     rows: [
       t('imports.backup_instruction', { dataset: t('routes.credentials') }),
       t('imports.destructive_warning'),
@@ -105,6 +109,7 @@ const datasets = computed(() => ({
   platforms: {
     title: t('imports.platforms_title'),
     intro: t('imports.platforms_intro'),
+    lockedHint: t('imports.platforms_locked_hint'),
     rows: [
       t('imports.backup_instruction', { dataset: t('routes.platforms') }),
       t('imports.destructive_warning'),
@@ -114,6 +119,17 @@ const datasets = computed(() => ({
     ],
   },
 }));
+
+const strategyHint = computed(() => {
+  const cfg = datasets.value[props.dataset];
+  if (!cfg) return '';
+  if ((cfg.import_types || []).length === 1) {
+    return cfg.lockedHint || t('imports.locked_safe_update_hint');
+  }
+  return import_type.value === 'Full Replacement'
+    ? t('imports.full_replacement_hint')
+    : t('imports.additions_and_updates_hint');
+});
 
 watch(
   () => props.dataset,
@@ -259,7 +275,7 @@ async function runImport() {
           </v-btn>
         </div>
 
-        <!-- Expandable Live Column & Rules Reference -->
+                <!-- Expandable Live Column & Rules Reference -->
         <v-expand-transition>
           <v-sheet v-if="showGuide && activeSchema" border rounded class="pa-3 mb-4 bg-surface-variant/20">
             <ul class="text-caption text-medium-emphasis ps-4 mb-3">
@@ -325,7 +341,7 @@ async function runImport() {
               item-value="value"
               :label="$t('imports.import_strategy_label')"
               :readonly="datasets[props.dataset]?.import_types?.length === 1"
-              :hint="datasets[props.dataset]?.import_types?.length === 1 ? $t('imports.locked_safe_update_hint') : ''"
+              :hint="strategyHint"
               persistent-hint
               :rules="[requiredRule]"
             />

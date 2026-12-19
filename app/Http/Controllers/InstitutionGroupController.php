@@ -319,14 +319,11 @@ class InstitutionGroupController extends BaseController
             $group_ids_to_keep[] = $current_group->id;
 
             if (array_key_exists('member_ids', $row) && $row['member_ids'] !== '') {
-                $_ids = preg_split('/\s*,\s*/', $row['member_ids']);
-                $validMemberIds = [];
-                foreach ($_ids as $inst_id) {
-                    $iid = intval($inst_id);
-                    if ($iid > 1 && $institutions->where('id', $iid)->first()) {
-                        $validMemberIds[] = $iid;
-                    }
-                }
+                $memberIds = $this->parseCsvIds($row['member_ids'], 2);
+                $validMemberIds = array_values(array_filter(
+                    $memberIds,
+                    fn($iid) => (bool) $institutions->where('id', $iid)->first()
+                ));
                 $current_group->institutions()->sync($validMemberIds);
             }
         }
@@ -347,4 +344,5 @@ class InstitutionGroupController extends BaseController
 
         return $this->respondSuccess($msg);
     }
+
 }

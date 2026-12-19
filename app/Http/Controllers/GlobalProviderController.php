@@ -593,7 +593,6 @@ class GlobalProviderController extends BaseController
         return response()->json(['records' => $providers], 200);
     }
 
-
     /**
      * Import providers from a CSV file to the database.
      */
@@ -689,16 +688,18 @@ class GlobalProviderController extends BaseController
                 }
             }
 
-            $_active = (strcasecmp(trim((string) $row['status']), 'Active') === 0) ? 1 : 0;
-            $rawDay  = trim((string) $row['day_of_month']);
-            $_day    = ($rawDay === '' || !is_numeric($rawDay)) ? 15 : intval($rawDay);
-            if ($_day < 0 || $_day > 28) {
+            $_active      = $this->parseBoolFlag($row['status'], true) ? 1 : 0;
+            $_refreshable = $this->parseBoolFlag($row['refreshable'], true) ? 1 : 0;
+            $rawDay       = trim((string) $row['day_of_month']);
+            $_day         = ($rawDay === '' || !is_numeric($rawDay)) ? 15 : intval($rawDay);
+            if ($_day < 1 || $_day > 28) {
                 $_day = 15;
             }
 
             $_prov = [
                 'name'         => $_name,
                 'is_active'    => $_active,
+                'refreshable'  => mb_strlen($_regid) === 0 ? 0 : $_refreshable,
                 'day_of_month' => $_day,
             ];
 
@@ -707,13 +708,9 @@ class GlobalProviderController extends BaseController
             }
 
             if ($platform) {
-                $_prov['id'] = $platform->id;
                 $platform->update($_prov);
                 $prov_updated++;
             } else {
-                if (mb_strlen($_regid) === 0) {
-                    $_prov['refreshable'] = 0;
-                }
                 $platform = GlobalProvider::create($_prov);
                 $platform->setRelation('registries', collect());
                 $global_providers->push($platform);
@@ -722,14 +719,14 @@ class GlobalProviderController extends BaseController
 
             $reports = [];
             foreach ($rpt_columns as $id => $key) {
-                if (strcasecmp(trim((string) ($row[$key] ?? '')), 'Y') === 0) {
+                if ($this->parseBoolFlag($row[$key] ?? '', false)) {
                     $reports[] = $id;
                 }
             }
 
             $connectors = [];
             foreach ($cnx_columns as $id => $key) {
-                if (strcasecmp(trim((string) ($row[$key] ?? '')), 'Y') === 0) {
+                if ($this->parseBoolFlag($row[$key] ?? '', false)) {
                     $connectors[] = $id;
                 }
             }

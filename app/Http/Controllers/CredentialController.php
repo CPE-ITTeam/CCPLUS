@@ -761,16 +761,17 @@ class CredentialController extends BaseController
     {
         $thisUser = auth()->user();
         abort_unless($thisUser->hasAnyRole(['Admin']), 403);
+
         $parsed = $this->parseMappedCsvUpload($request, [
-            'inst_id'        => ['Institution ID', 'Institution ID (CC+ System ID)', 'CC+ System ID', 'System ID', 'Inst ID', 'fields.ccplus_system_id'],
-            'local_id'       => ['Local ID', 'Local Institution Identifier', 'fields.local_id'],
-            'institution'    => ['Institution', 'Institution Name', 'fields.institution'],
-            'platform_id'    => ['Platform ID', 'Global ID', 'Prov ID', 'fields.platform_id'],
-            'platform'       => ['Platform', 'Platform Name', 'fields.platform'],
-            'customer_id'    => ['Customer ID', 'fields.customer_id'],
-            'requestor_id'   => ['Requestor ID', 'fields.requestor_id'],
-            'api_key'        => ['API Key', 'fields.api_key'],
-            'extra_args'     => ['Extra Args', 'Extra Arguments', 'fields.extra_args'],
+            'inst_id'      => ['Institution ID', 'Institution ID (CC+ System ID)', 'CC+ System ID', 'System ID', 'Inst ID', 'fields.ccplus_system_id'],
+            'local_id'     => ['Local ID', 'Local Institution Identifier', 'fields.local_id'],
+            'institution'  => ['Institution', 'Institution Name', 'fields.institution'],
+            'platform_id'  => ['Platform ID', 'Global ID', 'Prov ID', 'fields.platform_id'],
+            'platform'     => ['Platform', 'Platform Name', 'fields.platform'],
+            'customer_id'  => ['Customer ID', 'fields.customer_id'],
+            'requestor_id' => ['Requestor ID', 'fields.requestor_id'],
+            'api_key'      => ['API Key', 'fields.api_key'],
+            'extra_args'   => ['Extra Args', 'Extra Arguments', 'fields.extra_args'],
         ]);
 
         if (isset($parsed['error'])) {
@@ -789,42 +790,13 @@ class CredentialController extends BaseController
         $incomplete = 0;
 
         foreach ($parsed['rows'] as $row) {
-            $rawInstId   = $row['inst_id'] ?? '';
-            $rawLocalId  = $row['local_id'] ?? '';
-            $rawInstName = $row['institution'] ?? '';
-
-            if ($rawInstId === '' && $rawLocalId === '' && $rawInstName === '') {
+            if (($row['inst_id'] ?? '') === '' && ($row['local_id'] ?? '') === '' && ($row['institution'] ?? '') === '') {
                 continue;
             }
 
-            $institution = null;
-            if ($rawLocalId !== '') {
-                $institution = $institutions->where('local_id', $rawLocalId)->first();
-            }
-            if (!$institution && $rawInstId !== '' && is_numeric($rawInstId)) {
-                $institution = $institutions->where('id', intval($rawInstId))->first();
-            }
-            if (!$institution && $rawInstName !== '') {
-                $institution = $institutions->first(fn($i) => strcasecmp($i->name, $rawInstName) === 0);
-            }
-
-            if (!$institution) {
-                $skipped++;
-                continue;
-            }
-
-            $rawPlatId   = $row['platform_id'] ?? '';
-            $rawPlatName = $row['platform'] ?? '';
-
-            $platform = null;
-            if ($rawPlatId !== '' && is_numeric($rawPlatId)) {
-                $platform = $all_platforms->where('id', intval($rawPlatId))->first();
-            }
-            if (!$platform && $rawPlatName !== '') {
-                $platform = $all_platforms->first(fn($p) => strcasecmp($p->name, $rawPlatName) === 0);
-            }
-
-            if (!$platform) {
+            $institution = $this->resolveInstitutionFromRow($row, $institutions);
+            $platform = $this->resolvePlatformFromRow($row, $all_platforms);
+            if (!$institution || !$platform) {
                 $skipped++;
                 continue;
             }
@@ -836,6 +808,7 @@ class CredentialController extends BaseController
                     'is_active' => 1,
                     'inst_id'   => $institution->id,
                 ]);
+                $platform->unsetRelation('connections');
             }
 
             $exists = Credential::where('inst_id', $institution->id)
@@ -896,17 +869,10 @@ class CredentialController extends BaseController
             $updated++;
         }
 
-        $detail = '';
-        $detail .= ($updated > 0) ? __('credentials.import_updated', ['count' => $updated]) : '';
-        if ($incomplete > 0) {
-            $detail .= __('credentials.import_incomplete', ['count' => $incomplete]);
-        }
-        if ($skipped > 0) {
-            $skippedStr = __('credentials.import_skipped', ['count' => $skipped]);
-            $detail .= ($detail !== '') ? ", {$skippedStr}" : $skippedStr;
-        }
+        $extra = ($incomplete > 0) ? __('credentials.import_incomplete', ['count' => $incomplete]) : '';
+        $msg = $this->formatImportSummary(__('credentials.import_success'), $updated, 0, 0, $skipped, $extra);
 
-        return $this->respondSuccess(__('credentials.import_completed', ['detail' => $detail]));
+        return $this->respondSuccess($msg);
     }
 
     /**

@@ -399,24 +399,29 @@ export default {
     skip_previously_harvested: "Skip Previously Harvested Reports",
     store_failed: "Failed to queue harvest records.",
   },
-
   imports: {
     additions_and_updates: "Additions & Updates",
+    additions_and_updates_hint:
+      "Adds new records or connections and updates matching ones without removing existing data.",
     backup_instruction:
-      "Detailed import instructions are embedded in the 'How To Import' tab within Export files. The recommended approach is to generate a {dataset} export FIRST as a backup, and then build an import CSV from the exported data.",
+      "Detailed import instructions are embedded in the 'How To Import' tab within Export files. The recommended approach is to generate a {dataset} export FIRST as a backup, and then build an import file (.xlsx or .csv) from the exported data.",
     connections_consortium_note:
       "Connections assigned to Institution ID: 1 will be available, by convention, to all members of the consortium.",
     connections_intro:
-      "Connection imports function exclusively as Updates. No existing records will be deleted.",
+      "Connection imports can either add new institution/group report connections to existing ones (Additions & Updates) or replace all report connections for each platform listed in the file (Full Replacement).",
     connections_title: "Import Connections",
     credentials_intro:
-      "Credential imports function exclusively as Updates. No existing records will be deleted.",
+      "If a platform is not yet connected to the institution, importing credentials will automatically create that connection (report types can then be configured on the Connections page). Existing records will not be deleted.",
+    credentials_locked_hint:
+      "Full Replacement is disabled so existing harvest logs and historical data are never orphaned.",
     credentials_title: "Import Credentials",
-    csv_file_label: "CC+ Import File (CSV)",
-    csv_file_required: "A CSV import file is required",
+    csv_file_label: "CC+ Import File (.xlsx or .csv)",
+    csv_file_required: "An import file (.xlsx or .csv) is required",
     destructive_warning:
       "Use this operation carefully! Imports carry the potential to degrade the CC-Plus configuration, harvesting and reporting functionality.",
     full_replacement: "Full Replacement",
+    full_replacement_hint:
+      "Replaces all existing mappings or records for the scope of this import—unlisted items will be removed.",
     groups_intro:
       "Institution Group imports can fully replace existing group definitions or supply additions/updates.",
     groups_title: "Import Institution Groups",
@@ -426,11 +431,16 @@ export default {
     import_type_required: "Please select an import configuration type",
     institutions_intro:
       "Institution imports function exclusively as updates to prevent broken relational data trees.",
+    institutions_locked_hint:
+      "Full Replacement is disabled so existing users, credentials, and harvested usage data linked to your institutions are never orphaned.",
     institutions_title: "Import Institutions",
-    locked_safe_update_hint: "Locked to safe update mode for cascading records",
+    locked_safe_update_hint:
+      "Full Replacement is disabled to protect existing dependent records from being orphaned or deleted.",
     network_failure: "An unexpected network connection failure occurred.",
     platforms_intro:
       "Platform imports operate exclusively as Updates. No existing records will be deleted.",
+    platforms_locked_hint:
+      "Full Replacement is disabled so existing platform connections, credentials, and harvested report data are never wiped.",
     platforms_title: "Import Platforms",
     run_import: "Run Import",
     types_intro:
@@ -438,6 +448,8 @@ export default {
     types_title: "Import Institution Types",
     users_intro:
       "User imports function exclusively as Updates. No existing records will be deleted.",
+    users_locked_hint:
+      "Full Replacement is disabled so existing user accounts, roles, and audit history are never deleted by an import.",
     users_title: "Import Users",
   },
 

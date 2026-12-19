@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Traits;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 trait ImportsCsvData
 {
@@ -152,6 +153,90 @@ trait ImportsCsvData
     {
         $clean = preg_replace('/\s+/', ' ', trim($label));
         return mb_strtolower($clean);
+    }
+
+    /**
+     * Parses a comma-separated list of integer IDs into a unique, deduplicated array.
+     */
+    protected function parseCsvIds(mixed $raw, int $minId = 1): array
+    {
+        $str = trim((string) ($raw ?? ''));
+        if ($str === '') {
+            return [];
+        }
+
+        $ids = array_map('intval', preg_split('/\s*,\s*/', $str));
+        return array_values(array_unique(array_filter($ids, fn ($v) => $v >= $minId)));
+    }
+
+    /**
+     * Parses flexible boolean/status values (Y/N, Yes/No, Active/Inactive, 1/0).
+     */
+    protected function parseBoolFlag(mixed $raw, bool $default = false): bool
+    {
+        $val = mb_strtolower(trim((string) ($raw ?? '')));
+        if ($val === '') {
+            return $default;
+        }
+        if (in_array($val, ['y', 'yes', 'active', '1', 'true', 'enabled'], true)) {
+            return true;
+        }
+        if (in_array($val, ['n', 'no', 'inactive', '0', 'false', 'disabled'], true)) {
+            return false;
+        }
+        return $default;
+    }
+
+    /**
+     * Resolves a GlobalProvider from a mapped import row (ID first, then case-insensitive name).
+     */
+    protected function resolvePlatformFromRow(array $row, Collection $platforms, string $idKey = 'platform_id', string $nameKey = 'platform'): mixed
+    {
+        $rawId = trim((string) ($row[$idKey] ?? ''));
+        $rawName = trim((string) ($row[$nameKey] ?? ''));
+
+        if ($rawId !== '' && is_numeric($rawId)) {
+            $match = $platforms->where('id', intval($rawId))->first();
+            if ($match) {
+                return $match;
+            }
+        }
+
+        if ($rawName !== '') {
+            return $platforms->first(fn ($p) => strcasecmp((string) $p->name, $rawName) === 0);
+        }
+
+        return null;
+    }
+
+    /**
+     * Resolves an Institution from a mapped import row (local_id -> id -> case-insensitive name).
+     */
+    protected function resolveInstitutionFromRow(array $row, Collection $institutions, string $idKey = 'inst_id', string $localIdKey = 'local_id', string $nameKey = 'institution'): mixed
+    {
+        $rawLocalId = trim((string) ($row[$localIdKey] ?? ''));
+        $rawId = trim((string) ($row[$idKey] ?? ''));
+        $rawName = trim((string) ($row[$nameKey] ?? ''));
+
+        if ($rawLocalId !== '') {
+            $match = $institutions->where('local_id', $rawLocalId)->first();
+            if ($match) {
+                return $match;
+            }
+        }
+
+        if ($rawId !== '' && is_numeric($rawId)) {
+            $match = $institutions->where('id', intval($rawId))->first();
+            if ($match) {
+                return $match;
+            }
+        }
+
+        if ($rawName !== '') {
+            return $institutions->first(fn ($i) => strcasecmp((string) $i->name, $rawName) === 0);
+        }
+
+        return null;
     }
 
     /**

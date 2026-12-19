@@ -279,11 +279,13 @@ class ConnectionController extends BaseController
             'tr_groups'   => ['TR Groups', 'fields.tr_groups'],
             'ir_insts'    => ['IR Institutions', 'IR Insts', 'fields.ir_insts'],
             'ir_groups'   => ['IR Groups', 'fields.ir_groups'],
-        ]);
+        ], ['Additions & Updates', 'Full Replacement']);
 
         if (isset($parsed['error'])) {
             return $this->respondError($parsed['error']);
         }
+
+        $isFullReplacement = ($parsed['type'] === 'Full Replacement');
 
         $consoAdmin = $thisUser->isConsoAdmin();
         $adminInsts = $thisUser->adminInsts();
@@ -303,16 +305,7 @@ class ConnectionController extends BaseController
         $cnx_deleted = 0;
 
         foreach ($parsed['rows'] as $row) {
-            $_id = $row['platform_id'] ?? '';
-            $_platName = $row['platform'] ?? '';
-
-            $platform = null;
-            if ($_id !== '' && is_numeric($_id)) {
-                $platform = $all_platforms->where('id', intval($_id))->first();
-            } elseif ($_platName !== '') {
-                $platform = $all_platforms->first(fn($p) => strcasecmp($p->name, $_platName) === 0);
-            }
-
+            $platform = $this->resolvePlatformFromRow($row, $all_platforms);
             if (!$platform) {
                 $cnx_skipped++;
                 continue;
@@ -322,8 +315,10 @@ class ConnectionController extends BaseController
             $connections = Connection::with('reports')
                 ->where('global_id', $platId)
                 ->when(!$consoAdmin, function ($qry) use ($adminInsts, $adminGroups) {
-                    $qry->whereIn('inst_id', $adminInsts)
-                        ->orWhereIn('group_id', $adminGroups);
+                    $qry->where(function ($sub) use ($adminInsts, $adminGroups) {
+                        $sub->whereIn('inst_id', $adminInsts)
+                            ->orWhereIn('group_id', $adminGroups);
+                    });
                 })
                 ->get();
 
@@ -350,21 +345,24 @@ class ConnectionController extends BaseController
                     continue;
                 }
 
-                $rawInsts = $row[$keys['insts']] ?? '';
-                $insts = $rawInsts !== '' ? array_map('intval', preg_split('/\s*,\s*/', $rawInsts)) : [];
-                $insts = array_filter($insts, fn($v) => $v > 0);
+                $insts = $this->parseCsvIds($row[$keys['insts']] ?? '');
 
                 $conso = false;
                 if (count($insts) > 0) {
                     if (in_array(1, $insts) && $consoAdmin) {
-                        $insts = array(1);
+                        $insts =;
                     }
                     $keep_insts = array_unique(array_merge($keep_insts, $insts));
                     foreach ($insts as $inst_id) {
                         if ($consoAdmin || in_array($inst_id, $adminInsts)) {
-                            $cnx = $connections->where('inst_id', $inst_id)->first();
+                            $cnx = $connections->where('inst_id', $inst_id)->whereNull('group_id')->first();
                             if (!$cnx) {
-                                $cnx = Connection::create(['global_id' => $platId, 'is_active' => 1, 'inst_id' => $inst_id]);
+                                $cnx = Connection::create([
+                                    'global_id' => $platId,
+                                    'is_active' => 1,
+                                    'inst_id'   => $inst_id,
+                                    'group_id'  => null,
+                                ]);
                                 $cnx->reports()->attach($master_id);
                                 $connections->push($cnx);
                                 $_created = true;
@@ -384,9 +382,7 @@ class ConnectionController extends BaseController
                     }
                 }
 
-                $rawGroups = $row[$keys['groups']] ?? '';
-                $groups = (!$conso && $rawGroups !== '') ? array_map('intval', preg_split('/\s*,\s*/', $rawGroups)) : [];
-                $groups = array_filter($groups, fn($v) => $v > 0);
+                $groups = !$conso ? $this->parseCsvIds($row[$keys['groups']] ?? '') : [];
 
                 if (count($groups) > 0) {
                     $keep_groups = array_unique(array_merge($keep_groups, $groups));
@@ -394,7 +390,12 @@ class ConnectionController extends BaseController
                         if ($consoAdmin || in_array($group_id, $adminGroups)) {
                             $cnx = $connections->where('group_id', $group_id)->first();
                             if (!$cnx) {
-                                $cnx = Connection::create(['global_id' => $platId, 'is_active' => 1, 'group_id' => $group_id]);
+                                $cnx = Connection::create([
+                                    'global_id' => $platId,
+                                    'is_active' => 1,
+                                    'inst_id'   => 1,
+                                    'group_id'  => $group_id,
+                                ]);
                                 $cnx->reports()->attach($master_id);
                                 $connections->push($cnx);
                                 $_created = true;
@@ -408,10 +409,12 @@ class ConnectionController extends BaseController
                     }
                 }
 
-                foreach ($rpt_connections as $rcnx) {
-                    $cnx = $connections->where('id', $rcnx['id'])->first();
-                    if ($cnx && !in_array($cnx->inst_id, $insts) && !in_array($cnx->group_id, $groups)) {
-                        $cnx->reports()->detach($master_id);
+                if ($isFullReplacement || $conso) {
+                    foreach ($rpt_connections as $rcnx) {
+                        $cnx = $connections->where('id', $rcnx['id'])->first();
+                        if ($cnx && !in_array($cnx->inst_id, $insts) && !in_array($cnx->group_id, $groups)) {
+                            $cnx->reports()->detach($master_id);
+                        }
                     }
                 }
             }
@@ -421,11 +424,13 @@ class ConnectionController extends BaseController
 
             foreach ($connections as $cnx) {
                 $cnx->load('reports');
-                if (
-                    $cnx->reports->count() === 0 ||
-                    (!is_null($cnx->inst_id) && !in_array($cnx->inst_id, $keep_insts)) ||
-                    (!is_null($cnx->group_id) && !in_array($cnx->group_id, $keep_groups))
-                ) {
+                $shouldDelete = ($cnx->reports->count() === 0);
+                if ($isFullReplacement) {
+                    $shouldDelete = $shouldDelete ||
+                        (!is_null($cnx->inst_id) && is_null($cnx->group_id) && !in_array($cnx->inst_id, $keep_insts)) ||
+                        (!is_null($cnx->group_id) && !in_array($cnx->group_id, $keep_groups));
+                }
+                if ($shouldDelete) {
                     $cnx->delete();
                     $cnx_deleted++;
                 }
