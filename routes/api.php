@@ -44,11 +44,11 @@ Route::middleware('ccplusAuth')->group(function () {
     Route::dataset('connections', ConnectionController::class, ['bulk' => true, 'import' => true]);
     Route::post('/connections/access', [ConnectionController::class, 'access'])->name('connections.reportAccess');
 
-    Route::dataset('consortia', ConsortiumController::class, ['only' => ['index', 'store', 'update'], 'bulk' => true]);
     Route::controller(ConsortiumController::class)->prefix('consortia')->name('consortia.')->group(function () {
         Route::get('/current', 'current')->name('current');
         Route::patch('/current', 'updateCurrent')->name('updateCurrent');
     });
+    Route::dataset('consortia', ConsortiumController::class, ['only' => ['index', 'store', 'update'], 'bulk' => true]);
 
     Route::dataset('credentials', CredentialController::class, ['bulk' => true, 'import' => true]);
     Route::controller(CredentialController::class)->prefix('credentials')->name('credentials.')->group(function () {
