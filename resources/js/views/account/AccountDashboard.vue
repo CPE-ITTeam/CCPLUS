@@ -249,7 +249,41 @@ onMounted(() => {
 
 <template>
   <v-container fluid class="pa-2">
+    <!-- ONBOARDING & SETUP WALK-THROUGH BANNER (ADMIN / CONSOADMIN) -->
+    <v-card v-if="canViewOrgCounts" border variant="flat" class="mb-4">
+      <v-card-text class="pa-4 d-flex flex-wrap align-center justify-space-between ga-3">
+        <div class="d-flex align-center ga-3">
+          <v-avatar color="primary" variant="tonal" size="38">
+            <v-icon icon="mdi-compass-outline" />
+          </v-avatar>
+          <div>
+            <div class="text-subtitle-2 font-weight-bold">
+              {{ $t('routes.onboarding_guide', 'Getting Started & Onboarding Guide') }}
+            </div>
+            <div class="text-caption text-medium-emphasis">
+              {{
+                $t(
+                  'account.onboarding_banner_desc',
+                  'Step-by-step walk-through & downloadable Excel templates for setting up organizations, platforms, credentials, harvests, and reports.'
+                )
+              }}
+            </div>
+          </div>
+        </div>
+        <v-btn
+          size="small"
+          color="primary"
+          variant="tonal"
+          append-icon="mdi-arrow-right"
+          @click="router.push({ name: 'OnboardingGuide' })"
+        >
+          {{ $t('account.open_guide', 'Open Guide') }}
+        </v-btn>
+      </v-card-text>
+    </v-card>
+
     <!-- ORGANIZATION COUNTS SUMMARY (CONSOADMIN / ADMIN) -->
+
     <v-row v-if="canViewOrgCounts" class="mb-2">
       <v-col cols="12" sm="6" md="4" lg="3">
         <v-card border class="h-100">

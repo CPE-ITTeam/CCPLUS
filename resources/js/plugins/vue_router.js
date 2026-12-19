@@ -168,6 +168,17 @@ const routes = [
         component: AccountDashboard,
       }),
       authRoute({
+        path: "onboarding",
+        name: "OnboardingGuide",
+        show: 1,
+        role: "Admin",
+        level: 2,
+        titleKey: "routes.onboarding_guide",
+        titleFallback: "Onboarding Guide",
+        component: () => import("@/views/account/OnboardingGuide.vue"),
+      }),
+
+      authRoute({
         path: "profile",
         name: "Profile",
         show: 1,
