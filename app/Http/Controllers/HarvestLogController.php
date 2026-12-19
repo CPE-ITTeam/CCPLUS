@@ -22,7 +22,9 @@ use Illuminate\Support\Facades\File;
 
 
 class HarvestLogController extends BaseController
+
 {
+    private const BAD_CRED_CODES = [1030, 2000, 2010, 2020, 9100];
     private array $colors = [];
     private $xlStatus = [];
     private array $all_error_codes = [];
@@ -34,7 +36,6 @@ class HarvestLogController extends BaseController
         $this->xlStatus = __('harvests.statuses');
         $this->all_error_codes = CcplusError::pluck('id')->toArray();
     }
-
     /**
      * Display a listing of the resource.
      */
@@ -45,7 +46,7 @@ class HarvestLogController extends BaseController
         $limit_insts = $consoAdmin ? [] : $thisUser->adminInsts();
 
         $queueStatuses = ['New', 'Queued', 'Harvesting', 'Pending', 'Paused', 'ReQueued', 'Waiting', 'Processing'];
-        $badCredCodes = [1030, 2000, 2010, 2020, 9100];
+        $badCredCodes = self::BAD_CRED_CODES;
         $baseQuery = HarvestLog::query()
             ->whereNotIn('status', $queueStatuses)
             ->when(count($limit_insts) > 0, function ($qry) use ($limit_insts) {
@@ -83,56 +84,15 @@ class HarvestLogController extends BaseController
         $rawFilters = $request->input('filters', []);
         $filters = is_string($rawFilters) ? (json_decode($rawFilters, true) ?: []) : (array) $rawFilters;
 
-        $groupInsts = null;
-        if (!empty($filters['group']) || !empty($filters['groups'])) {
-            $groupFilter = (array) ($filters['group'] ?? $filters['groups']);
-            $groupInsts = InstitutionGroup::with('institutions:id')
-                ->whereIn('id', $groupFilter)
-                ->get()
-                ->flatMap(fn($g) => $g->institutions->pluck('id'))
-                ->unique()
-                ->values()
-                ->toArray();
-        }
-
-        $instFilter    = (array) ($filters['inst'] ?? $filters['institutions'] ?? []);
-        $provFilter    = (array) ($filters['prov'] ?? $filters['platforms'] ?? []);
-        $reptFilter    = (array) ($filters['rept'] ?? $filters['reports'] ?? []);
-        $codeFilter    = array_map('intval', (array) ($filters['codes'] ?? []));
-        $yymmFilter    = (array) ($filters['yymms'] ?? []);
         $rawUpd = $filters['updated'] ?? $filters['updates'] ?? [];
-        if (is_array($rawUpd) && isset($rawUpd['id'])) {
-            $updFilter = [$rawUpd['id']];
-        } else {
-            $updFilter = (array) $rawUpd;
-        }
+        $updFilter = (is_array($rawUpd) && isset($rawUpd['id'])) ? [$rawUpd['id']] : (array) $rawUpd;
         $rawStatFilter = (array) ($filters['stat'] ?? $filters['statuses'] ?? []);
 
-        $isConsoFilter = $filters['is_conso'] ?? 'All';
-        $hasCredFilter = count($instFilter) > 0 || count($provFilter) > 0 || !is_null($groupInsts)
-            || in_array($isConsoFilter, ['Active', 'NonConso'], true);
-
         $now = new \DateTime();
-        $data = (clone $baseQuery)
-            ->with($this->harvestRelations())
-            ->when($hasCredFilter, function ($qry) use ($limit_insts, $instFilter, $provFilter, $groupInsts, $isConsoFilter) {
-                $credIds = Credential::query()
-                    ->when(count($limit_insts) > 0, fn($q) => $q->whereIn('inst_id', $limit_insts))
-                    ->when(count($instFilter) > 0, fn($q) => $q->whereIn('inst_id', $instFilter))
-                    ->when(count($provFilter) > 0, fn($q) => $q->whereIn('prov_id', $provFilter))
-                    ->when(!is_null($groupInsts), fn($q) => $q->whereIn('inst_id', $groupInsts))
-                    ->when(in_array($isConsoFilter, ['Active', 'NonConso'], true), function ($q) use ($isConsoFilter) {
-                        $consoProvIds = Connection::where('inst_id', 1)->pluck('global_id');
-                        return $isConsoFilter === 'Active'
-                            ? $q->whereIn('prov_id', $consoProvIds)
-                            : $q->whereNotIn('prov_id', $consoProvIds);
-                    })
-                    ->pluck('id');
+        $query = (clone $baseQuery)->with($this->harvestRelations());
+        $this->applyHarvestFilters($query, $filters, $limit_insts);
 
-                return $qry->whereIn('credentials_id', $credIds);
-            })
-
-            ->when(count($reptFilter) > 0, fn($qry) => $qry->whereIn('report_id', $reptFilter))
+        $data = $query
             ->when(count($rawStatFilter) > 0, function ($qry) use ($rawStatFilter, $badCredCodes) {
                 return $qry->where(function ($sub) use ($rawStatFilter, $badCredCodes) {
                     foreach ($rawStatFilter as $label) {
@@ -157,21 +117,6 @@ class HarvestLogController extends BaseController
                     }
                 });
             })
-            ->when(count($codeFilter) > 0, function ($qry) use ($codeFilter) {
-                if (in_array(0, $codeFilter, true)) {
-                    $nonZero = array_filter($codeFilter, fn($c) => $c !== 0);
-                    return $qry->where(function ($q) use ($nonZero) {
-                        $q->whereNull('error_id')->orWhere('error_id', 0);
-                        if (count($nonZero) > 0) {
-                            $q->orWhereIn('error_id', $nonZero);
-                        }
-                    });
-                }
-                return $qry->whereIn('error_id', $codeFilter);
-            })
-            ->when(count($yymmFilter) > 0, fn($qry) => $qry->whereIn('yearmon', $yymmFilter))
-            ->when(!empty($filters['fromYM']), fn($qry) => $qry->where('yearmon', '>=', $filters['fromYM']))
-            ->when(!empty($filters['toYM']), fn($qry) => $qry->where('yearmon', '<=', $filters['toYM']))
             ->when(count($updFilter) > 0, function ($qry) use ($updFilter) {
                 $cutoff = null;
                 foreach ($updFilter as $u) {
@@ -192,11 +137,9 @@ class HarvestLogController extends BaseController
                 }
                 return $cutoff ? $qry->where('updated_at', '>=', $cutoff) : $qry;
             })
-
             ->orderBy('updated_at', 'DESC')
             ->limit(2501)
             ->get();
-
 
         $truncated = $data->count() > 2500;
         $harvests = $data->take(2500)
@@ -233,7 +176,6 @@ class HarvestLogController extends BaseController
             ->values()
             ->toArray()
             : [];
-
 
         $platforms = GlobalProvider::whereIn('id', $logProvIds)
             ->get(['id', 'name'])
@@ -309,11 +251,6 @@ class HarvestLogController extends BaseController
                 'statuses'     => $statuses,
             ],
         ], 200);
-    }
-
-    public function getItems(Request $request)
-    {
-        return $this->index($request);
     }
 
     /**
@@ -617,31 +554,6 @@ class HarvestLogController extends BaseController
             'msg'      => __('harvests.messages.created_count', ['count' => $createdCount]),
             'messages' => $messages,
         ], 200);
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show($id)
-    {
-        $harvest = HarvestLog::with($this->harvestRelations())->findOrFail($id);
-        abort_unless($harvest->canManage(), 403);
-        return response()->json(['harvest' => $this->formatRecord($harvest)], 200);
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit($id)
-    {
-        $harvest = HarvestLog::with($this->harvestRelations())->findOrFail($id);
-        abort_unless($harvest->canManage(), 403);
-        $record = $this->formatRecord($harvest);
-        $statuses = [];
-        foreach ($this->xlStatus as $key => $text) {
-            $statuses[] = ['value' => $key, 'text' => $text];
-        }
-        return view('harvests.edit', compact('record', 'statuses'));
     }
 
     /**
@@ -996,7 +908,6 @@ class HarvestLogController extends BaseController
             }
         }
 
-
         $queueTotal = array_sum(array_column($statusCounts, 'count'));
 
         if ($request->boolean('summary_only')) {
@@ -1007,10 +918,8 @@ class HarvestLogController extends BaseController
             ], 200);
         }
 
-        $filters = $request->input('filters', []);
-        if (is_string($filters)) {
-            $filters = json_decode($filters, true) ?: [];
-        }
+        $rawFilters = $request->input('filters', []);
+        $filters = is_string($rawFilters) ? (json_decode($rawFilters, true) ?: []) : (array) $rawFilters;
 
         $selectedLabels = (array) ($filters['statuses'] ?? []);
         $selectedStatuses = [];
@@ -1023,63 +932,13 @@ class HarvestLogController extends BaseController
             }
         }
 
-        $provFilter = (array) ($filters['platforms'] ?? $filters['prov'] ?? []);
-        $instFilter = (array) ($filters['institutions'] ?? $filters['inst'] ?? []);
-        $reptFilter = (array) ($filters['reports'] ?? $filters['rept'] ?? []);
-        $yymmFilter = (array) ($filters['yymms'] ?? []);
-        $codeFilter = array_map('intval', (array) ($filters['codes'] ?? []));
-
-        $groupFilter = (array) ($filters['groups'] ?? $filters['group'] ?? []);
-        $groupInsts = null;
-        if (count($groupFilter) > 0) {
-            $groupInsts = InstitutionGroup::with('institutions:id')
-                ->whereIn('id', $groupFilter)
-                ->get()
-                ->flatMap(fn($g) => $g->institutions->pluck('id'))
-                ->unique()
-                ->values()
-                ->toArray();
-        }
-
-        $isConsoFilter = $filters['is_conso'] ?? 'All';
-        $hasCredFilter = count($provFilter) > 0 || count($instFilter) > 0 || !is_null($groupInsts)
-            || in_array($isConsoFilter, ['Active', 'NonConso'], true);
-
         $now = new \DateTime();
-        $data = (clone $baseQuery)
-            ->when(count($selectedStatuses) > 0, fn($q) => $q->whereIn('status', $selectedStatuses))
-            ->when($hasCredFilter, function ($qry) use ($provFilter, $instFilter, $groupInsts, $isConsoFilter) {
-                $credIds = Credential::query()
-                    ->when(count($provFilter) > 0, fn($q) => $q->whereIn('prov_id', $provFilter))
-                    ->when(count($instFilter) > 0, fn($q) => $q->whereIn('inst_id', $instFilter))
-                    ->when(!is_null($groupInsts), fn($q) => $q->whereIn('inst_id', $groupInsts))
-                    ->when(in_array($isConsoFilter, ['Active', 'NonConso'], true), function ($q) use ($isConsoFilter) {
-                        $consoProvIds = Connection::where('inst_id', 1)->pluck('global_id');
-                        return $isConsoFilter === 'Active'
-                            ? $q->whereIn('prov_id', $consoProvIds)
-                            : $q->whereNotIn('prov_id', $consoProvIds);
-                    })
-                    ->pluck('id');
-                return $qry->whereIn('credentials_id', $credIds);
-            })
+        $query = (clone $baseQuery)
+            ->when(count($selectedStatuses) > 0, fn($q) => $q->whereIn('status', $selectedStatuses));
 
-            ->when(count($reptFilter) > 0, fn($q) => $q->whereIn('report_id', $reptFilter))
-            ->when(count($yymmFilter) > 0, fn($q) => $q->whereIn('yearmon', $yymmFilter))
-            ->when(!empty($filters['fromYM']), fn($q) => $q->where('yearmon', '>=', $filters['fromYM']))
-            ->when(!empty($filters['toYM']), fn($q) => $q->where('yearmon', '<=', $filters['toYM']))
-            ->when(count($codeFilter) > 0, function ($qry) use ($codeFilter) {
+        $this->applyHarvestFilters($query, $filters, $limit_insts);
 
-                if (in_array(0, $codeFilter, true)) {
-                    $nonZero = array_filter($codeFilter, fn($c) => $c !== 0);
-                    return $qry->where(function ($q) use ($nonZero) {
-                        $q->whereNull('error_id')->orWhere('error_id', 0);
-                        if (count($nonZero) > 0) {
-                            $q->orWhereIn('error_id', $nonZero);
-                        }
-                    });
-                }
-                return $qry->whereIn('error_id', $codeFilter);
-            })
+        $data = $query
             ->with($this->harvestRelations())
             ->orderByRaw("FIELD(status, 'New', 'Queued', 'Waiting', 'Harvesting', 'Processing', 'Pending', 'ReQueued', 'Paused')")->orderBy('updated_at', 'DESC')
             ->limit(501)
@@ -1123,17 +982,18 @@ class HarvestLogController extends BaseController
 
         $filter_options['groups'] = $consoAdmin
             ? InstitutionGroup::with('typeRestriction:id,name')
-            ->whereHas('institutions', fn($q) => $q->whereIn('institutions.id', $queueInstIds))
-            ->get(['id', 'name', 'type_id'])
-            ->map(fn($g) => [
-                'id'        => $g->id,
-                'name'      => $g->name,
-                'type_id'   => $g->type_id,
-                'type_name' => $g->typeRestriction?->name ?? '',
-            ])
-            ->values()
-            ->toArray()
+                ->whereHas('institutions', fn($q) => $q->whereIn('institutions.id', $queueInstIds))
+                ->get(['id', 'name', 'type_id'])
+                ->map(fn($g) => [
+                    'id'        => $g->id,
+                    'name'      => $g->name,
+                    'type_id'   => $g->type_id,
+                    'type_name' => $g->typeRestriction?->name ?? '',
+                ])
+                ->values()
+                ->toArray()
             : [];
+
         $filter_options['platforms'] = GlobalProvider::whereIn('id', $queueProvIds)
             ->get(['id', 'name'])
             ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
@@ -1171,7 +1031,7 @@ class HarvestLogController extends BaseController
         abort_unless($thisUser->isAdmin(), 403);
 
         $limit_insts = $thisUser->isConsoAdmin() ? [] : $thisUser->adminInsts();
-        $badCredCodes = [1030, 2000, 2010, 2020, 9100];
+        $badCredCodes = self::BAD_CRED_CODES;
         $now = new \DateTime();
 
         $logs = HarvestLog::with($this->harvestRelations())
@@ -1196,6 +1056,67 @@ class HarvestLogController extends BaseController
             'result' => true,
             'records' => $records,
         ], 200);
+    }
+
+    private function applyHarvestFilters($query, array $filters, array $limitInsts = []): void
+    {
+        $groupInsts = null;
+        if (!empty($filters['group']) || !empty($filters['groups'])) {
+            $groupFilter = (array) ($filters['group'] ?? $filters['groups']);
+            $groupInsts = InstitutionGroup::with('institutions:id')
+                ->whereIn('id', $groupFilter)
+                ->get()
+                ->flatMap(fn($g) => $g->institutions->pluck('id'))
+                ->unique()
+                ->values()
+                ->toArray();
+        }
+
+        $instFilter    = (array) ($filters['inst'] ?? $filters['institutions'] ?? []);
+        $provFilter    = (array) ($filters['prov'] ?? $filters['platforms'] ?? []);
+        $reptFilter    = (array) ($filters['rept'] ?? $filters['reports'] ?? []);
+        $codeFilter    = array_map('intval', (array) ($filters['codes'] ?? []));
+        $yymmFilter    = (array) ($filters['yymms'] ?? []);
+        $isConsoFilter = $filters['is_conso'] ?? 'All';
+
+        $hasCredFilter = count($instFilter) > 0
+            || count($provFilter) > 0
+            || !is_null($groupInsts)
+            || in_array($isConsoFilter, ['Active', 'NonConso'], true);
+
+        $query
+            ->when($hasCredFilter, function ($qry) use ($limitInsts, $instFilter, $provFilter, $groupInsts, $isConsoFilter) {
+                $credIds = Credential::query()
+                    ->when(count($limitInsts) > 0, fn($q) => $q->whereIn('inst_id', $limitInsts))
+                    ->when(count($instFilter) > 0, fn($q) => $q->whereIn('inst_id', $instFilter))
+                    ->when(count($provFilter) > 0, fn($q) => $q->whereIn('prov_id', $provFilter))
+                    ->when(!is_null($groupInsts), fn($q) => $q->whereIn('inst_id', $groupInsts))
+                    ->when(in_array($isConsoFilter, ['Active', 'NonConso'], true), function ($q) use ($isConsoFilter) {
+                        $consoProvIds = Connection::where('inst_id', 1)->pluck('global_id');
+                        return $isConsoFilter === 'Active'
+                            ? $q->whereIn('prov_id', $consoProvIds)
+                            : $q->whereNotIn('prov_id', $consoProvIds);
+                    })
+                    ->pluck('id');
+
+                return $qry->whereIn('credentials_id', $credIds);
+            })
+            ->when(count($reptFilter) > 0, fn($qry) => $qry->whereIn('report_id', $reptFilter))
+            ->when(count($yymmFilter) > 0, fn($qry) => $qry->whereIn('yearmon', $yymmFilter))
+            ->when(!empty($filters['fromYM']), fn($qry) => $qry->where('yearmon', '>=', $filters['fromYM']))
+            ->when(!empty($filters['toYM']), fn($qry) => $qry->where('yearmon', '<=', $filters['toYM']))
+            ->when(count($codeFilter) > 0, function ($qry) use ($codeFilter) {
+                if (in_array(0, $codeFilter, true)) {
+                    $nonZero = array_filter($codeFilter, fn($c) => $c !== 0);
+                    return $qry->where(function ($q) use ($nonZero) {
+                        $q->whereNull('error_id')->orWhere('error_id', 0);
+                        if (count($nonZero) > 0) {
+                            $q->orWhereIn('error_id', $nonZero);
+                        }
+                    });
+                }
+                return $qry->whereIn('error_id', $codeFilter);
+            });
     }
 
     /**
