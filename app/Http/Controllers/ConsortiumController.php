@@ -280,19 +280,21 @@ class ConsortiumController extends BaseController
             return $this->respondError(__('users.conso_grant_failed', ['error' => $grantError->getMessage()]), 500);
         }
 
-        $defaultLanguage = \App\Models\GlobalSetting::where('name', 'default_locale')->value('value')
-            ?? config('ccplus.language', config('app.locale', 'en'));
-        $defaultTimeZone = $this->serverTimeZone();
+        $defaults = $this->serverDefaults();
         $adminDisplayName = trim((string) ($input['admin_name'] ?? '')) ?: 'CC-Plus Administrator';
 
-        $consortiumData = $request->only('ccp_key', 'name', 'email');
-        $consortiumData['admin_name'] = $adminDisplayName;
-        $consortiumData['fiscalYr']   = $this->normalizeFiscalYr($input['fiscalYr'] ?? null);
-        $consortiumData['language']   = trim((string) ($input['language'] ?? '')) ?: $defaultLanguage;
-        $consortiumData['theme']      = trim((string) ($input['theme'] ?? '')) ?: 'light';
-        $rawTz = trim((string) ($input['time_zone'] ?? ''));
-        $consortiumData['time_zone']  = (strlen($rawTz) > 0 && $rawTz !== $defaultTimeZone) ? $rawTz : null;
-        $consortiumData['is_active']  = 1;
+        $prefs = [
+            'fiscalYr'  => $input['fiscalYr'] ?? null,
+            'language'  => trim((string) ($input['language'] ?? '')) ?: $defaults['language'],
+            'theme'     => $input['theme'] ?? 'light',
+            'time_zone' => $input['time_zone'] ?? '',
+        ];
+        $this->normalizeLocalizationPreferences($prefs, $defaults, false);
+
+        $consortiumData = array_merge($request->only('ccp_key', 'name', 'email'), $prefs, [
+            'admin_name' => $adminDisplayName,
+            'is_active'  => 1,
+        ]);
 
         $consortium = Consortium::create($consortiumData);
 
@@ -366,30 +368,9 @@ class ConsortiumController extends BaseController
             $consortium->email = trim((string) $request->input('email'));
         }
 
-        if ($request->has('fiscalYr')) {
-            $consortium->fiscalYr = $this->normalizeFiscalYr($request->input('fiscalYr'));
-        }
-
-        if ($request->has('language')) {
-            $lang = trim((string) $request->input('language'));
-            $consortium->language = strlen($lang) > 0 ? $lang : null;
-        }
-
-        if ($request->has('theme')) {
-            $theme = trim((string) $request->input('theme'));
-            $consortium->theme = strlen($theme) > 0 ? $theme : 'light';
-        }
-
-        if ($request->has('time_zone')) {
-            $tz = trim((string) $request->input('time_zone'));
-            $defaultTimeZone = $this->serverTimeZone();
-            $consortium->time_zone = (strlen($tz) > 0 && $tz !== $defaultTimeZone) ? $tz : null;
-        }
-
-        if ($request->has('session_timeout')) {
-            $timeout = $request->input('session_timeout');
-            $consortium->session_timeout = ($timeout !== null && $timeout !== '') ? (int) $timeout : null;
-        }
+        $prefs = $request->only(['fiscalYr', 'language', 'theme', 'time_zone', 'session_timeout']);
+        $this->normalizeLocalizationPreferences($prefs, $this->serverDefaults(), false);
+        $consortium->fill($prefs);
 
         $consortium->save();
 
@@ -417,7 +398,18 @@ class ConsortiumController extends BaseController
         ]);
     }
 
-        public function current(Request $request)
+    private function serverDefaults(): array
+    {
+        return [
+            'fiscalYr'  => config('ccplus.fiscalYr'),
+            'language'  => \App\Models\GlobalSetting::where('name', 'default_locale')->value('value')
+                ?? config('ccplus.language', config('app.locale', 'en')),
+            'theme'     => 'light',
+            'time_zone' => $this->serverTimeZone(),
+        ];
+    }
+
+    public function current(Request $request)
     {
         if (!auth()->user() || !auth()->user()->isConsoAdmin()) {
             return $this->respondError(__('users.update_forbidden'), 403);
@@ -427,16 +419,15 @@ class ConsortiumController extends BaseController
         $consortium = Consortium::where('ccp_key', $ccpKey)->firstOrFail();
         $this->hydrateConsortium($consortium, true);
 
-        $defaultLanguage = \App\Models\GlobalSetting::where('name', 'default_locale')->value('value')
-            ?? config('ccplus.language', config('app.locale', 'en'));
-        $globalTimeout   = (int) (\App\Models\GlobalSetting::where('name', 'session_timeout')->value('value') ?: config('session.lifetime', 120));
+        $defaults = $this->serverDefaults();
+        $globalTimeout = (int) (\App\Models\GlobalSetting::where('name', 'session_timeout')->value('value') ?: config('session.lifetime', 120));
 
         return response()->json([
             'result'                => true,
             'consortium'            => $consortium,
-            'defaultFiscalYr'       => config('ccplus.fiscalYr'),
-            'defaultLanguage'       => $defaultLanguage,
-            'defaultTimeZone'       => $this->serverTimeZone(),
+            'defaultFiscalYr'       => $defaults['fiscalYr'],
+            'defaultLanguage'       => $defaults['language'],
+            'defaultTimeZone'       => $defaults['time_zone'],
             'defaultSessionTimeout' => $globalTimeout,
         ], 200);
     }
@@ -468,30 +459,9 @@ class ConsortiumController extends BaseController
             $consortium->admin_name = trim((string) $request->input('admin_name')) ?: null;
         }
 
-        if ($request->has('fiscalYr')) {
-            $consortium->fiscalYr = $this->normalizeFiscalYr($request->input('fiscalYr'));
-        }
-
-        if ($request->has('language')) {
-            $lang = trim((string) $request->input('language'));
-            $consortium->language = strlen($lang) > 0 ? $lang : null;
-        }
-
-        if ($request->has('theme')) {
-            $theme = trim((string) $request->input('theme'));
-            $consortium->theme = strlen($theme) > 0 ? $theme : 'light';
-        }
-
-        if ($request->has('time_zone')) {
-            $tz = trim((string) $request->input('time_zone'));
-            $defaultTimeZone = $this->serverTimeZone();
-            $consortium->time_zone = (strlen($tz) > 0 && $tz !== $defaultTimeZone) ? $tz : null;
-        }
-
-        if ($request->has('session_timeout')) {
-            $timeout = $request->input('session_timeout');
-            $consortium->session_timeout = ($timeout !== null && $timeout !== '') ? (int) $timeout : null;
-        }
+        $prefs = $request->only(['fiscalYr', 'language', 'theme', 'time_zone', 'session_timeout']);
+        $this->normalizeLocalizationPreferences($prefs, $this->serverDefaults(), false);
+        $consortium->fill($prefs);
 
         if ($user->isServerAdmin() && $request->has('status')) {
             $consortium->is_active = ($request->input('status') === 'Active' || $request->input('status') === true || $request->input('status') == 1) ? 1 : 0;

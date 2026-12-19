@@ -222,21 +222,7 @@ class UserController extends BaseController
 
         $defaults = $this->consortiumDefaults($request);
         $defaultFiscalYr = $defaults['fiscalYr'];
-        if (array_key_exists('fiscalYr', $input)) {
-            $input['fiscalYr'] = $this->normalizeFiscalYr($input['fiscalYr'], $defaultFiscalYr);
-        }
-        if (array_key_exists('language', $input)) {
-            $lang = trim((string) $input['language']);
-            $input['language'] = (strlen($lang) > 0 && $lang !== $defaults['language']) ? $lang : null;
-        }
-        if (array_key_exists('theme', $input)) {
-            $theme = trim((string) $input['theme']);
-            $input['theme'] = (strlen($theme) > 0 && $theme !== $defaults['theme']) ? $theme : null;
-        }
-        if (array_key_exists('time_zone', $input)) {
-            $tz = trim((string) $input['time_zone']);
-            $input['time_zone'] = (strlen($tz) > 0 && $tz !== $defaults['time_zone']) ? $tz : null;
-        }
+        $this->normalizeLocalizationPreferences($input, $defaults, true);
 
         // Extract role selection before User::create()
         $rawUroles = $input['uroles'] ?? null;
@@ -393,25 +379,7 @@ class UserController extends BaseController
         // Normalize fiscalYr, language, theme, time_zone, and session_timeout (null = inherit nearest default)
         $defaults = $this->consortiumDefaults($request);
         $defaultFiscalYr = $defaults['fiscalYr'];
-        if (array_key_exists('fiscalYr', $input)) {
-            $input['fiscalYr'] = $this->normalizeFiscalYr($input['fiscalYr'], $defaultFiscalYr);
-        }
-        if (array_key_exists('language', $input)) {
-            $lang = trim((string) $input['language']);
-            $input['language'] = (strlen($lang) > 0 && $lang !== $defaults['language']) ? $lang : null;
-        }
-        if (array_key_exists('theme', $input)) {
-            $theme = trim((string) $input['theme']);
-            $input['theme'] = (strlen($theme) > 0 && $theme !== $defaults['theme']) ? $theme : null;
-        }
-        if (array_key_exists('time_zone', $input)) {
-            $tz = trim((string) $input['time_zone']);
-            $input['time_zone'] = (strlen($tz) > 0 && $tz !== $defaults['time_zone']) ? $tz : null;
-        }
-        if (array_key_exists('session_timeout', $input)) {
-            $timeout = $input['session_timeout'];
-            $input['session_timeout'] = ($timeout !== null && $timeout !== '') ? (int) $timeout : null;
-        }
+        $this->normalizeLocalizationPreferences($input, $defaults, true);
 
         // Non-admins updating their own profile may only edit personal fields & preferences
         if (!$thisUser->isAdmin()) {
@@ -679,7 +647,6 @@ class UserController extends BaseController
         $all_roles = Role::orderBy('id', 'ASC')->get(['name', 'id']);
         $serverAdminEmail = config('ccplus.server_admin');
         $defaults = $this->consortiumDefaults($request);
-        $validThemes = array_column(\App\Models\Consortium::THEMES ?? [], 'id') ?: ['light', 'crimson', 'emerald', 'indigo', 'plum', 'slate', 'teal', 'terracotta'];
 
         $num_skipped = 0;
         $num_updated = 0;
@@ -758,21 +725,9 @@ class UserController extends BaseController
                 $_user['password'] = $rawPassword;
             }
 
-            if (array_key_exists('fiscalYr', $row) && trim((string) $row['fiscalYr']) !== '') {
-                $_user['fiscalYr'] = $this->normalizeFiscalYr($row['fiscalYr'], $defaults['fiscalYr']);
-            }
-            if (array_key_exists('language', $row)) {
-                $lang = trim((string) $row['language']);
-                $_user['language'] = (strlen($lang) > 0 && $lang !== $defaults['language']) ? $lang : null;
-            }
-            if (array_key_exists('theme', $row)) {
-                $theme = trim((string) $row['theme']);
-                $_user['theme'] = (strlen($theme) > 0 && in_array($theme, $validThemes, true) && $theme !== $defaults['theme']) ? $theme : null;
-            }
-            if (array_key_exists('time_zone', $row)) {
-                $tz = trim((string) $row['time_zone']);
-                $_user['time_zone'] = strlen($tz) > 0 ? $tz : null;
-            }
+            $prefInput = array_intersect_key($row, array_flip(['fiscalYr', 'language', 'theme', 'time_zone', 'session_timeout']));
+            $this->normalizeLocalizationPreferences($prefInput, $defaults, true);
+            $_user = array_merge($_user, $prefInput);
 
             if (is_null($current_user)) {
                 if ($cur_user_id > 0) {

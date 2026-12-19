@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\Models\Consortium;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Arr;
 
@@ -16,6 +17,52 @@ trait CleansDatasetInput
             $input['is_active'] = ($input['status'] === 'Active') ? 1 : 0;
         } elseif (!isset($input['is_active']) && $default !== null) {
             $input['is_active'] = $default;
+        }
+    }
+
+    /**
+     * Normalizes fiscalYr, language, theme, time_zone, and session_timeout against inherited defaults.
+     * When $nullIfDefault is true (User records), values matching the parent default collapse to null.
+     */
+    protected function normalizeLocalizationPreferences(array &$input, array $defaults, bool $nullIfDefault = true): void
+    {
+        $validThemes = array_column(Consortium::THEMES ?? [], 'id')
+            ?: ['light', 'crimson', 'emerald', 'indigo', 'plum', 'slate', 'teal', 'terracotta'];
+
+        if (array_key_exists('fiscalYr', $input)) {
+            $rawFy = trim((string) ($input['fiscalYr'] ?? ''));
+            if ($rawFy !== '' && method_exists($this, 'normalizeFiscalYr')) {
+                $input['fiscalYr'] = $this->normalizeFiscalYr($rawFy, $defaults['fiscalYr'] ?? 'January');
+            } elseif ($rawFy === '') {
+                $input['fiscalYr'] = $nullIfDefault ? null : ($defaults['fiscalYr'] ?? 'January');
+            }
+        }
+
+        if (array_key_exists('language', $input)) {
+            $lang = trim((string) ($input['language'] ?? ''));
+            $defaultLang = $defaults['language'] ?? 'en';
+            $input['language'] = (strlen($lang) > 0 && (!$nullIfDefault || $lang !== $defaultLang)) ? $lang : null;
+        }
+
+        if (array_key_exists('theme', $input)) {
+            $theme = trim((string) ($input['theme'] ?? ''));
+            $defaultTheme = $defaults['theme'] ?? 'light';
+            if (strlen($theme) > 0 && in_array($theme, $validThemes, true) && (!$nullIfDefault || $theme !== $defaultTheme)) {
+                $input['theme'] = $theme;
+            } else {
+                $input['theme'] = $nullIfDefault ? null : $defaultTheme;
+            }
+        }
+
+        if (array_key_exists('time_zone', $input)) {
+            $tz = trim((string) ($input['time_zone'] ?? ''));
+            $defaultTz = $defaults['time_zone'] ?? config('app.timezone', 'America/New_York');
+            $input['time_zone'] = (strlen($tz) > 0 && $tz !== $defaultTz) ? $tz : null;
+        }
+
+        if (array_key_exists('session_timeout', $input)) {
+            $timeout = $input['session_timeout'];
+            $input['session_timeout'] = ($timeout !== null && $timeout !== '') ? (int) $timeout : null;
         }
     }
 
