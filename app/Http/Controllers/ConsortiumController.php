@@ -15,16 +15,17 @@ class ConsortiumController extends BaseController
     protected string $modelClass = Consortium::class;
     protected string $modelLabel = 'Instance';
 
-    public const THEMES = [
-        'light'      => 'Classic Blue (Default)',
-        'crimson'    => 'Crimson',
-        'emerald'    => 'Forest Teal',
-        'indigo'     => 'Academic Indigo',
-        'plum'       => 'Burgundy Plum',
-        'slate'      => 'Warm Charcoal',
-        'teal'       => 'Ocean Teal',
-        'terracotta' => 'Terracotta',
-    ];
+ public const THEMES = [
+     'light'      => 'Classic Blue',
+     'dark'       => 'Dark',
+     'crimson'    => 'Crimson',
+     'emerald'    => 'Forest',
+     'indigo'     => 'Indigo',
+     'plum'       => 'Plum',
+     'slate'      => 'Charcoal',
+     'teal'       => 'Teal',
+     'terracotta' => 'Terracotta',
+ ];
 
     public static function themeRule(): string
     {
@@ -43,22 +44,6 @@ class ConsortiumController extends BaseController
     {
         return \App\Models\GlobalSetting::where('name', 'time_zone')->value('value')
             ?? config('app.timezone', 'UTC');
-    }
-
-    private function normalizeFiscalYr($value): ?string
-    {
-        if (is_null($value) || $value === '') {
-            return null;
-        }
-        if (is_numeric($value) && (int) $value >= 1 && (int) $value <= 12) {
-            $value = \Carbon\Carbon::create(null, (int) $value, 1)->format('F');
-        }
-        $parsed = date_parse((string) $value);
-        if ($parsed['error_count'] > 0 || empty($parsed['month'])) {
-            return null;
-        }
-        $monthName = \Carbon\Carbon::create(null, (int) $parsed['month'], 1)->format('F');
-        return ($monthName === config('ccplus.fiscalYr')) ? null : $monthName;
     }
 
     private function hydrateConsortium(

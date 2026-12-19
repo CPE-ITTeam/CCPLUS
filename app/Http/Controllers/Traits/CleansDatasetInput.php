@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\Models\Consortium;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Arr;
 
@@ -21,20 +20,39 @@ trait CleansDatasetInput
     }
 
     /**
+     * Normalizes a fiscal year start month name or number (1-12), returning null if it matches the inherited default.
+     */
+    protected function normalizeFiscalYr($value, ?string $defaultFy = null): ?string
+    {
+        $baseline = $defaultFy ?? config('ccplus.fiscalYr');
+        if (is_null($value) || $value === '') {
+            return null;
+        }
+        if (is_numeric($value) && (int) $value >= 1 && (int) $value <= 12) {
+            $value = \Carbon\Carbon::create(null, (int) $value, 1)->format('F');
+        }
+        $parsed = date_parse((string) $value);
+        if ($parsed['error_count'] > 0 || empty($parsed['month'])) {
+            return null;
+        }
+        $monthName = \Carbon\Carbon::create(null, (int) $parsed['month'], 1)->format('F');
+        return ($monthName === $baseline) ? null : $monthName;
+    }
+
+    /**
      * Normalizes fiscalYr, language, theme, time_zone, and session_timeout against inherited defaults.
      * When $nullIfDefault is true (User records), values matching the parent default collapse to null.
      */
     protected function normalizeLocalizationPreferences(array &$input, array $defaults, bool $nullIfDefault = true): void
     {
-        $validThemes = array_column(Consortium::THEMES ?? [], 'id')
-            ?: ['light', 'crimson', 'emerald', 'indigo', 'plum', 'slate', 'teal', 'terracotta'];
+        $validThemes = array_keys(\App\Http\Controllers\ConsortiumController::THEMES);
 
         if (array_key_exists('fiscalYr', $input)) {
             $rawFy = trim((string) ($input['fiscalYr'] ?? ''));
-            if ($rawFy !== '' && method_exists($this, 'normalizeFiscalYr')) {
-                $input['fiscalYr'] = $this->normalizeFiscalYr($rawFy, $defaults['fiscalYr'] ?? 'January');
-            } elseif ($rawFy === '') {
-                $input['fiscalYr'] = $nullIfDefault ? null : ($defaults['fiscalYr'] ?? 'January');
+            if ($rawFy !== '') {
+                $input['fiscalYr'] = $this->normalizeFiscalYr($rawFy, $defaults['fiscalYr'] ?? config('ccplus.fiscalYr'));
+            } else {
+                $input['fiscalYr'] = null;
             }
         }
 

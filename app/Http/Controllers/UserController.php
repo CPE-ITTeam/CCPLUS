@@ -567,24 +567,6 @@ class UserController extends BaseController
         return $this->consortiumDefaults($request)['fiscalYr'];
     }
 
-    private function normalizeFiscalYr($value, ?string $defaultFiscalYr = null): ?string
-    {
-        $default = $defaultFiscalYr ?: $this->consortiumFiscalYr();
-
-        if (is_null($value) || $value === '') {
-            return null;
-        }
-        if (is_numeric($value) && (int) $value >= 1 && (int) $value <= 12) {
-            $value = \Carbon\Carbon::create(null, (int) $value, 1)->format('F');
-        }
-        $parsed = date_parse((string) $value);
-        if ($parsed['error_count'] > 0 || empty($parsed['month'])) {
-            return null;
-        }
-        $monthName = \Carbon\Carbon::create(null, (int) $parsed['month'], 1)->format('F');
-        return ($monthName === $default) ? null : $monthName;
-    }
-
     /**
      * Enforce authorization and self-deletion guards before BaseController deletes the user.
      */

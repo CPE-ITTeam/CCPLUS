@@ -300,7 +300,7 @@ onMounted(async () => {
               class="w-100 flex-md-initial order-first order-md-last mb-1 mb-md-0"
               style="max-width: 100%; min-width: 280px; width: auto;">
               <v-autocomplete v-model="globalConsoKey" :label="$t('nav.active_environment')" :items="activeConsortia"
-                item-title="name" item-value="ccp_key" return-object bg-color="white" hide-details
+                item-title="name" item-value="ccp_key" return-object bg-color="surface"
                 @update:modelValue="handleGlobalConsoChange" />
 
               <v-divider class="d-md-none mt-3" />

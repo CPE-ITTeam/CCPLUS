@@ -48,12 +48,29 @@ const BASE_LIGHT_COLORS = {
   "on-error": "#ffffff",
 };
 
-const BASE_LIGHT_VARIABLES = {
+// ─── SHARED DARK THEME TOKENS ───
+const BASE_DARK_COLORS = {
+  secondary: "#94a3b8", // Muted slate gray for secondary layout actions
+  surface: "#1e293b", // Slate-800 for cards, dialogs, and input backgrounds
+  background: "#0f172a", // Slate-900 page background canvas
+  success: "#4ade80", // High-contrast green for dark surfaces
+  warning: "#fbbf24", // Warm amber for incomplete rows
+  error: "#f87171", // Soft coral red for destructive alerts/deletes
+  "on-primary": "#f8fafc",
+  "on-info": "#f8fafc",
+  "on-secondary": "#0f172a",
+  "on-success": "#0f172a",
+  "on-warning": "#0f172a",
+  "on-error": "#0f172a",
+};
+
+const BASE_THEME_VARIABLES = {
   "font-family": "sans-serif",
 };
 
 export const CONSORTIUM_THEMES = [
   { id: "light", primary: "#0066a1", info: "#3686b4" },      // Default (6.15:1)
+  { id: "dark", dark: true, primary: "#0c4a6e", info: "#0369a1" }, // Dark Midnight Blue
   { id: "crimson", primary: "#991b1b", info: "#b91c1c" },    // 8.31:1
   { id: "emerald", primary: "#0f6e56", info: "#2a8c73" },    // 6.20:1
   { id: "indigo", primary: "#3730a3", info: "#5550c4" },     // 9.93:1
@@ -64,19 +81,20 @@ export const CONSORTIUM_THEMES = [
 ];
 
 const BUILT_THEMES = Object.fromEntries(
-  CONSORTIUM_THEMES.map(({ id, primary, info }) => [
+  CONSORTIUM_THEMES.map(({ id, dark = false, primary, info }) => [
     id,
     {
-      dark: false,
+      dark,
       colors: {
-        ...BASE_LIGHT_COLORS,
+        ...(dark ? BASE_DARK_COLORS : BASE_LIGHT_COLORS),
         primary,
         info,
       },
-      variables: BASE_LIGHT_VARIABLES,
+      variables: BASE_THEME_VARIABLES,
     },
   ])
 );
+
 
 export default createVuetify({
   aliases: {
