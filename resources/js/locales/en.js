@@ -608,7 +608,7 @@ export default {
     mail_settings: "Mail Settings",
     manual_harvest: "Manual Harvest",
     my_profile: "My Profile",
-    onboarding_guide: "Getting Started & Onboarding Guide",
+    onboarding_guide: "Getting Started",
     permissions: "Permissions",
     platforms: "Platforms",
     queue_workers: "Queue Workers",
